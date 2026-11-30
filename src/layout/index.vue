@@ -4,29 +4,29 @@
     <template v-else-if="api">
       <header class="topbar">
         <button class="brand" type="button" @click="goView('/')"><strong>剧云策</strong><span>个人版权采购中心</span></button>
-        <nav class="nav">
-          <button data-view="home" :data-current="currentView === 'home' ? 'true' : 'false'" type="button" @click="goView('/')">首页</button>
-          <button data-view="dashboard" :data-current="currentView === 'dashboard' ? 'true' : 'false'" type="button" @click="goView('/dashboard')">采购工作台</button>
-          <button data-view="demand" :data-current="currentView === 'demand' ? 'true' : 'false'" type="button" @click="goView('/demand')">我的任务</button>
+        <nav class="nav" aria-label="主导航">
+          <button data-view="home" :aria-current="currentView === 'home' ? 'page' : undefined" type="button" @click="goView('/')">首页</button>
+          <button data-view="dashboard" :aria-current="currentView === 'dashboard' ? 'page' : undefined" type="button" @click="goView('/dashboard')">采购工作台</button>
+          <button data-view="demand" :aria-current="currentView === 'demand' ? 'page' : undefined" type="button" @click="goView('/demand')">我的任务</button>
         </nav>
         <div class="top-actions">
           <button v-if="!user" class="btn guest-login" type="button" @click="router.push({path: '/login', query: {redirect: route.fullPath}})">请登录 ↗</button>
           <template v-if="user">
           <div class="nav-group" role="group" aria-label="交易链路">
             <button class="nav-icon" type="button" aria-label="询盘" @click="openTrade('inquiry')">
-              <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span v-if="activeInquiries" class="badge">{{ activeInquiries }}</span></span>
+              <span class="ico"><el-icon><ChatLineSquare /></el-icon><span v-if="activeInquiries" class="badge">{{ activeInquiries }}</span></span>
               <span class="lbl">询盘</span>
             </button>
             <button class="nav-icon" type="button" aria-label="会话" @click="openTrade('session')">
-              <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M17 8h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2v4l-4-4H9"/></svg></span>
+              <span class="ico"><el-icon><ChatRound /></el-icon></span>
               <span class="lbl">会话</span>
             </button>
             <button class="nav-icon" type="button" aria-label="订单" @click="openTrade('order')">
-              <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h6"/></svg></span>
+              <span class="ico"><el-icon><Tickets /></el-icon></span>
               <span class="lbl">订单</span>
             </button>
             <button class="nav-icon" type="button" aria-label="合同" @click="openTrade('contract')">
-              <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span>
+              <span class="ico"><el-icon><Document /></el-icon></span>
               <span class="lbl">合同</span>
             </button>
           </div>
@@ -36,33 +36,37 @@
               <span class="lbl">版权</span>
             </button>
             <button class="nav-icon" type="button" aria-label="印章" @click="openSeal">
-              <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="12" r="3"/></svg></span>
+              <span class="ico"><el-icon><Stamp /></el-icon></span>
               <span class="lbl">印章</span>
             </button>
           </div>
           <div class="nav-group" role="group" aria-label="沟通通知">
             <button class="nav-icon" type="button" aria-label="消息" @click="openMessagePage">
-              <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg><span v-if="messageUnread" class="badge">{{ messageUnread }}</span></span>
+              <span class="ico"><el-icon><Bell /></el-icon><span v-if="messageUnread" class="badge">{{ messageUnread }}</span></span>
               <span class="lbl">消息</span>
             </button>
             <button class="nav-icon" type="button" aria-label="平台客服" @click="openConversationPage()">
-              <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/></svg><span v-if="chatUnread" class="badge">{{ chatUnread }}</span></span>
+              <span class="ico"><el-icon><ChatDotRound /></el-icon><span v-if="chatUnread" class="badge">{{ chatUnread }}</span></span>
               <span class="lbl">平台客服</span>
             </button>
           </div>
-          <div class="company account-menu" :data-open="menuOpen" tabindex="0" role="button" :aria-expanded="menuOpen" aria-label="打开账户菜单"
-               @click.stop="menuOpen = !menuOpen" @keydown.enter.prevent="menuOpen = !menuOpen" @keydown.space.prevent="menuOpen = !menuOpen">
-            <span class="company-mark">
-              <img v-if="auth.avatar && !avatarBroken" :src="auth.avatar" :alt="auth.name + '的头像'" @error="avatarBroken = true">
-              <template v-else>{{ auth.mark }}</template>
-            </span>
-            <span class="company-text"><b>{{ auth.name }}</b><span>{{ auth.note }}</span></span>
-            <div class="account-dropdown" :data-open="menuOpen">
-              <button type="button" class="account-menu-item" @click.stop="profileOpen = true; menuOpen = false">个人资料</button>
-              <button type="button" class="account-menu-item" @click.stop="feedbackOpen = true; menuOpen = false">意见反馈</button>
-              <button type="button" class="account-menu-item danger" @click.stop="leave(); menuOpen = false">退出登录</button>
-            </div>
-          </div>
+          <el-dropdown trigger="click" @command="accountCommand">
+            <button class="avatar-btn" type="button" aria-label="账号菜单">
+              <span class="company-mark">
+                <img v-if="auth.avatar && !avatarBroken" :src="auth.avatar" :alt="auth.name + '的头像'" @error="avatarBroken = true">
+                <template v-else>{{ auth.mark }}</template>
+              </span>
+              <span class="account-name">{{ auth.name }}</span><el-icon><ArrowDown /></el-icon>
+            </button>
+            <template #dropdown>
+              <el-dropdown-menu class="portal-account-menu">
+                <div class="account-who"><b>{{ auth.name }}</b><span>{{ auth.note }}</span></div>
+                <el-dropdown-item command="profile">个人资料</el-dropdown-item>
+                <el-dropdown-item command="feedback">意见反馈</el-dropdown-item>
+                <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
           </template>
         </div>
       </header>
@@ -83,7 +87,7 @@
       <ChapterReader :open="!!reader" :index="reader?.index || 0" :total="readerChapters.length" :chapter-id="reader?.chapterId"
                      :title="reader?.title || ''" :work-title="activeCard?.title || ''" :author="detail?.work?.authorName || ''" :full-access="detail?.hasFullAccess"
                      @close="reader = null" @step="stepChapter" />
-      <MessagePage ref="messages" :open="messageOpen" @close="messageOpen = false" @read="refreshUnread" @open-trade="openTradeFrom" />
+      <MessagePage :open="messageOpen" @close="messageOpen = false" @read="refreshUnread" @open-trade="openTradeFrom" />
       <ConversationPage ref="conversation" :open="conversationOpen" :session-id="conversationSession" @close="conversationOpen = false" @read="refreshUnread" />
       <!-- 交易入口共用数据和相关业务操作，各入口只显示对应内容。 -->
       <Cooperation v-model="tradeOpen" :initial-tab="tradePanel" :focus-tab="tradeFocusTab" :focus-id="tradeFocusId" @clear-focus="clearTradeFocus" />
@@ -107,6 +111,7 @@
 import { computed, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { ArrowDown, Bell, ChatDotRound, ChatLineSquare, ChatRound, Document, Stamp, Tickets } from '@element-plus/icons-vue'
 import LoadState from '../components/LoadState.vue'
 import WorkDetailPage from '../components/WorkDetailPage.vue'
 import ChapterReader from '../components/ChapterReader.vue'
@@ -133,7 +138,6 @@ const user = ref(null)
 const pending = ref(true)
 const error = ref('')
 const realName = ref(null)
-const menuOpen = ref(false)
 // 头像地址失效（历史开发机地址、已删除文件）时回落到汉字圆标，避免破图图标与 alt 文案溢出圆形。
 const avatarBroken = ref(false)
 const profileOpen = ref(false)
@@ -154,7 +158,6 @@ const readerChapters = ref([])
 const unread = reactive({ message: 0, chat: 0, inquiries: 0 })
 const desk = ref(null)
 const detail = ref(null)
-const messages = ref(null)
 const conversation = ref(null)
 const trade = ref(null)
 let generation = 0
@@ -287,18 +290,19 @@ async function leave() {
   user.value = null; closeAll()
   await router.replace('/')
 }
-function onDocumentClick() { menuOpen.value = false }
+function accountCommand(command) {
+  if (command === 'profile') profileOpen.value = true
+  else if (command === 'feedback') feedbackOpen.value = true
+  else if (command === 'logout') leave()
+}
 // 原型 s3 的 Escape 只做 closeModal + closeDrawer('messages'|'company'|'trade'|'feedback') + closeTradeDetail；
 // 沟通页在原型里没有抽屉形态，只能由它自己的关闭按钮退出，这里保持一致。
 function onKeydown(event) {
   if (event.key !== 'Escape') return
   reader.value = null
-  messageOpen.value = false
   tradeOpen.value = false
   copyrightOpen.value = false
   sealOpen.value = false
-  profileOpen.value = false
-  feedbackOpen.value = false
 }
 // 长连接在线时角标无需定时轮询：帧到达即补拉一次；断开则退回 5s 轮询。
 let realtimeOff = []
@@ -314,7 +318,7 @@ function applyUnreadCadence() {
   unreadCadence = wanted
 }
 onMounted(() => {
-  load(); document.addEventListener('click', onDocumentClick); document.addEventListener('keydown', onKeydown)
+  load(); document.addEventListener('keydown', onKeydown)
   watch(user, value => {
     if (value) connectRealtime(); else disconnectRealtime()
     applyUnreadCadence()
@@ -328,7 +332,7 @@ onMounted(() => {
   ]
 })
 onBeforeUnmount(() => {
-  document.removeEventListener('click', onDocumentClick); document.removeEventListener('keydown', onKeydown)
+  document.removeEventListener('keydown', onKeydown)
   realtimeOff.forEach(off => off()); realtimeOff = []
   clearInterval(unreadTimer)
   disconnectRealtime()

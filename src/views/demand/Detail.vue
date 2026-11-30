@@ -159,7 +159,7 @@ function openSource() {
 onMounted(load)
 </script>
 <style scoped>
-.demand-detail { padding: 4px 0 24px; max-width: 900px }
+.demand-detail { padding: 10px 0 30px }
 .back { margin-bottom: 12px }
 .dd-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; flex-wrap: wrap }
 .dd-title-wrap { flex: 1; min-width: 240px }
@@ -170,15 +170,15 @@ onMounted(load)
 .dd-status[data-tone="info"] { background: #ecf5ff; color: #409eff }
 .dd-status[data-tone="ok"] { background: #f0f9eb; color: #67c23a }
 .dd-status[data-tone="danger"] { background: #fef0f0; color: #f56c6c }
-.chip-lite { padding: 1px 8px; border-radius: 10px; font-size: 11.5px; background: #f5f7fa; color: #909399 }
-.chip-type { background: #ecf5ff; color: #409eff }
-.chip-type[data-type="script_storyboard"] { background: #fdf6ec; color: #e6a23c }
-.chip-type[data-type="storyboard"] { background: #f0f9eb; color: #67c23a }
+.chip-lite { border: 1px solid #c9c4b8; border-radius: 12px; padding: 1px 10px; font-size: 12px; color: #5c5850 }
+.chip-type { border-color: var(--brand); color: var(--brand); background: var(--brandsoft) }
+.chip-type[data-type="script_storyboard"] { border-color: var(--gold); color: var(--gold); background: var(--goldsoft) }
+.chip-type[data-type="storyboard"] { border-color: #4a7c59; color: #4a7c59; background: #e6efe8 }
 .src-split { margin-left: 10px }
 .dd-warn { color: #f56c6c }
 .dd-money { text-align: right }
-.dd-money b { display: block; font-size: 22px; color: #f56c6c }
-.dd-money span { font-size: 12px; color: #909399 }
+.dd-money b { display: block; font-size: 22px; color: var(--red) }
+.dd-money span { font-size: 12px; color: var(--muted) }
 /* 审核条：待审核赭石、驳回红，与卡片同色系 */
 .dd-audit { margin: 14px 0 0; padding: 10px 13px; border-radius: 6px; font-size: 12.5px; line-height: 1.7 }
 .dd-audit-wait { border-left: 3px solid var(--gold); background: var(--goldsoft); color: #6b4e19 }
@@ -186,17 +186,17 @@ onMounted(load)
 .dd-audit-reject b { display: block; color: var(--red); margin-bottom: 4px }
 .dd-audit-remark { margin: 0; white-space: pre-wrap }
 .dd-audit-tip { margin: 5px 0 0; color: #909399 }
-.dd-info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; margin: 16px 0 0; padding: 12px 14px; border: 1px solid #ebeef5; border-radius: 6px; background: #fff }
-.dd-info div { display: flex; gap: 8px; font-size: 13px }
-.dd-info .dd-span-2 { grid-column: span 2 }
-.dd-info dt { color: #909399; flex: none }
-.dd-info dd { margin: 0; color: #303133 }
+.dd-info { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 10px 18px; margin: 16px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: #fcfbf8 }
+.dd-info > div { display: flex; gap: 8px; font-size: 13px; min-width: 0 }
+.dd-info .dd-span-2 { grid-column: 1 / -1 }
+.dd-info dt { color: var(--muted); flex: none }
+.dd-info dd { margin: 0; min-width: 0; overflow-wrap: anywhere; color: var(--ink) }
 .dd-fail { margin: 12px 0 0; padding: 9px 12px; border-radius: 6px; background: #fef0f0; color: #f56c6c; font-size: 12.5px }
 .dd-block { margin-top: 18px }
 .block-head { display: flex; align-items: center; gap: 12px }
 .dd-block h3, .dd-section-title { margin: 0 0 8px; font-size: 15px }
 .dd-section-title { margin-top: 22px }
-.dd-requirement { margin: 0; white-space: pre-wrap; font-size: 13px; color: #606266; line-height: 1.7 }
+.dd-requirement { margin: 0; white-space: pre-wrap; font-size: 13.5px; color: #5c5850; line-height: 1.8 }
 .dd-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px }
 .note { margin: 8px 0 0; font-size: 12px; color: #909399; line-height: 1.6 }
 .work-view { display: flex; flex-direction: column; gap: 8px }

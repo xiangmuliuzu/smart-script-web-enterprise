@@ -1,8 +1,6 @@
 <template>
-  <div id="drawer-feedback" class="drawer-bg" :data-open="open">
-    <aside class="drawer">
-      <div class="drawer-head"><h2>意见反馈</h2><button class="close" aria-label="关闭" @click="close">×</button></div>
-      <div class="drawer-body feedback-body">
+  <PortalLayer :model-value="open" title="意见反馈" size="min(560px, 96vw)" :before-close="beforeClose" @update:model-value="!$event && $emit('close')">
+      <div class="panel-content feedback-body">
         <div class="feedback-heading">
           <div class="feedback-tabs" role="tablist" aria-label="反馈分类">
             <button role="tab" type="button" :aria-selected="tab === 'submit'" @click="tab = 'submit'">提交反馈</button>
@@ -24,19 +22,19 @@
           <ul v-if="!loading && !loadError" class="feedback-rows"><li v-for="item in feedback" :key="item.feedbackId"><span class="feedback-content">{{ item.content }}</span><span class="feedback-meta">{{ labels[item.status] || item.status }} · {{ dateText(item.submittedAt || item.createTime).slice(5, 10) }}</span><button class="btn ghost small" @click="selected = item">查看</button></li></ul>
         </template>
       </div>
-    </aside>
-  </div>
+  </PortalLayer>
   <el-dialog :model-value="!!selected && open" title="反馈详情" width="min(460px, 92vw)" @close="selected = null"><template v-if="selected"><p>{{ selected.content }}</p><p class="feedback-cost">{{ labels[selected.status] || selected.status }}</p><div class="feedback-reply">{{ selected.reply || '暂无平台回复，处理结果会通过站内消息通知你。' }}</div></template></el-dialog>
 </template>
 <script setup>
 import { reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import LoadState from './LoadState.vue'
+import PortalLayer from './PortalLayer.vue'
 import { usePortal } from '../utils/portal.js'
 import { dateText } from '../utils/enterprise.js'
 
 const props = defineProps({ open: Boolean })
-const emit = defineEmits(['close'])
+defineEmits(['close'])
 const { api, handleError } = usePortal()
 const tab = ref('submit')
 const helpOpen = ref(false)
@@ -68,13 +66,13 @@ async function submit() {
   } catch (failure) { submitError.value = failure.message || '提交失败，请稍后重试'; handleError(failure, { silent: true }) }
   finally { sending.value = false }
 }
-async function close() {
+async function beforeClose(done) {
   if (sending.value) return
   if (form.content.trim() || form.contact.trim()) {
     try { await ElMessageBox.confirm('还有未提交的反馈，确定离开？', '未保存的内容', { confirmButtonText: '离开', cancelButtonText: '继续编辑' }) } catch { return }
   }
   form.content = ''; form.contact = ''; submitError.value = ''; selected.value = null
-  emit('close')
+  done()
 }
 watch(() => props.open, open => { if (open) { tab.value = 'submit'; loadFeedback() } })
 </script>

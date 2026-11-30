@@ -1,113 +1,114 @@
 <template>
   <section class="view" id="view-dashboard" data-active="true">
     <div class="split">
-      <section class="section-panel purchase-panel" id="purchase-section" data-grouped="true">
+      <section class="section-panel purchase-panel" id="purchase-section" :aria-label="section === 'works' ? '作品采购' : '版权'">
         <div class="section-head">
           <div>
-            <h2>作品采购</h2>
-            <span>购买中的作品优先展示，按交易日期排序</span>
+            <div class="workspace-switch">
+              <h2><button type="button" :aria-pressed="section === 'works'" @click="section = 'works'">作品采购</button></h2>
+              <h2><button type="button" :aria-pressed="section === 'rights'" @click="section = 'rights'">版权</button></h2>
+            </div>
+            <span v-if="section === 'works' && !pending && !error" id="purchase-filter-count" aria-live="polite">{{ periodLabel }} · {{ visibleCards.length }} 部 · 购买中 {{ visibleCards.length - purchasedCount }} · 已购买 {{ purchasedCount }}</span>
           </div>
+          <button v-if="section === 'works'" type="button" class="more" :aria-expanded="filterOpen" aria-controls="purchase-filters" @click="filterOpen = !filterOpen">筛选 / 搜索</button>
         </div>
-        <div class="purchase-filter">
-          <input id="purchase-search" v-model="filters.search" placeholder="搜索作品名称">
-          <select id="purchase-auth-filter" v-model="filters.auth">
-            <option value="all">全部授权类型</option>
-            <option value="独家">独家授权</option>
-            <option value="非独家">非独家授权</option>
-          </select>
-          <select id="purchase-status-filter" v-model="filters.status">
-            <option value="all">全部购买状态</option>
-            <option value="购买中">购买中</option>
-            <option value="已购买">已购买</option>
-          </select>
-          <select id="purchase-genre-filter" v-model="filters.genre">
-            <option value="all">全部作品类型</option>
-            <option v-for="name in genres" :key="name" :value="name">{{ name }}</option>
-          </select>
-          <select id="purchase-sort" v-model="filters.sort">
-            <option value="newest">交易日期：最新</option>
-            <option value="oldest">交易日期：最早</option>
-          </select>
-          <span class="filter-count" id="purchase-filter-count">当前显示 {{ visibleCount }} 部作品</span>
-        </div>
-        <div class="purchase-view" data-purchase-view="all" data-active="true">
-          <LoadState v-if="pending || error" :pending="pending" :error="error" :retry="load" />
-          <LoadState v-else-if="!cards.length" empty empty-text="暂无采购记录，询盘或订单生成后会出现在这里。" />
-          <div v-else class="purchase-groups">
-            <!-- 空分组由原型 CSS 的 .purchase-group[data-empty=true]{display:none} 隐藏，不重复控制。 -->
-            <section v-for="group in visibleGroups" :key="group.key" class="purchase-group" :data-group="group.key" :data-empty="String(!group.cards.length)">
-              <div class="purchase-group-head">
-                <h3>{{ group.title }}</h3>
-                <span>{{ group.note }}</span>
-              </div>
+        <template v-if="section === 'works'">
+          <form v-show="filterOpen" id="purchase-filters" class="purchase-filter" @submit.prevent>
+            <label class="field">搜索作品<input id="purchase-search" v-model="filters.search" type="search" placeholder="输入作品名称"></label>
+            <label class="field">授权类型<select id="purchase-auth-filter" v-model="filters.auth">
+              <option value="all">全部授权类型</option>
+              <option value="独家">独家授权</option>
+              <option value="非独家">非独家授权</option>
+            </select></label>
+            <label class="field">购买状态<select id="purchase-status-filter" v-model="filters.status">
+              <option value="all">全部购买状态</option>
+              <option value="购买中">购买中</option>
+              <option value="已购买">已购买</option>
+            </select></label>
+            <label class="field">作品类型<select id="purchase-genre-filter" v-model="filters.genre">
+              <option value="all">全部作品类型</option>
+              <option v-for="name in genres" :key="name" :value="name">{{ name }}</option>
+            </select></label>
+            <label class="field">交易日期<select id="purchase-sort" v-model="filters.sort">
+              <option value="newest">交易日期：最新</option>
+              <option value="oldest">交易日期：最早</option>
+            </select></label>
+            <label class="field">最近编辑时间<select id="work-edit-period" v-model="filters.recency">
+              <option v-for="option in workRecencyOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+            </select></label>
+            <button class="btn ghost small" type="button" @click="Object.assign(filters, defaultFilters)">重置</button>
+          </form>
+          <div class="purchase-view" data-active="true">
+            <LoadState v-if="pending || error" :pending="pending" :error="error" :retry="load" />
+            <LoadState v-else-if="!cards.length" empty empty-text="暂无采购记录，询盘或订单生成后会出现在这里。" />
+            <LoadState v-else-if="!visibleCards.length" empty empty-text="没有找到符合当前筛选的作品">
+              <button v-if="filters.recency" class="btn ghost small" type="button" @click="filters.recency = 0">查看全部时间</button>
+            </LoadState>
+            <WorkPager v-else v-model:page="page" :page-count="pageCount">
               <div class="purchase-grid">
-                <article v-for="card in group.cards" :key="card.key" class="purchase-card" role="button" tabindex="0"
-                         :data-title="card.title" :data-genre="card.genre" :data-auth="card.auth" :data-status="card.status" :data-date="card.date"
-                         @click="$emit('open-work', card)"
-                         @keydown.enter.prevent="$emit('open-work', card)" @keydown.space.prevent="$emit('open-work', card)">
-                  <div class="purchase-card-top">
-                    <div class="purchase-cover-area" :class="{ 'script-cover': !card.cover || brokenCovers[card.cover] }">
-                      <img v-if="card.cover && !brokenCovers[card.cover]" :src="card.cover" alt="" @error="brokenCovers[card.cover] = true">
-                      <template v-else><span class="script-slip">{{ card.title }}</span><span class="bg-glyph" aria-hidden="true">{{ card.mark }}</span></template>
-                      <span class="purchase-status" :class="{ pending: card.status === '购买中' }">{{ card.status }}</span>
-                    </div>
-                    <div class="purchase-summary">
-                      <h3>{{ card.title }}</h3>
-                      <div class="work-type">{{ card.workType }}</div>
-                      <p>{{ card.summary }}</p>
-                    </div>
-                  </div>
+              <article v-for="card in pageWorks" :key="card.key" class="purchase-card" role="button" tabindex="0"
+                       :data-title="card.title" :data-genre="card.genre" :data-auth="card.auth" :data-status="card.status" :data-date="card.date"
+                       @click="$emit('open-work', card)"
+                       @keydown.enter.prevent="$emit('open-work', card)" @keydown.space.prevent="$emit('open-work', card)">
+                <div class="purchase-cover-area" :class="{ 'script-cover': !card.cover || brokenCovers[card.cover] }">
+                  <img v-if="card.cover && !brokenCovers[card.cover]" :src="card.cover" alt="" @error="brokenCovers[card.cover] = true">
+                  <template v-else><span class="script-slip">{{ card.title }}</span><span class="bg-glyph" aria-hidden="true">{{ card.mark }}</span></template>
+                  <span class="purchase-status" :class="{ pending: card.status === '购买中' }">{{ card.status }}</span>
+                </div>
+                <div class="purchase-summary">
+                  <h3>{{ card.title }}</h3>
+                  <p>{{ card.summary }}</p>
                   <div class="purchase-card-foot">
+                    <span v-if="card.workType">{{ card.workType }}</span>
                     <span>{{ card.dateLabel }}</span>
+                    <span v-if="card.lastEditedAt">更新于 {{ dateText(card.lastEditedAt).slice(5) }}</span>
                     <strong>{{ card.foot }}</strong>
                   </div>
-                </article>
+                </div>
+              </article>
               </div>
-            </section>
+            </WorkPager>
           </div>
-        </div>
+        </template>
+        <CopyrightPanel v-else />
       </section>
 
-      <aside>
-        <div class="side-panel">
-          <div class="side-head">
-            <h3>待处理事项</h3>
-            <span v-if="!todoPending && !todoError" class="tag red">{{ todos.length }} 项</span>
+      <aside class="desk-workspace" aria-label="工作台">
+        <div class="aside-head"><h2>工作台</h2><span class="aside-note">{{ todoPending || todoError ? '订单待办' : todos.length + ' 项待办' }}</span></div>
+        <section class="aside-block">
+          <h3>待办<span v-if="!todoPending && !todoError" class="count">{{ todos.length }}</span></h3>
+          <LoadState :pending="todoPending" :error="todoError" :retry="loadTodo" loading-text="正在加载订单…" />
+          <div v-if="!todoError && todos.length" class="todo-list" role="region" aria-label="订单待办列表" tabindex="0">
+            <button v-for="order in todos" :key="order.orderId" type="button" class="todo-item order-todo" :data-tone="orderTone(order.status)" @click="$emit('open-order', order.orderId)">
+              <span class="todo-order-head"><b>《{{ order.workTitle || '订单#' + order.orderId }}》</b><em>{{ state(orderStatus, order.status).label }}</em></span>
+              <span class="todo-meta">订单号：{{ order.orderNo || '#' + order.orderId }} · {{ money(order.amount) }}</span>
+              <span class="todo-progress"><span v-for="(step, i) in orderSteps" :key="step" :class="stepClass(order, i)">{{ step }}</span></span>
+            </button>
           </div>
-          <LoadState :pending="todoPending" :error="todoError" :retry="loadTodo" />
-          <ul v-if="!todoError && todos.length" class="side-list todo-list" role="region" aria-label="订单待办列表" tabindex="0">
-            <li v-for="order in todos" :key="order.orderId" class="interactive-side-item order-todo" role="button" tabindex="0" :data-tone="orderTone(order.status)"
-                @click="$emit('open-order', order.orderId)" @keydown.enter.prevent="$emit('open-order', order.orderId)" @keydown.space.prevent="$emit('open-order', order.orderId)">
-              <div class="todo-order-head"><b>《{{ order.workTitle || '订单#' + order.orderId }}》</b><em>{{ state(orderStatus, order.status).label }}</em></div>
-              <span>订单号：{{ order.orderNo || '#' + order.orderId }} · {{ money(order.amount) }}</span>
-              <div class="todo-progress"><span v-for="(step, i) in orderSteps" :key="step" :class="stepClass(order, i)">{{ step }}</span></div>
+          <p v-if="!todoPending && !todoError && !todos.length" class="cost">暂无待处理订单。</p>
+        </section>
+        <details class="aside-block activity-list">
+          <summary><h3>最近动态</h3></summary>
+          <ul class="aside-log">
+            <li v-for="item in activities" :key="item.key">
+              <button type="button" @click="$emit('open-trade', item.tab)"><time>{{ dateText(item.at) }}</time>{{ item.title }} · {{ item.note }}</button>
             </li>
           </ul>
-          <p v-if="!todoPending && !todoError && !todos.length" class="todo-empty">暂无待处理订单。</p>
-        </div>
-        <details class="side-panel activity activity-list">
-          <summary class="side-head">
-            <h3>采购动态</h3>
-            <span>最近 7 天</span>
-          </summary>
-          <ul class="side-list">
-            <li v-for="item in activities" :key="item.key" class="interactive-side-item" tabindex="0"
-                @click="$emit('open-trade', item.tab || 'order')" @keydown.enter.prevent="$emit('open-trade', item.tab || 'order')">
-              <b>{{ item.title }}</b>
-              <span>{{ item.note }}</span>
-            </li>
-          </ul>
+          <p v-if="!pending && !activities.length" class="cost">暂无最近动态。</p>
         </details>
       </aside>
     </div>
   </section>
 </template>
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import LoadState from '../components/LoadState.vue'
+import WorkPager from '../components/WorkPager.vue'
+import CopyrightPanel from './panels/CopyrightPanel.vue'
 import { usePortal } from '../utils/portal.js'
-import { avatarText, avatarUrl, inquiryProgressText, licenseLabel, money, relativeText, state, inquiryStatus, orderStatus } from '../utils/enterprise.js'
+import { avatarText, avatarUrl, dateText, inquiryProgressText, licenseLabel, money, state, inquiryStatus, orderStatus } from '../utils/enterprise.js'
 import { loadTodoOrders, orderSteps, orderStepIndex } from '../utils/orderTodo.js'
+import { defaultWorkRecency, workRecencyFilter, workRecencyOptions } from '../utils/workRecency.js'
 defineEmits(['open-work', 'open-trade', 'open-order'])
 const { api, handleError } = usePortal()
 const pending = ref(true)
@@ -122,7 +123,13 @@ const works = ref({})
 const brokenCovers = reactive({})
 const orderTone = status => status === 'delivering' ? 'ochre' : status === 'completed' ? 'indigo' : 'cinnabar'
 const stepClass = (order, index) => { const current = orderStepIndex(order.status); return index < current ? 'done' : index === current ? 'current' : '' }
-const filters = reactive({ search: '', auth: 'all', status: 'all', genre: 'all', sort: 'newest' })
+const section = ref('works')
+const filterOpen = ref(false)
+const defaultFilters = { search: '', auth: 'all', status: 'all', genre: 'all', sort: 'newest', recency: defaultWorkRecency }
+const filters = reactive({ ...defaultFilters })
+const periodLabel = computed(() => workRecencyOptions.find(option => option.value === filters.recency)?.label)
+const pageSize = 9
+const page = ref(1)
 
 const genres = computed(() => [...new Set(Object.values(works.value).map(w => w.genreName).filter(Boolean))])
 // 卡片只写入能从接口确证的字段；缺失的按占位显示，不用演示数据补。
@@ -139,6 +146,7 @@ function buildCards() {
       mark: avatarText(order.workTitle), cover: avatarUrl(order.workCover || work.cover),
       genre: work.genreName || '题材待确认', auth: order.licenseType ? (order.licenseType === 'exclusive' ? '独家' : '非独家') : '未指定',
       status: order.status === 'completed' ? '已购买' : '购买中', date: (order.createdAt || '').slice(0, 10), source: 'order', id: order.orderId,
+      lastEditedAt: order.workLastEditedAt,
       licenseType: order.licenseType, amount: order.amount, order, orderStatus: order.status,
       hasQuote: quotes.value.some(q => String(q.inquiryId) === String(order.inquiryId)),
       workType: [work.genreName, licenseLabel(order.licenseType)].filter(Boolean).join(' · '),
@@ -156,6 +164,7 @@ function buildCards() {
       mark: avatarText(inquiry.workTitle), cover: avatarUrl(inquiry.workCover || work.cover),
       genre: work.genreName || '题材待确认', auth: inquiry.licenseType ? (inquiry.licenseType === 'exclusive' ? '独家' : '非独家') : '未指定',
       status: '购买中', date: (inquiry.createdAt || '').slice(0, 10), source: 'inquiry', id: inquiry.inquiryId,
+      lastEditedAt: inquiry.workLastEditedAt,
       licenseType: inquiry.licenseType, amount: quote?.price, hasQuote: !!quote,
       workType: [work.genreName, licenseLabel(inquiry.licenseType)].filter(Boolean).join(' · '),
       summary: work.summary || inquiry.message || '已提交合作询盘，正在与作者确认采购条件。',
@@ -166,20 +175,25 @@ function buildCards() {
   return cards
 }
 const cards = ref([])
-const visibleGroups = computed(() => {
-  const all = cards.value
+const visibleCards = computed(() => {
   const query = filters.search.trim().toLowerCase()
-  const filtered = all.filter(card =>
+  const inPeriod = workRecencyFilter(filters.recency)
+  const filtered = cards.value.filter(card =>
+    inPeriod(card.lastEditedAt) &&
     (!query || card.title.toLowerCase().includes(query)) &&
     (filters.auth === 'all' || card.auth === filters.auth) &&
     (filters.status === 'all' || card.status === filters.status) &&
     (filters.genre === 'all' || card.genre === filters.genre))
-  // 原型：购买中优先，组内按交易日期排序。
-  const order = (a, b) => filters.sort === 'oldest' ? String(a.date).localeCompare(String(b.date)) : String(b.date).localeCompare(String(a.date))
-  const group = (key, title, note) => ({ key, title, note, cards: filtered.filter(c => (key === 'pending') === (c.status === '购买中')).sort(order) })
-  return [group('pending', '购买中', '正在确认报价、合同或交付'), group('purchased', '已购买作品', '已完成授权的作品')]
+  const dateDirection = filters.sort === 'oldest' ? 1 : -1
+  return filtered.sort((a, b) =>
+    Number(a.status === '已购买') - Number(b.status === '已购买') || dateDirection * a.date.localeCompare(b.date)
+  )
 })
-const visibleCount = computed(() => visibleGroups.value.reduce((total, group) => total + group.cards.length, 0))
+const purchasedCount = computed(() => visibleCards.value.filter(card => card.status === '已购买').length)
+const pageCount = computed(() => Math.max(1, Math.ceil(visibleCards.value.length / pageSize)))
+const pageWorks = computed(() => visibleCards.value.slice((page.value - 1) * pageSize, page.value * pageSize))
+watch(filters, () => { page.value = 1 })
+watch(pageCount, count => { page.value = Math.min(page.value, count) })
 
 async function loadTodo() {
   todoPending.value = true; todoError.value = ''
@@ -189,45 +203,79 @@ async function loadTodo() {
 }
 const activities = computed(() => {
   const rows = [
-    ...orders.value.map(o => ({ at: o.updatedAt || o.createdAt, kind: 'order', title: '《' + (o.workTitle || o.orderNo) + '》订单状态更新', note: state(orderStatus, o.status).label })),
-    ...inquiries.value.map(i => ({ at: i.updatedAt || i.createdAt, kind: 'inquiry', title: '《' + (i.workTitle || i.workId) + '》询盘状态更新', note: state(inquiryStatus, i.status).label }))
+    ...orders.value.map(o => ({ at: o.updatedAt || o.createdAt, key: 'order-' + o.orderId, tab: 'order', title: o.workTitle || o.orderNo, note: state(orderStatus, o.status).label })),
+    ...inquiries.value.map(i => ({ at: i.updatedAt || i.createdAt, key: 'inquiry-' + i.inquiryId, tab: 'inquiry', title: i.workTitle || '作品 #' + i.workId, note: state(inquiryStatus, i.status).label }))
   ].filter(row => row.at)
-  return rows.sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 3)
-    .map((row, index) => ({ key: row.kind + '-' + index, tab: row.kind === 'order' ? 'order' : 'inquiry', title: row.title, note: relativeText(row.at) + ' · ' + row.note }))
+  return rows.sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 4)
 })
+async function loadPurchaseRecords(list) {
+  const pageSize = 100
+  const first = await list({ pageNum: 1, pageSize })
+  const remaining = Math.max(0, Math.ceil(first.total / pageSize) - 1)
+  const rest = await Promise.all(Array.from({ length: remaining }, (_, index) => list({ pageNum: index + 2, pageSize })))
+  return [first, ...rest].flatMap(result => result.list)
+}
+let loadVersion = 0
 async function load() {
+  const version = ++loadVersion
   pending.value = true
   error.value = ''
   try {
-    const [orderResult, inquiryResult, workResult] = await Promise.all([
-      api.value.listOrders({ pageSize: 50 }),
-      api.value.listInquiries({ pageSize: 50 }),
+    const [orderRows, inquiryRows, workResult] = await Promise.all([
+      loadPurchaseRecords(api.value.listOrders),
+      loadPurchaseRecords(api.value.listInquiries),
       api.value.listWorks({ pageSize: 50 }).catch(() => ({ list: [] }))
     ])
-    orders.value = orderResult.list
-    inquiries.value = inquiryResult.list
-    works.value = Object.fromEntries(workResult.list.map(work => [work.workId, work]))
     // 报价按询盘逐个取最新一条，避免列表接口没有批量入口。
-    const quotesResult = await Promise.all(inquiries.value.map(i => api.value.latestQuote(i.inquiryId).catch(() => null)))
+    const quotesResult = await Promise.all(inquiryRows.map(i => api.value.latestQuote(i.inquiryId).catch(() => null)))
+    if (version !== loadVersion) return
+    orders.value = orderRows
+    inquiries.value = inquiryRows
+    works.value = Object.fromEntries(workResult.list.map(work => [work.workId, work]))
     quotes.value = quotesResult.filter(Boolean)
     cards.value = buildCards()
   } catch (failure) {
-    if (!handleError(failure, { silent: true })) error.value = failure.message || '加载采购数据失败'
-  } finally { pending.value = false }
+    if (version === loadVersion && !handleError(failure, { silent: true })) error.value = failure.message || '加载采购数据失败'
+  } finally { if (version === loadVersion) pending.value = false }
 }
 onMounted(() => { load(); loadTodo() })
 defineExpose({ load, loadTodo })
 </script>
 <style scoped>
+.workspace-switch { display: flex; flex-wrap: wrap; align-items: baseline; gap: 22px; }
+.workspace-switch button { position: relative; padding: 0 0 4px; border: 0; background: none; color: var(--muted); font: inherit; cursor: pointer; }
+.workspace-switch button[aria-pressed="true"] { color: var(--ink); }
+.workspace-switch button[aria-pressed="true"]::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: var(--red); }
+.section-head .more { flex: none; padding: 0; border: 0; background: none; color: var(--brand); font-size: 14.5px; cursor: pointer; }
+.section-head .more:hover { text-decoration: underline; }
+.work-pager { margin-top: 18px; }
+.purchase-panel, .desk-workspace { max-height: calc(100vh - 152px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #c9c4b8 transparent; }
+#purchase-section { overflow-y: auto; padding-right: 14px; }
+.desk-workspace { padding-right: 10px; }
+.aside-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 0 13px; }
+.aside-head h2 { margin: 0; font-size: 19px; font-weight: 500; }
+.aside-note { color: var(--red); font-size: 13.5px; }
+.aside-block { margin-top: 20px; }
+.aside-block h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 11px; color: var(--muted); font: 600 15px var(--sans); letter-spacing: .06em; }
+.aside-block .count { margin-left: auto; color: var(--red); font-weight: 400; }
+.todo-item { display: block; width: 100%; margin-bottom: 9px; padding: 11px 13px; border: 1px solid var(--line); border-radius: var(--r); background: #fff; color: var(--ink); text-align: left; cursor: pointer; }
+.todo-item:hover { border-color: var(--brand2); background: var(--brandsoft); }
+.todo-item:last-child { margin-bottom: 0; }
+.todo-item b { font-size: 14.5px; line-height: 1.55; }
+.todo-meta { display: block; margin-top: 5px; color: var(--muted); font-size: 13.5px; line-height: 1.55; }
 .todo-list { max-height: min(320px, 35vh); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-.todo-list:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-.activity-list summary { cursor: pointer; list-style: none; }
+:is(.todo-list, .todo-item, .aside-log button, .workspace-switch button, .section-head .more):focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.activity-list summary { display: flex; align-items: center; justify-content: space-between; cursor: pointer; list-style: none; }
 .activity-list summary::-webkit-details-marker { display: none; }
-.activity-list summary span { margin-left: auto; }
+.activity-list summary h3 { margin: 0; }
 .activity-list summary::after { content: '⌄'; color: var(--muted); font-size: 16px; }
 .activity-list[open] summary::after { transform: rotate(180deg); }
 .activity-list summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
-.todo-order-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.aside-log { margin: 0; padding: 0; list-style: none; }
+.aside-log button { display: block; width: 100%; padding: 10px 0; border: 0; background: none; color: #5c5850; text-align: left; font-size: 14.5px; cursor: pointer; }
+.aside-log button:hover { color: var(--brand); text-decoration: underline; }
+.aside-log time { display: block; margin-bottom: 3px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.todo-item .todo-order-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; }
 .todo-order-head b { min-width: 0; overflow-wrap: anywhere; }
 .todo-order-head em { flex: none; border-radius: 2px; padding: 2px 7px; background: var(--brandsoft); color: var(--brand); border: 1px solid rgba(44, 74, 82, .25); font-size: 12px; font-style: normal; }
 .order-todo[data-tone="cinnabar"] .todo-order-head em { background: var(--redsoft); color: var(--red); border-color: rgba(176, 58, 46, .25); }
@@ -238,5 +286,15 @@ defineExpose({ load, loadTodo })
 .todo-progress span.current { border-top-color: var(--red); color: var(--red); font-weight: 600; }
 .order-todo[data-tone="ochre"] .todo-progress span.current { border-top-color: var(--gold); color: var(--gold); }
 .order-todo[data-tone="indigo"] .todo-progress span.current { border-top-color: var(--brand); color: var(--brand); }
-.todo-empty { color: var(--muted); font-size: 13px; }
+@media (min-width: 1181px) {
+  #purchase-section { max-height: calc(100dvh - 108px); }
+}
+@media (max-width: 980px) {
+  #view-dashboard .split { grid-template-columns: minmax(0, 1fr); }
+  #purchase-section, #view-dashboard .desk-workspace { max-height: none; overflow: visible; padding-right: 0; }
+  #view-dashboard .desk-workspace { padding: 22px 0 0; border: 0; }
+}
+@media (max-width: 520px) {
+  .purchase-panel > .section-head { flex-wrap: wrap; }
+}
 </style>

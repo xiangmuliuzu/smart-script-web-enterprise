@@ -1,5 +1,5 @@
 <template>
-  <PortalLayer v-model="visible" :title="panelTitle" wide>
+  <PortalLayer v-model="visible" :title="panelTitle" class="cooperation-drawer" wide>
     <div class="panel-content">
       <!-- ═══ 询盘 Tab ═══ -->
       <template v-if="tab === 'inquiry'">
@@ -978,10 +978,10 @@ watch(() => [props.modelValue, props.focusTab, props.focusId], applyFocus)
 </style>
 <style>
 /* ── Cooperation 抽屉：正文纵向铺满，会话 Tab 撑满剩余高度（仅含会话布局时生效） ── */
-.el-drawer.portal-drawer .el-drawer__body { padding: 0; display: flex; flex-direction: column; overflow: hidden }
-.el-drawer.portal-drawer .dtabs { flex: none }
-.el-drawer.portal-drawer .panel-content { flex: 1; min-height: 0; overflow-y: auto; padding: 16px }
-.el-drawer.portal-drawer:has(.session-layout) .panel-content { overflow: hidden; display: flex; flex-direction: column }
+.cooperation-drawer .el-drawer__body { display: flex; flex-direction: column; overflow: hidden }
+.cooperation-drawer .dtabs { flex: none }
+.cooperation-drawer .panel-content { flex: 1; min-height: 0; overflow-y: auto; }
+.cooperation-drawer:has(.session-layout) .panel-content { overflow: hidden; display: flex; flex-direction: column }
 /* ── 任务广场表单 ── */
 .form-row { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 10px }
 .form-row label { width: 80px; flex-shrink: 0; font-size: 13px; color: #606266; line-height: 32px }

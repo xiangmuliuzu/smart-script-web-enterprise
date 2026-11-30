@@ -63,10 +63,9 @@ const statusTone = computed(() => demandStatusTone(props.demand.status))
 const roundCountdown = computed(() => countdown(props.demand.dueAt))
 </script>
 <style scoped>
-/* 纸感任务单：透明底 + 细线外框 + 左侧书脊高亮，与采购卡的 hover 语言一致 */
-.demand-card { position: relative; margin-bottom: 10px; padding: 16px 18px 14px; background: transparent; border: 1px solid var(--line); border-radius: var(--r); cursor: pointer; transition: border-color .15s, background .15s }
+.demand-card { position: relative; margin-bottom: 10px; padding: 16px 18px 14px; background: #fff; border: 1px solid var(--line); border-radius: var(--r); cursor: pointer; transition: border-color .15s, background .15s }
 .demand-card::before { content: ""; position: absolute; left: -1px; top: -1px; bottom: -1px; width: 2px; background: transparent; transition: background .15s }
-.demand-card:hover { border-color: var(--brand2); background: #f1eee6 }
+.demand-card:hover { border-color: var(--brand2); background: #fcfbf8 }
 .demand-card:hover::before { background: var(--brand) }
 .demand-card:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px }
 .dc-head { display: flex; align-items: baseline; gap: 12px }

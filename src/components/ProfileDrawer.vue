@@ -1,11 +1,6 @@
 <template>
-  <div id="drawer-company" class="drawer-bg" :data-open="open" @click.self="closeOnBg">
-    <aside class="drawer">
-      <div class="drawer-head">
-        <h2>个人资料</h2>
-        <button class="close" @click="$emit('close')">×</button>
-      </div>
-      <div class="drawer-body">
+  <PortalLayer :model-value="open" title="个人资料" size="min(560px, 96vw)" @update:model-value="!$event && $emit('close')">
+      <div class="panel-content">
         <LoadState v-if="pending || error" :pending="pending" :error="error" :retry="load" />
         <template v-else>
           <div class="profile-summary">
@@ -92,8 +87,7 @@
           </ul>
         </template>
       </div>
-    </aside>
-  </div>
+  </PortalLayer>
 
   <div id="password-modal" class="modal-bg" :data-open="open && passwordOpen">
     <div class="modal" style="width:min(460px,92vw)">
@@ -140,6 +134,7 @@
   </div>
 </template>
 <script setup>
+import PortalLayer from './PortalLayer.vue'
 import { computed, onUnmounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
@@ -373,7 +368,7 @@ onUnmounted(() => { clearInterval(countdownTimer); stepUpToken.value = ''; phone
 .profile-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 28px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .profile-section-head h3 { margin: 0; font-size: 16px; }
 .profile-count { color: var(--muted); font-size: 12px; }
-.profile-card { margin-top: 12px; padding: 16px 18px; background: var(--soft); border-radius: 6px; }
+.profile-card { margin-top: 12px; padding: 16px 18px; border: 1px solid var(--line); background: #fff; border-radius: var(--r); }
 .profile-card > :first-child { margin-top: 0; }
 .profile-card > .rights-note + .rights-note { margin-top: 8px; }
 .profile-card .field { margin-top: 14px; }
