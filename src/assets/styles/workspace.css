@@ -31,9 +31,8 @@
 }
 .enterprise-portal :is(h1, h2, h3) { font-family: var(--serif); }
 .enterprise-portal :is(button, input, select, textarea) { font-family: var(--sans); }
-.enterprise-portal .topbar { height: 56px; padding: 0 26px; gap: 20px; background: rgba(246, 244, 239, .93); backdrop-filter: blur(8px); }
-.enterprise-portal:has(#view-dashboard) > .topbar { border-bottom: 0; background: transparent; backdrop-filter: none; }
-.enterprise-portal:has(#view-dashboard) > .topbar::before {
+.enterprise-portal .topbar { height: 56px; padding: 0 26px; gap: 20px; border-bottom: 0; background: transparent; }
+.enterprise-portal .topbar::before {
   content: "";
   position: absolute;
   inset: 0;
