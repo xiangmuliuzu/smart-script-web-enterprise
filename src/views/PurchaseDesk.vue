@@ -255,10 +255,10 @@ defineExpose({ load, loadTodo })
 .aside-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 0 13px; }
 .aside-head h2 { margin: 0; font-size: 19px; font-weight: 500; }
 .aside-note { color: var(--red); font-size: 13.5px; }
-.aside-block { margin-top: 20px; }
+.aside-block { margin-top: 20px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, #fff 60%, var(--goldsoft)); }
 .aside-block h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 11px; color: var(--muted); font: 600 15px var(--sans); letter-spacing: .06em; }
 .aside-block .count { margin-left: auto; color: var(--red); font-weight: 400; }
-.todo-item { display: block; width: 100%; margin-bottom: 9px; padding: 11px 13px; border: 1px solid var(--line); border-radius: var(--r); background: #fff; color: var(--ink); text-align: left; cursor: pointer; }
+.todo-item { display: block; width: 100%; margin-bottom: 9px; padding: 11px 13px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); text-align: left; cursor: pointer; }
 .todo-item:hover { border-color: var(--brand2); background: var(--brandsoft); }
 .todo-item:last-child { margin-bottom: 0; }
 .todo-item b { font-size: 14.5px; line-height: 1.55; }
@@ -271,17 +271,37 @@ defineExpose({ load, loadTodo })
 .activity-list summary::after { content: '⌄'; color: var(--muted); font-size: 16px; }
 .activity-list[open] summary::after { transform: rotate(180deg); }
 .activity-list summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
-.aside-log { margin: 0; padding: 0; list-style: none; }
-.aside-log button { display: block; width: 100%; padding: 10px 0; border: 0; background: none; color: #5c5850; text-align: left; font-size: 14.5px; cursor: pointer; }
+.aside-log { display: grid; gap: 7px; margin: 10px 0 0; padding: 0; list-style: none; }
+.aside-log > li {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 75%);
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+.aside-log > li:focus-within { background: var(--goldsoft); }
+@media (hover: hover) {
+  .aside-log > li:hover {
+    background: var(--goldsoft);
+    border-color: color-mix(in srgb, var(--line), #aa8448 35%);
+    box-shadow: 0 3px 9px rgb(86 62 32 / 12%);
+    transform: translateY(-2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aside-log > li { transition: none; }
+  .aside-log > li:hover { transform: none; }
+}
+.aside-log button { display: block; width: 100%; padding: 8px 10px; border: 0; border-radius: inherit; background: none; color: #5c5850; text-align: left; font-size: 14.5px; cursor: pointer; }
 .aside-log button:hover { color: var(--brand); text-decoration: underline; }
 .aside-log time { display: block; margin-bottom: 3px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .todo-item .todo-order-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; }
 .todo-order-head b { min-width: 0; overflow-wrap: anywhere; }
-.todo-order-head em { flex: none; border-radius: 2px; padding: 2px 7px; background: var(--brandsoft); color: var(--brand); border: 1px solid rgba(44, 74, 82, .25); font-size: 12px; font-style: normal; }
+.todo-order-head em { flex: none; border-radius: 999px; padding: 2px 9px; background: var(--brandsoft); color: var(--brand); border: 1px solid rgba(44, 74, 82, .25); font-size: 12px; font-style: normal; }
 .order-todo[data-tone="cinnabar"] .todo-order-head em { background: var(--redsoft); color: var(--red); border-color: rgba(176, 58, 46, .25); }
 .order-todo[data-tone="ochre"] .todo-order-head em { background: var(--goldsoft); color: var(--gold); border-color: rgba(138, 98, 40, .28); }
 .todo-progress { display: flex; gap: 3px; margin-top: 10px; }
-.todo-progress span { flex: 1; margin: 0; border-top: 2px solid var(--line); padding-top: 4px; text-align: center; font-size: 10px; color: var(--muted); }
+.todo-progress span { flex: 1; margin: 0; border-top-color: var(--line); text-align: center; font-size: 10px; color: var(--muted); }
+.todo-progress span::before { content: ""; display: block; margin-bottom: 4px; border-top: 3px solid; border-top-color: inherit; border-radius: 999px; }
 .todo-progress span.done { border-top-color: var(--brand2); color: var(--brand); }
 .todo-progress span.current { border-top-color: var(--red); color: var(--red); font-weight: 600; }
 .order-todo[data-tone="ochre"] .todo-progress span.current { border-top-color: var(--gold); color: var(--gold); }
