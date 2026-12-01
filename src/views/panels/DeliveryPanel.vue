@@ -56,19 +56,19 @@
       <button class="btn sm ghost" type="button" :disabled="pageNum * PAGE_SIZE >= total || pending" @click="pageNum++; load()">下一页</button>
     </div>
 
-    <PortalLayer v-model="detailVisible" title="交割详情" modal big>
+    <PortalLayer v-model="detailVisible" title="交割详情" class="delivery-detail-dialog" modal>
       <LoadState :pending="detailPending" :error="detailError" :retry="() => openDetail(detail?.deliveryId)" />
       <template v-if="detail && !detailPending && !detailError">
         <div class="detail-hero">
-          <h3>{{ detail.workTitle || ('作品#' + detail.workId) }}</h3>
-          <p class="cost">{{ detail.deliveryNo || ('交割#' + detail.deliveryId) }}</p>
-          <p>
+          <div class="detail-heading">
+            <h3>{{ detail.workTitle || ('作品#' + detail.workId) }}</h3>
             <span class="status-tag" :class="'tone-' + deliveryStatusTone(detail.status)">{{ deliveryStatusLabel(detail.status) }}</span>
-          </p>
+          </div>
+          <p class="cost">{{ detail.deliveryNo || ('交割#' + detail.deliveryId) }}</p>
           <p v-if="deliveryStatusDescription(detail.status)" class="status-desc">{{ deliveryStatusDescription(detail.status) }}</p>
         </div>
 
-        <ul class="rows">
+        <ul class="detail-rows">
           <li><span class="k">订单号</span><span class="v">{{ detail.orderNo || detail.orderId || '—' }}</span></li>
           <li><span class="k">授权类型</span><span class="v">{{ deliveryLicenseLabel(detail.licenseType) }}</span></li>
           <li><span class="k">交易金额</span><span class="v">{{ moneyYuan(detail.amount) }}</span></li>
@@ -302,20 +302,34 @@ onMounted(load)
 .tone-wait { background: #fdf6ec; color: #e6a23c; }
 .tone-warn { background: #fdf6ec; color: #e6a23c; }
 .tone-off { background: #f4f4f5; color: #909399; }
-.detail-hero { margin-bottom: 12px; }
-.detail-hero h3 { margin: 0 0 6px; font-size: 16px; }
-.rows { list-style: none; margin: 0; padding: 0; }
-.rows li {
-  display: flex;
-  gap: 12px;
-  padding: 8px 0;
-  border-bottom: 1px solid #ebeef5;
-  font-size: 13px;
+:global(.portal-modal.delivery-detail-dialog) {
+  background: linear-gradient(145deg, var(--goldsoft) 0%, var(--bg) 52%, #fff 100%);
+  border-radius: var(--card-radius);
 }
-.rows .k { flex: 0 0 88px; color: var(--muted, #999); }
-.rows .v { color: #5c5850; word-break: break-all; }
-.block { margin-top: 16px; padding-top: 12px; border-top: 1px solid #ebeef5; }
-.block h4 { margin: 0 0 8px; font-size: 13px; color: #5c5850; font-weight: 500; }
+:global(.portal-modal.delivery-detail-dialog .el-dialog__header) { margin: 0; background: transparent; border-bottom: 0; }
+:global(.portal-modal.delivery-detail-dialog .el-dialog__body) { padding: 0 clamp(14px, 3vw, 22px) 22px; }
+.detail-hero, .detail-rows, .block {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius);
+  background: rgb(255 255 255 / 72%);
+}
+.detail-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.detail-heading h3 { margin: 0; font-size: 18px; color: var(--ink); overflow-wrap: anywhere; }
+.detail-hero .cost { margin: 4px 0 0; }
+.detail-rows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 20px;
+  margin: 12px 0 0;
+  list-style: none;
+}
+.detail-rows li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 8px; }
+.detail-rows .k { color: var(--muted); }
+.detail-rows .v { min-width: 0; color: var(--ink); overflow-wrap: anywhere; }
+.block { margin-top: 12px; }
+.block h4 { margin: 0 0 8px; font-size: 14px; color: var(--ink); font-weight: 600; }
+@media (max-width: 620px) { .detail-rows { grid-template-columns: minmax(0, 1fr); } }
 .hint { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
 .file-list { list-style: none; margin: 0; padding: 0; }
 .file-list li {

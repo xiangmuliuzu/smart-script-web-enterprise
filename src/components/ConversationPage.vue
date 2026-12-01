@@ -1,78 +1,96 @@
 <template>
-  <section id="conversation-page" class="workspace-page conversation-page" :data-open="open" role="dialog" aria-modal="true">
-    <header class="workspace-page-head">
-      <div class="page-head-copy">
-        <h1>平台客服</h1>
-        <p>向平台客服反馈问题与跟进处理进度（与作者的交易对话请在顶部「会话」中进行）</p>
-      </div>
-      <button class="workspace-page-close" type="button" data-page-close @click="$emit('close')">关闭</button>
-    </header>
-    <div class="workspace-page-body" data-page-body>
-      <LoadState v-if="pending || error" :pending="pending" :error="error" :retry="load" />
-      <!-- 没有会话时保留原型的左右两栏结构，只在各自区域内给出空状态，不整体省略模块。 -->
-      <div v-else class="conversation-layout">
-        <aside class="conversation-sidebar">
-          <div class="conversation-filter">
-            <button type="button" class="btn light small" :disabled="starting" @click="startChat">{{ starting ? '发起中…' : '发起客服会话' }}</button>
-            <button type="button" class="btn light small" :disabled="!unreadCount || marking" @click="markAllRead">全部标记为已读</button>
-          </div>
-          <div class="conversation-list">
-            <button v-for="session in sessions" :key="session.sessionId" type="button" class="conversation-item"
-                    :data-chat-session="session.sessionId" :data-active="String(session.sessionId === activeId)" data-hidden="false"
-                    @click="select(session.sessionId)">
-              <span class="conversation-item-main">
-                <b>{{ session.peerName || '平台服务' }}</b>
-                <i :style="{ display: session.unread ? 'inline-block' : 'none' }"></i>
-              </span>
-              <span class="conversation-item-preview">{{ session.businessName || session.lastMessage || '业务沟通' }}</span>
-              <time>{{ sessionTimeText(session.lastMessageTime || session.createdAt) }}</time>
-            </button>
-            <p v-if="!sessions.length" class="rights-note">还没有与平台客服的沟通记录，点击上方「发起客服会话」联系平台。</p>
-          </div>
-        </aside>
+  <section id="conversation-page" class="workspace-page conversation-page platform-service" :data-open="open" role="dialog" aria-modal="true" aria-label="平台客服">
+    <div class="platform-chat-shell">
+      <header class="workspace-page-head">
+        <div class="page-head-copy">
+          <h1>平台客服</h1>
+          <p>向平台客服反馈问题与跟进处理进度（与作者的交易对话请在顶部「会话」中进行）</p>
+        </div>
+        <button class="workspace-page-close" type="button" data-page-close @click="$emit('close')">关闭</button>
+      </header>
+      <div class="workspace-page-body" data-page-body>
+        <LoadState v-if="pending || error" :pending="pending" :error="error" :retry="load" />
+        <!-- 没有会话时保留原型的左右两栏结构，只在各自区域内给出空状态，不整体省略模块。 -->
+        <div v-else class="conversation-layout">
+          <aside class="conversation-sidebar">
+            <div class="conversation-filter">
+              <button type="button" class="btn light small" :disabled="starting" @click="startChat">{{ starting ? '发起中…' : '发起客服会话' }}</button>
+              <button type="button" class="btn light small" :disabled="!unreadCount || marking" @click="markAllRead">全部标记为已读</button>
+            </div>
+            <div class="conversation-list">
+              <button v-for="session in sessions" :key="session.sessionId" type="button" class="conversation-item"
+                      :data-chat-session="session.sessionId" :data-active="String(String(session.sessionId) === String(activeId))" data-hidden="false"
+                      @click="select(session.sessionId)">
+                <el-avatar class="platform-avatar" :size="34" :src="avatarUrl(session.peerAvatar)" aria-hidden="true">{{ avatarInitial(session.peerName, '客') }}</el-avatar>
+                <span class="conversation-item-copy">
+                  <span class="conversation-item-main">
+                    <b>{{ session.peerName || '平台服务' }}</b>
+                    <i :style="{ display: session.unread ? 'inline-block' : 'none' }"></i>
+                  </span>
+                  <span class="conversation-item-preview">{{ session.businessName || session.lastMessage || '业务沟通' }}</span>
+                  <time>{{ sessionTimeText(session.lastMessageTime || session.createdAt) }}</time>
+                </span>
+              </button>
+              <p v-if="!sessions.length" class="rights-note">还没有与平台客服的沟通记录，点击上方「发起客服会话」联系平台。</p>
+            </div>
+          </aside>
 
-        <section class="conversation-main">
-          <header class="conversation-head">
-            <b>{{ active?.peerName || '—' }}</b>
-            <span>{{ active?.businessName || active?.sessionType || '业务沟通' }}</span>
-            <span>{{ active ? (active.status === 2 ? '已结束' : '沟通中') + ' · 最后更新 ' + sessionTimeText(active.lastMessageTime || active.createdAt) : '尚未选择会话' }}</span>
-          </header>
-          <div class="conversation-messages">
-            <div v-for="message in messages" :key="message.messageId" class="conversation-message" :class="[Number(message.senderId) === Number(user?.userId) ? 'me' : 'other', message.recalled ? 'recalled' : '']">
-              <div v-if="message.recalled" class="conversation-recalled">{{ Number(message.senderId) === Number(user?.userId) ? '你撤回了一条消息' : '对方撤回了一条消息' }}</div>
-              <template v-else>
-                <button v-if="canQuote(message)" type="button" class="quote-action" :disabled="!!quoting" @click="startQuote(message)">引用</button>
-                <button v-if="canRecall(message)" type="button" class="recall-action" :disabled="recalling" @click="recall(message)">撤回</button>
-                <div class="conversation-bubble">
-                  <div v-if="message.quoteMessageId" class="conversation-quote">{{ message.quoteRecalled ? '原消息已撤回' : (message.quoteSender || '引用') + '：' + (message.quoteText || '') }}</div>
-                  {{ message.content }}<time>{{ relativeText(message.createdAt).replace(/^.*\s/, '') }}</time>
+          <section class="conversation-main">
+            <header class="conversation-head">
+              <el-avatar class="platform-avatar" :size="40" :src="avatarUrl(active?.peerAvatar)" aria-hidden="true">{{ avatarInitial(active?.peerName, '客') }}</el-avatar>
+              <div class="conversation-heading">
+                <b>{{ active?.peerName || '平台客服' }}</b>
+                <span>{{ active?.businessName || active?.sessionType || '业务沟通' }}</span>
+                <span>{{ active ? (active.status === 2 ? '已结束' : '沟通中') + ' · 最后更新 ' + sessionTimeText(active.lastMessageTime || active.createdAt) : '尚未选择会话' }}</span>
+              </div>
+            </header>
+            <div ref="messagesBox" class="conversation-messages">
+              <template v-for="{ message, marker } in timeline" :key="message.messageId || message.msgId">
+                <time v-if="marker" class="conversation-time" :datetime="marker.iso">{{ marker.label }}</time>
+                <div v-if="message.recalled || message.msgType === 'SYSTEM'" class="conversation-notice">
+                  {{ message.recalled ? (isMine(message) ? '你撤回了一条消息' : '对方撤回了一条消息') : message.content }}
+                </div>
+                <div v-else class="conversation-message" :class="{ me: isMine(message) }">
+                  <el-avatar class="platform-avatar" :size="36" :src="messageAvatar(message)" :alt="messageName(message)">
+                    {{ avatarInitial(messageName(message), isMine(message) ? '我' : '客') }}
+                  </el-avatar>
+                  <div class="conversation-message-copy">
+                    <div class="conversation-bubble">
+                      <div v-if="message.quoteMessageId" class="conversation-quote">{{ message.quoteRecalled ? '原消息已撤回' : (message.quoteSender || '引用') + '：' + (message.quoteText || '') }}</div>
+                      <div class="conversation-text">{{ message.content }}</div>
+                    </div>
+                    <div class="conversation-actions">
+                      <button type="button" :disabled="!!quoting" @click="startQuote(message)">引用</button>
+                      <button v-if="canRecall(message)" type="button" :disabled="recalling" @click="recall(message)">撤回</button>
+                    </div>
+                  </div>
                 </div>
               </template>
+              <p v-if="!messages.length" class="rights-note">{{ active ? '还没有消息记录。' : '请从左侧选择一个会话。' }}</p>
             </div>
-            <p v-if="!messages.length" class="rights-note">{{ active ? '还没有消息记录。' : '请从左侧选择一个会话。' }}</p>
-          </div>
-          <form class="conversation-compose" @submit.prevent="send">
-            <div v-if="quoting" class="conversation-quoting">
-              <span>引用 {{ Number(quoting.senderId) === Number(user?.userId) ? '我' : quoting.senderName || '对方' }}：{{ quoting.content }}</span>
-              <button type="button" @click="quoting = null">×</button>
-            </div>
-            <input v-model="draft" maxlength="500" :placeholder="quoting ? '回复引用消息' : '输入消息'" :disabled="!active || active.status === 2">
-            <button class="btn" type="submit" :disabled="sending || !draft.trim() || !active || active.status === 2">{{ sending ? '发送中…' : '发送' }}</button>
-          </form>
-        </section>
+            <form class="conversation-compose" @submit.prevent="send">
+              <div v-if="quoting" class="conversation-quoting">
+                <span>引用 {{ isMine(quoting) ? '我' : quoting.senderName || '对方' }}：{{ quoting.content }}</span>
+                <button type="button" aria-label="取消引用" @click="quoting = null">×</button>
+              </div>
+              <input v-model="draft" maxlength="500" aria-label="输入消息" :placeholder="quoting ? '回复引用消息' : '输入消息'" :disabled="!active || active.status === 2">
+              <button class="btn" type="submit" :disabled="sending || !draft.trim() || !active || active.status === 2">{{ sending ? '发送中…' : '发送' }}</button>
+            </form>
+          </section>
+        </div>
       </div>
     </div>
   </section>
 </template>
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import LoadState from './LoadState.vue'
 import { usePortal } from '../utils/portal.js'
 import { isRealtimeConnected, onRealtime } from '../utils/realtime-socket.js'
-import { relativeText, dateText } from '../utils/enterprise.js'
+import { avatarUrl, relativeText, dateText } from '../utils/enterprise.js'
+import { chatMessageDate, chatTimeline } from '../utils/chatTime.js'
 
-// 会话行必须带钟点：全站共用的 relativeText 超过昨天只剩 MM-DD，
-// 这里给会话列表补回 HH:mm，消息气泡的写法不受影响。
+// 会话列表的较早记录也保留钟点。
 function sessionTimeText(value) {
   if (!value) return '—'
   const text = relativeText(value)
@@ -92,10 +110,26 @@ const draft = ref('')
 const sending = ref(false)
 const marking = ref(false)
 const starting = ref(false)
+const messagesBox = ref(null)
 let poll = null
 
 const active = computed(() => sessions.value.find(s => String(s.sessionId) === String(activeId.value)) || null)
 const unreadCount = computed(() => sessions.value.reduce((total, s) => total + (s.unread ? 1 : 0), 0))
+const timeline = computed(() => chatTimeline(messages.value))
+const selfName = computed(() => user.value?.nickname || user.value?.userName || '我')
+
+function avatarInitial(name, fallback) { return Array.from(name?.trim() || fallback)[0] }
+function isMine(message) {
+  return user.value?.userId != null && String(message.senderId) === String(user.value.userId)
+}
+function messageName(message) {
+  return isMine(message) ? selfName.value : message.senderName || active.value?.peerName || '平台客服'
+}
+function messageAvatar(message) {
+  return avatarUrl(isMine(message)
+    ? user.value?.avatar || message.senderAvatar
+    : message.senderAvatar || active.value?.peerAvatar)
+}
 
 async function load() {
   pending.value = true
@@ -112,9 +146,30 @@ async function load() {
     if (!handleError(failure, { silent: true })) error.value = failure.message || '加载沟通会话失败'
   } finally { pending.value = false }
 }
-async function loadMessages() {
-  if (!activeId.value) { messages.value = []; return }
-  try { messages.value = await api.value.listChatMessages(activeId.value) } catch { messages.value = [] }
+let messageRequest = 0
+let loadedSession = null
+watch(messagesBox, box => { if (box) box.scrollTop = box.scrollHeight }, { flush: 'post' })
+
+async function loadMessages(forceBottom = false) {
+  const id = activeId.value
+  const version = ++messageRequest
+  const switched = loadedSession !== id
+  if (switched) messages.value = []
+  if (!id) return
+  try {
+    const rows = await api.value.listChatMessages(id)
+    if (version !== messageRequest || id !== activeId.value) return
+    const box = messagesBox.value
+    const nearBottom = !box || box.scrollHeight - box.scrollTop - box.clientHeight < 72
+    messages.value = rows
+    loadedSession = id
+    if (forceBottom || switched || nearBottom) {
+      await nextTick()
+      if (version === messageRequest && messagesBox.value) messagesBox.value.scrollTop = messagesBox.value.scrollHeight
+    }
+  } catch {
+    if (version === messageRequest && switched) messages.value = []
+  }
 }
 async function startChat() {
   if (starting.value) return
@@ -139,13 +194,12 @@ async function select(id) {
 const quoting = ref(null)
 const recalling = ref(false)
 const RECALL_WINDOW_MS = 120000
-function canQuote(message) { return !message.recalled && message.msgType !== 'SYSTEM' }
 function startQuote(message) { quoting.value = message }
 function canRecall(message) {
-  if (message.recalled || Number(message.senderId) !== Number(user.value?.userId)) return false
+  if (message.recalled || !isMine(message)) return false
   if (message.msgType === 'SYSTEM') return false
-  const time = new Date(String(message.createdAt || '').replace('T', ' ').replace(/-/g, '/')).getTime()
-  return !Number.isNaN(time) && Date.now() - time <= RECALL_WINDOW_MS
+  const date = chatMessageDate(message)
+  return date !== null && Date.now() - date.getTime() <= RECALL_WINDOW_MS
 }
 async function recall(message) {
   if (recalling.value) return
@@ -162,7 +216,7 @@ async function send() {
     await api.value.sendChatMessage(activeId.value, draft.value.trim(), quoting.value?.messageId)
     draft.value = ''
     quoting.value = null
-    await loadMessages()
+    await loadMessages(true)
   } catch (failure) { handleError(failure) } finally { sending.value = false }
 }
 async function markAllRead() {
@@ -198,18 +252,4 @@ onMounted(() => {
 onBeforeUnmount(() => { realtimeOff.forEach(off => off()); realtimeOff = []; clearInterval(poll) })
 defineExpose({ sessions })
 </script>
-<style scoped>
-/* 撤回/引用样式对齐创作者端 PlatformChat（全局 CSS 无这些类），沿用全局主题变量。 */
-.conversation-recalled { margin: 0 auto; color: var(--muted, #716b61); font-size: 11px; background: var(--soft, #edeae2); border-radius: 2px; padding: 3px 10px; }
-.conversation-message.recalled { justify-content: center; }
-.quote-action, .recall-action { align-self: center; margin-right: 6px; border: 1px solid var(--line, #dcd8ce); background: var(--bg, #f6f4ef); color: var(--muted, #716b61); border-radius: 2px; padding: 3px 8px; font-size: 11px; display: none; cursor: pointer; }
-.conversation-message:hover .quote-action, .conversation-message.me:hover .recall-action { display: block; }
-.quote-action:hover, .recall-action:hover { color: var(--brand, #2c4a52); border-color: var(--brand, #2c4a52); }
-.conversation-quote { border-left: 2px solid #c3d1cf; background: #ffffff88; border-radius: 2px; padding: 3px 8px; margin-bottom: 5px; color: var(--muted, #716b61); font-size: 11px; line-height: 1.5; max-height: 44px; overflow: hidden; }
-.conversation-message.me .conversation-quote { border-left-color: #ffffffb0; background: #ffffff30; color: #eef4f3; }
-.conversation-compose { flex-wrap: wrap; }
-.conversation-quoting { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-left: 2px solid var(--brand, #2c4a52); background: var(--soft, #edeae2); border-radius: 2px; padding: 5px 9px; font-size: 11px; color: var(--muted, #716b61); }
-.conversation-quoting span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.conversation-quoting button { border: 0; background: transparent; color: var(--muted, #716b61); font-size: 14px; line-height: 1; cursor: pointer; }
-.conversation-quoting button:hover { color: var(--red, #b03a2e); }
-</style>
+<style scoped src="../assets/styles/platform-chat.css"></style>
