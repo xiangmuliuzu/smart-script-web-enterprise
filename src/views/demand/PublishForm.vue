@@ -325,20 +325,20 @@ onMounted(loadOrigin)
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: #606266 }
 .field.span-2 { grid-column: span 2 }
 .pub-form > .field { display: flex; flex-direction: column }
-.field input, .field select, .field textarea { padding: 7px 10px; border: 1px solid #dcdfe6; border-radius: 4px; font-size: 13px; background: #fff; font-family: inherit }
+.field input, .field select, .field textarea { padding: 7px 10px; border: 1px solid #dcdfe6; border-radius: var(--r); font-size: 13px; background: #fff; font-family: inherit }
 .field textarea { resize: vertical }
 .field.tiny { min-width: 110px; flex: none }
-.block { border: 1px solid #ebeef5; border-radius: 6px; padding: 12px 14px; background: #fff }
+.block { border: 1px solid #ebeef5; border-radius: var(--card-radius); padding: 12px 14px; background: #fff }
 .block-head { display: flex; align-items: center; gap: 12px }
 .block-head b { font-size: 13.5px }
 .block-note { margin: 6px 0 0; font-size: 12px; color: #909399; line-height: 1.6 }
 .stage-row { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding-bottom: 4px }
 .stage-no { font-size: 12.5px; color: #409eff; font-weight: 600; align-self: center; width: 58px }
-.last-stage { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding: 9px 12px; border: 1px dashed #b3d8ff; border-radius: 6px; background: #f0f7ff }
+.last-stage { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding: 9px 12px; border: 1px dashed #b3d8ff; border-radius: var(--r); background: #f0f7ff }
 .lock-note { margin: 0; flex: 1; min-width: 240px; font-size: 12px; color: #409eff }
 .form-foot { display: flex; justify-content: flex-end; gap: 8px }
 .type-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px }
-.type-card { display: flex; flex-direction: column; gap: 5px; padding: 10px 12px; border: 1px solid #dcdfe6; border-radius: 6px; cursor: pointer; font-size: 12px; color: #909399; line-height: 1.55 }
+.type-card { display: flex; flex-direction: column; gap: 5px; padding: 10px 12px; border: 1px solid #dcdfe6; border-radius: var(--r); cursor: pointer; font-size: 12px; color: #909399; line-height: 1.55 }
 .type-card b { font-size: 13.5px; color: #303133 }
 .type-card.active { border-color: #409eff; background: #f0f7ff }
 .type-card.active b { color: #409eff }

@@ -13,12 +13,10 @@
   --goldsoft: #f5eedf;
   --red: #b03a2e;
   --redsoft: #f5e6e3;
-  --r: 2px;
   --el-color-primary: var(--brand);
   --el-color-primary-light-9: var(--brandsoft);
   --el-bg-color: var(--surface);
   --el-border-color: var(--line);
-  --el-border-radius-base: 2px;
   min-height: 100vh;
   color: var(--ink);
   font-size: 15px;
@@ -73,7 +71,7 @@
 .enterprise-portal .purchase-panel > .section-head span { font-size: 14.5px; }
 .enterprise-portal .purchase-filter { align-items: end; padding: 18px 0 0; border: 0; background: transparent; gap: 14px; }
 .enterprise-portal .purchase-filter .field { flex: 1 1 145px; margin: 0; min-width: 0; color: var(--muted); font-size: 14.5px; }
-.enterprise-portal .purchase-filter :is(input, select) { width: 100%; min-width: 0; height: 38px; background: #fff; border-radius: 2px; border-color: #c9c4b8; font-size: 14.5px; }
+.enterprise-portal .purchase-filter :is(input, select) { width: 100%; min-width: 0; height: 38px; background: #fff; border-radius: var(--r); border-color: #c9c4b8; font-size: 14.5px; }
 .enterprise-portal .purchase-filter > button { height: 38px; }
 .enterprise-portal .split :is(.load-state, .btn) { font-size: 15px; }
 .enterprise-portal .purchase-view { padding: 0; }
@@ -120,15 +118,17 @@
 .enterprise-portal .purchase-card-foot { display: grid; gap: 1px; margin-top: 4px; padding: 0; border: 0; font-size: 11px; line-height: 1.3; }
 .enterprise-portal .purchase-card-foot span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .enterprise-portal .purchase-card-foot strong { font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
-.enterprise-portal .tag { border-radius: 2px; }
-.enterprise-portal .btn { border-radius: 2px; }
+.enterprise-portal .tag { border-radius: 999px; }
+.enterprise-portal .btn { border-radius: var(--r); }
 .enterprise-portal .btn:hover { background: #24434a; }
 .enterprise-portal .btn.ghost { background: transparent; }
 .enterprise-portal .btn.light { border-color: #c3d1cf; }
 .enterprise-portal .btn:is(.ghost, .light):hover { background: var(--brandsoft); }
 
 /* 详情、交易、消息和账号延续同一套纸色面板及分隔线。 */
-.enterprise-portal :is(.drawer, .modal, .chapter-modal) { background: var(--surface); border-radius: 0; }
+.enterprise-portal :is(.drawer, .modal, .chapter-modal) { background: var(--surface); }
+.enterprise-portal .drawer { border-radius: 0; }
+.enterprise-portal :is(.modal, .chapter-modal) { border-radius: var(--card-radius); }
 .enterprise-portal #trade-detail-modal { z-index: 100; }
 .enterprise-portal :is(.drawer-head, .workspace-page-head, .chapter-reader-head) { background: var(--bg); }
 .enterprise-portal :is(.drawer-head h2, .workspace-page-head h1) { font-size: 20px; font-weight: 600; }
@@ -137,12 +137,13 @@
 .enterprise-portal :is(.work-detail-block h3, .trade-detail-block h3) { padding: 14px 0; background: transparent; border-bottom: 1px solid var(--line); font-size: 16px; }
 .enterprise-portal :is(.work-detail-block-body, .trade-detail-body) { padding: 18px 0; }
 .enterprise-portal :is(.work-detail-columns, .order-detail-grid) { gap: 28px; }
-.enterprise-portal .work-detail-cover { position: relative; overflow: hidden; background: var(--soft); border: 1px solid var(--line); }
+.enterprise-portal .work-detail-cover { position: relative; overflow: hidden; background: var(--soft); border: 1px solid var(--line); border-radius: var(--r); }
 .enterprise-portal :is(.workspace-page-close, .chapter-reader-close) { border-radius: 2px; background: transparent; }
 .enterprise-portal .trade-tabs { width: 100%; padding: 0 20px; gap: 20px; background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
 .enterprise-portal .trade-tabs button { padding: 10px 0; border-bottom: 2px solid transparent; border-radius: 0; }
 .enterprise-portal .trade-tabs button[data-active="true"] { border-bottom-color: var(--brand); background: transparent; }
-.enterprise-portal :is(.field input, .field select, .field textarea, .security-list li) { background: transparent; border-radius: 2px; }
+.enterprise-portal :is(.field input, .field select, .field textarea) { background: transparent; border-radius: var(--r); }
+.enterprise-portal .security-list li { background: transparent; }
 .enterprise-portal .security-list { border-left: 0; border-right: 0; border-radius: 0; }
 .enterprise-portal .profile-summary { padding: 0 0 20px; border-bottom: 1px solid var(--line); background: transparent; border-radius: 0; }
 .enterprise-portal .conversation-page :is(.workspace-page-head, .workspace-page-body) { background: var(--surface); border-radius: 0; }
@@ -151,8 +152,8 @@
 .enterprise-portal .conversation-page .conversation-sidebar { width: auto; background: var(--soft); }
 .enterprise-portal :is(.conversation-messages, .conversation-compose) { background: var(--bg); }
 .enterprise-portal .conversation-item[data-active="true"] { background: var(--bg); box-shadow: inset 2px 0 var(--brand); }
-.enterprise-portal :is(.conversation-filter select, .conversation-compose input) { background: var(--bg); border-radius: 2px; }
-.enterprise-portal .conversation-bubble { background: var(--soft); border-radius: 2px; }
+.enterprise-portal :is(.conversation-filter select, .conversation-compose input) { background: var(--bg); border-radius: var(--r); }
+.enterprise-portal .conversation-bubble { background: var(--soft); border-radius: var(--r); }
 .enterprise-portal .conversation-message.me .conversation-bubble { background: var(--brandsoft); border-color: #c3d1cf; }
 .enterprise-portal .chapter-reader-content { color: #5c5850; }
 .enterprise-portal .chapter-reader-meta span { border-radius: 2px; }

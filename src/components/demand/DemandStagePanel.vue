@@ -166,7 +166,7 @@ defineExpose({ reload })
 .fw-copy { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 240px }
 .fw-copy b { font-size: 13.5px; color: #3f7a3f }
 .fw-copy span { font-size: 12px; color: #909399 }
-.stage-card { border: 1px solid #ebeef5; border-left-width: 3px; border-radius: 6px; padding: 12px 14px; margin-bottom: 10px; background: #fff }
+.stage-card { border: 1px solid #ebeef5; border-left-width: 3px; border-radius: var(--card-radius); padding: 12px 14px; margin-bottom: 10px; background: #fff }
 .stage-card[data-tone="ok"] { border-left-color: #67c23a }
 .stage-card[data-tone="warn"] { border-left-color: #e6a23c }
 .stage-card[data-tone="danger"] { border-left-color: #f56c6c }

@@ -1,5 +1,6 @@
 /* 把原型主题变量桥接到 Element Plus，并补齐 Enterprise 布局需要的少量工具类。 */
 :root {
+  --card-radius: 12px;
   --el-color-primary: var(--brand);
   --el-color-primary-light-3: #4f8a80;
   --el-color-primary-light-5: #86aea6;
@@ -11,7 +12,7 @@
   --el-color-warning: var(--gold);
   --el-color-info: var(--blue);
   --el-font-family: var(--sans);
-  --el-border-radius-base: 5px;
+  --el-border-radius-base: var(--r);
   --el-border-color: var(--line);
   --el-text-color-primary: var(--ink);
   --el-bg-color: var(--surface);

@@ -63,15 +63,15 @@ const statusTone = computed(() => demandStatusTone(props.demand.status))
 const roundCountdown = computed(() => countdown(props.demand.dueAt))
 </script>
 <style scoped>
-.demand-card { position: relative; margin-bottom: 10px; padding: 16px 18px 14px; background: #fff; border: 1px solid var(--line); border-radius: var(--r); cursor: pointer; transition: border-color .15s, background .15s }
+.demand-card { position: relative; margin-bottom: 10px; padding: 16px 18px 14px; background: #fff; border: 1px solid var(--line); border-radius: var(--card-radius); cursor: pointer; transition: border-color .15s, background .15s }
 .demand-card::before { content: ""; position: absolute; left: -1px; top: -1px; bottom: -1px; width: 2px; background: transparent; transition: background .15s }
 .demand-card:hover { border-color: var(--brand2); background: #fcfbf8 }
 .demand-card:hover::before { background: var(--brand) }
 .demand-card:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px }
 .dc-head { display: flex; align-items: baseline; gap: 12px }
 .dc-title { margin: 0; min-width: 0; font-family: var(--serif); font-size: 16px; font-weight: 600; letter-spacing: .01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.dc-status { flex: none; padding: 1px 7px; border: 1px solid currentColor; border-radius: var(--r); font-size: 11.5px; font-weight: 500; color: var(--muted); background: none }
-.dc-type { flex: none; padding: 1px 7px; border-radius: var(--r); font-size: 11.5px; font-weight: 500; white-space: nowrap; color: var(--brand); background: var(--brandsoft) }
+.dc-status { flex: none; padding: 1px 7px; border: 1px solid currentColor; border-radius: 999px; font-size: 11.5px; font-weight: 500; color: var(--muted); background: none }
+.dc-type { flex: none; padding: 1px 7px; border-radius: 999px; font-size: 11.5px; font-weight: 500; white-space: nowrap; color: var(--brand); background: var(--brandsoft) }
 .dc-type[data-type="script_storyboard"] { color: var(--gold); background: var(--goldsoft) }
 .dc-type[data-type="storyboard"] { color: #4a7c59; background: #e7f1e9 }
 .dc-status[data-tone="warn"] { color: var(--gold) }

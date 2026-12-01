@@ -186,7 +186,7 @@ onMounted(load)
 .dd-audit-reject b { display: block; color: var(--red); margin-bottom: 4px }
 .dd-audit-remark { margin: 0; white-space: pre-wrap }
 .dd-audit-tip { margin: 5px 0 0; color: #909399 }
-.dd-info { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 10px 18px; margin: 16px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: #fcfbf8 }
+.dd-info { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 10px 18px; margin: 16px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--card-radius); background: #fcfbf8 }
 .dd-info > div { display: flex; gap: 8px; font-size: 13px; min-width: 0 }
 .dd-info .dd-span-2 { grid-column: 1 / -1 }
 .dd-info dt { color: var(--muted); flex: none }
@@ -202,7 +202,7 @@ onMounted(load)
 .work-view { display: flex; flex-direction: column; gap: 8px }
 .wv-title { margin: 0; font-size: 17px; color: #303133 }
 .wv-chapters { list-style: none; margin: 6px 0 0; padding: 0 }
-.wv-chapter { border: 1px solid #ebeef5; border-radius: 6px; margin-bottom: 8px; background: #fff }
+.wv-chapter { border: 1px solid #ebeef5; border-radius: var(--r); margin-bottom: 8px; background: #fff }
 .wv-chapter-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 9px 12px; font-size: 13px; color: #303133 }
 .wv-words { font-size: 12px; color: #909399 }
 .wv-content { padding: 4px 14px 12px; border-top: 1px dashed #ebeef5; font-size: 14px; line-height: 1.9; color: #5c5850 }

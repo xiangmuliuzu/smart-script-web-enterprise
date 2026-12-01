@@ -31,7 +31,7 @@ watch(url, () => {
   overflow: hidden;
   aspect-ratio: 3/4;
   background: #e8e5dc;
-  border-radius: 3px;
+  border-radius: var(--r);
   isolation: isolate;
 }
 .market-cover img {

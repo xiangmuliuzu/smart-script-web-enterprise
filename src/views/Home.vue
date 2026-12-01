@@ -605,13 +605,13 @@ onBeforeUnmount(() => {
   width: 100%;
   background: white;
   border: 1px solid #d0d7c9;
-  border-radius: 3px;
+  border-radius: var(--r);
   padding: 12px;
 }
 .catalog-filter .search-reset-button {
   flex: none;
   border: 1px solid #cdd5c4;
-  border-radius: 3px;
+  border-radius: var(--r);
   background: #f8f7f1;
   color: #4d6759;
   padding: 11px 14px;
@@ -636,7 +636,7 @@ onBeforeUnmount(() => {
   border: 1px solid #cdd5c4;
   color: #365748;
   font-size: 14px;
-  border-radius: 3px;
+  border-radius: var(--r);
 }
 .market-grid {
   display: grid;
@@ -650,7 +650,7 @@ onBeforeUnmount(() => {
   padding: 20px;
   background: #fffef9;
   border: 1px solid #dce1d3;
-  border-radius: 5px;
+  border-radius: var(--card-radius);
   transition:
     border-color 0.2s,
     box-shadow 0.2s;
