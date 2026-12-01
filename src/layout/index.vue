@@ -101,8 +101,7 @@
           <SealPanel />
         </div>
       </PortalLayer>
-      <ProfileDrawer :open="profileOpen" @close="profileOpen = false" @saved="reload" />
-      <FeedbackDrawer :open="feedbackOpen" @close="feedbackOpen = false" />
+      <AccountDrawer v-model="accountOpen" :initial-tab="accountTab" @verified="realName = $event" />
       </template>
     </template>
   </div>
@@ -121,8 +120,7 @@ import Cooperation from '../views/panels/Cooperation.vue'
 import CopyrightPanel from '../views/panels/CopyrightPanel.vue'
 import SealPanel from '../views/panels/SealPanel.vue'
 import PortalLayer from '../components/PortalLayer.vue'
-import ProfileDrawer from '../components/ProfileDrawer.vue'
-import FeedbackDrawer from '../components/FeedbackDrawer.vue'
+import AccountDrawer from '../components/AccountDrawer.vue'
 import SourcingAgentBubble from '../components/agent/SourcingAgentBubble.vue'
 import { getInfo, getToken, clearSession, isAuthFailure, logout } from '../auth.js'
 import { requireLogin } from '../utils/market.js'
@@ -140,8 +138,8 @@ const error = ref('')
 const realName = ref(null)
 // 头像地址失效（历史开发机地址、已删除文件）时回落到汉字圆标，避免破图图标与 alt 文案溢出圆形。
 const avatarBroken = ref(false)
-const profileOpen = ref(false)
-const feedbackOpen = ref(false)
+const accountOpen = ref(false)
+const accountTab = ref('profile')
 const messageOpen = ref(false)
 const conversationOpen = ref(false)
 const conversationSession = ref(null)
@@ -189,7 +187,7 @@ watch(tradeOpen, visible => { if (!visible) { desk.value?.load?.(); desk.value?.
 // 换头像后要重新允许加载。
 watch(() => user.value?.avatar, () => { avatarBroken.value = false })
 
-function closeAll() { messageOpen.value = false; conversationOpen.value = false; tradeOpen.value = false; copyrightOpen.value = false; sealOpen.value = false; profileOpen.value = false; feedbackOpen.value = false; activeCard.value = null; reader.value = null }
+function closeAll() { messageOpen.value = false; conversationOpen.value = false; tradeOpen.value = false; copyrightOpen.value = false; sealOpen.value = false; accountOpen.value = false; activeCard.value = null; reader.value = null }
 function openWork(card) { activeCard.value = card || null }
 function openAgentInquiry(work) {
   if (work?.workId == null) return
@@ -250,7 +248,6 @@ async function refreshUnread() {
     unread.chat = await api.value.chatUnreadCount()
   } catch { /* 未读数失败不打断主流程 */ }
 }
-async function reload() { await desk.value?.load?.(); refreshUnread() }
 function handleError(failure, { silent = false } = {}) {
   if (isAuthFailure(failure)) { router.replace({ path: '/login', query: { redirect: router.currentRoute.value.fullPath } }); return true }
   if (!silent) ElMessage.error(friendlyErrorMessage({ status: failure?.status, code: failure?.code, message: failure?.message }))
@@ -291,9 +288,9 @@ async function leave() {
   await router.replace('/')
 }
 function accountCommand(command) {
-  if (command === 'profile') profileOpen.value = true
-  else if (command === 'feedback') feedbackOpen.value = true
-  else if (command === 'logout') leave()
+  if (command === 'logout') { leave(); return }
+  accountTab.value = command
+  accountOpen.value = true
 }
 // 原型 s3 的 Escape 只做 closeModal + closeDrawer('messages'|'company'|'trade'|'feedback') + closeTradeDetail；
 // 沟通页在原型里没有抽屉形态，只能由它自己的关闭按钮退出，这里保持一致。

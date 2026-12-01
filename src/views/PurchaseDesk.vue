@@ -10,10 +10,8 @@
             </div>
             <span v-if="section === 'works' && !pending && !error" id="purchase-filter-count" aria-live="polite">{{ periodLabel }} · {{ visibleCards.length }} 部 · 购买中 {{ visibleCards.length - purchasedCount }} · 已购买 {{ purchasedCount }}</span>
           </div>
-          <button v-if="section === 'works'" type="button" class="more" :aria-expanded="filterOpen" aria-controls="purchase-filters" @click="filterOpen = !filterOpen">筛选 / 搜索</button>
-        </div>
-        <template v-if="section === 'works'">
-          <form v-show="filterOpen" id="purchase-filters" class="purchase-filter" @submit.prevent>
+          <button v-if="section === 'works'" ref="filterButton" type="button" class="more" :aria-expanded="filterOpen" aria-controls="purchase-filters" @click="filterOpen = !filterOpen">筛选 / 搜索</button>
+          <form v-show="section === 'works' && filterOpen" id="purchase-filters" class="purchase-filter" @submit.prevent @keydown.esc.stop.prevent="closeFilters">
             <label class="field">搜索作品<input id="purchase-search" v-model="filters.search" type="search" placeholder="输入作品名称"></label>
             <label class="field">授权类型<select id="purchase-auth-filter" v-model="filters.auth">
               <option value="all">全部授权类型</option>
@@ -38,6 +36,8 @@
             </select></label>
             <button class="btn ghost small" type="button" @click="Object.assign(filters, defaultFilters)">重置</button>
           </form>
+        </div>
+        <template v-if="section === 'works'">
           <div class="purchase-view" data-active="true">
             <LoadState v-if="pending || error" :pending="pending" :error="error" :retry="load" />
             <WorkPager v-else v-model:page="page" :page-count="pageCount">
@@ -125,6 +125,11 @@ const orderTone = status => status === 'delivering' ? 'ochre' : status === 'comp
 const stepClass = (order, index) => { const current = orderStepIndex(order.status); return index < current ? 'done' : index === current ? 'current' : '' }
 const section = ref('works')
 const filterOpen = ref(false)
+const filterButton = ref(null)
+function closeFilters() {
+  filterOpen.value = false
+  filterButton.value?.focus()
+}
 const defaultFilters = { search: '', auth: 'all', status: 'all', genre: 'all', sort: 'newest', recency: defaultWorkRecency }
 const filters = reactive({ ...defaultFilters })
 const periodLabel = computed(() => workRecencyOptions.find(option => option.value === filters.recency)?.label)
@@ -246,7 +251,7 @@ defineExpose({ load, loadTodo })
 .workspace-switch button { position: relative; padding: 0 0 4px; border: 0; background: none; color: var(--muted); font: inherit; cursor: pointer; }
 .workspace-switch button[aria-pressed="true"] { color: var(--ink); }
 .workspace-switch button[aria-pressed="true"]::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: var(--red); }
-.section-head .more { flex: none; padding: 0; border: 0; background: none; color: var(--brand); font-size: 14.5px; cursor: pointer; }
+.section-head .more { grid-column: -2 / -1; grid-row: 1; padding: 0; border: 0; background: none; color: var(--brand); font-size: 14.5px; white-space: nowrap; cursor: pointer; }
 .section-head .more:hover { text-decoration: underline; }
 .work-pager { margin-top: 18px; }
 .grid-empty { grid-column: 1 / -1; align-self: start; }
@@ -314,8 +319,5 @@ defineExpose({ load, loadTodo })
   #view-dashboard .split { grid-template-columns: minmax(0, 1fr); }
   #purchase-section, #view-dashboard .desk-workspace { max-height: none; overflow: visible; padding-right: 0; }
   #view-dashboard .desk-workspace { padding: 22px 0 0; border: 0; }
-}
-@media (max-width: 520px) {
-  .purchase-panel > .section-head { flex-wrap: wrap; }
 }
 </style>
