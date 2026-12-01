@@ -10,3 +10,17 @@
 defineProps({ modelValue: Boolean, title: String, modal: Boolean, big: Boolean, wide: Boolean, size: String, beforeClose: Function })
 defineEmits(['update:modelValue'])
 </script>
+<style>
+.portal-drawer, .portal-modal { background: #f6f4ef; color: #1b1a18; font-family: var(--sans); border-radius: 0; }
+.portal-drawer { border-left: 1px solid #c9c4b8; }
+.portal-drawer .el-drawer__header { margin: 0; padding: 17px 20px; min-height: 56px; border-bottom: 1px solid #dcd8ce; }
+.portal-drawer .el-drawer__title, .portal-modal .el-dialog__title { font: 600 16px var(--serif); color: #1b1a18; }
+.portal-drawer .el-drawer__body { padding: 0; scrollbar-width: thin; }
+.portal-drawer .panel-content { padding: 20px; }
+.portal-modal { display: flex; flex-direction: column; max-height: 88vh; padding: 0; border: 1px solid #c9c4b8; }
+.portal-modal .el-dialog__header { padding: 17px 54px 17px 22px; background: #fff; border-bottom: 1px solid #dcd8ce; }
+.portal-modal .el-dialog__headerbtn { top: 0; height: 56px; }
+.portal-modal .el-dialog__body { min-height: 0; overflow-y: auto; padding: 22px; color: #5c5850; font-size: 13.5px; }
+.portal-modal-big { height: min(780px, 88vh); }
+.portal-modal-big .el-dialog__body { flex: 1; padding: 24px 26px; }
+</style>
