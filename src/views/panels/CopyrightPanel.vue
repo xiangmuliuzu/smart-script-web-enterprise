@@ -1,13 +1,19 @@
 <template>
   <div class="copyright-shell">
-    <PortalTabs v-model="tab" :items="tabs" drawer label="版权分类" />
-    <div class="copyright-tab-body">
-      <DeliveryPanel v-if="tab === 'delivery'" ref="deliveryRef" />
-      <div v-else class="copyright-panel">
-        <details class="list-filters">
+    <div class="copyright-header">
+      <PortalTabs v-model="tab" :items="tabs" drawer label="版权分类" />
+      <div ref="filterTarget" class="copyright-filter-slot">
+        <details v-if="tab === 'materials'" class="copyright-filters">
           <summary>筛选 / 搜索</summary>
-          <input v-model="keyword" class="filter-input" type="search" aria-label="搜索版权材料" placeholder="搜索作品名 / 卖家 / 材料名称" @keyup.enter="reload">
+          <div class="copyright-filter-fields">
+            <input v-model="keyword" class="filter-input" type="search" aria-label="搜索版权材料" placeholder="搜索作品名 / 卖家 / 材料名称" @keyup.enter="reload">
+          </div>
         </details>
+      </div>
+    </div>
+    <div class="copyright-tab-body">
+      <DeliveryPanel v-if="tab === 'delivery'" ref="deliveryRef" :filter-target="filterTarget" />
+      <div v-else class="copyright-panel">
         <LoadState :pending="pending" :error="error" :retry="load" />
         <div v-if="!pending && !error && !rows.length" class="load-state">
           <p>暂无版权材料</p>
@@ -89,6 +95,7 @@ const tabs = [
 ]
 const tab = ref('delivery')
 const deliveryRef = ref(null)
+const filterTarget = ref(null)
 
 const PAGE_SIZE = 10
 const rows = ref([])
@@ -182,6 +189,25 @@ defineExpose({
 
 <style scoped>
 .copyright-shell { max-width: 100%; }
+.copyright-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
+.copyright-header > .dtabs { min-width: 0; padding-inline: 0; border-bottom: 0; }
+.copyright-filter-slot { position: relative; flex: none; }
+.copyright-header :deep(.copyright-filters summary) { padding: 6px 0; color: var(--brand); font-size: 13px; white-space: nowrap; cursor: pointer; }
+.copyright-header :deep(.copyright-filter-fields) {
+  position: absolute;
+  z-index: 8;
+  inset: calc(100% + 6px) 0 auto auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 58px);
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius);
+  background: var(--surface);
+  box-shadow: 0 8px 20px rgb(45 37 21 / 12%);
+}
 .copyright-tab-body { padding-top: 12px; }
 .copyright-panel { max-width: 100%; }
 .filter-input {
@@ -193,7 +219,7 @@ defineExpose({
   font-size: 13px;
   line-height: 30px;
   background: #fff;
-  width: min(100%, 300px);
+  width: min(300px, calc(100vw - 80px));
 }
 .copyright-card {
   display: flex;

@@ -1,18 +1,20 @@
 <template>
   <div class="delivery-panel">
-    <details class="list-filters">
-      <summary>筛选 <span class="cost count">共 {{ total }} 单</span></summary>
-      <div class="filter-bar">
-        <select v-model="statusFilter" class="filter-select" aria-label="交割状态" :disabled="pending" @change="reload">
-          <option value="">全部状态</option>
-          <option value="pending_upload">待卖方上传</option>
-          <option value="pending_confirm">等待买家收货</option>
-          <option value="completed">已完成</option>
-          <option value="cancelled">已取消</option>
-        </select>
-        <button class="btn sm quiet" type="button" :disabled="pending" @click="reload">查询</button>
-      </div>
-    </details>
+    <Teleport v-if="filterTarget" :to="filterTarget">
+      <details class="copyright-filters">
+        <summary>筛选 <span class="cost count">共 {{ total }} 单</span></summary>
+        <div class="copyright-filter-fields">
+          <select v-model="statusFilter" class="filter-select" aria-label="交割状态" :disabled="pending" @change="reload">
+            <option value="">全部状态</option>
+            <option value="pending_upload">待卖方上传</option>
+            <option value="pending_confirm">等待买家收货</option>
+            <option value="completed">已完成</option>
+            <option value="cancelled">已取消</option>
+          </select>
+          <button class="btn sm quiet" type="button" :disabled="pending" @click="reload">查询</button>
+        </div>
+      </details>
+    </Teleport>
 
     <LoadState
       :pending="pending"
@@ -128,6 +130,7 @@ import {
 } from '../../utils/copyright.js'
 
 const { api, user, handleError } = usePortal()
+defineProps({ filterTarget: Object })
 
 const PAGE_SIZE = 10
 const rows = ref([])
@@ -258,13 +261,6 @@ onMounted(load)
 
 <style scoped>
 .delivery-panel { max-width: 100%; }
-.filter-bar {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 12px;
-  flex-wrap: wrap;
-}
 .filter-select {
   box-sizing: border-box;
   height: 32px;

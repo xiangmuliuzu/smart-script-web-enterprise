@@ -10,9 +10,11 @@
             </div>
             <span v-if="section === 'works' && !pending && !error" id="purchase-filter-count" aria-live="polite">{{ periodLabel }} · {{ visibleCards.length }} 部 · 购买中 {{ visibleCards.length - purchasedCount }} · 已购买 {{ purchasedCount }}</span>
           </div>
-          <button v-if="section === 'works'" ref="filterButton" type="button" class="more" :aria-expanded="filterOpen" aria-controls="purchase-filters" @click="filterOpen = !filterOpen">筛选 / 搜索</button>
-          <form v-show="section === 'works' && filterOpen" id="purchase-filters" class="purchase-filter" @submit.prevent @keydown.esc.stop.prevent="closeFilters">
-            <label class="field">搜索作品<input id="purchase-search" v-model="filters.search" type="search" placeholder="输入作品名称"></label>
+          <div v-if="section === 'works'" class="section-tools">
+            <button ref="filterButton" type="button" class="more" :aria-expanded="openControls === 'filters'" aria-controls="purchase-filters" @click="openControls = openControls === 'filters' ? '' : 'filters'">筛选</button>
+            <button ref="searchButton" type="button" class="more" :aria-expanded="openControls === 'search'" aria-controls="purchase-search-row" @click="toggleSearch">搜索</button>
+          </div>
+          <form v-show="section === 'works' && openControls === 'filters'" id="purchase-filters" class="purchase-filter" @submit.prevent @keydown.esc.stop.prevent="closeControls(filterButton)">
             <label class="field">授权类型<select id="purchase-auth-filter" v-model="filters.auth">
               <option value="all">全部授权类型</option>
               <option value="独家">独家授权</option>
@@ -35,6 +37,9 @@
               <option v-for="option in workRecencyOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
             </select></label>
             <button class="btn ghost small" type="button" @click="Object.assign(filters, defaultFilters)">重置</button>
+          </form>
+          <form v-show="section === 'works' && openControls === 'search'" id="purchase-search-row" class="purchase-search-row" role="search" @submit.prevent @keydown.esc.stop.prevent="closeControls(searchButton)">
+            <input id="purchase-search" ref="searchInput" v-model="filters.search" type="search" aria-label="搜索采购作品" placeholder="输入作品名称">
           </form>
         </div>
         <template v-if="section === 'works'">
@@ -100,7 +105,7 @@
   </section>
 </template>
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import LoadState from '../components/LoadState.vue'
 import WorkPager from '../components/WorkPager.vue'
 import { useWorkPageSize } from '../utils/workPageSize.js'
@@ -124,14 +129,23 @@ const brokenCovers = reactive({})
 const orderTone = status => status === 'delivering' ? 'ochre' : status === 'completed' ? 'indigo' : 'cinnabar'
 const stepClass = (order, index) => { const current = orderStepIndex(order.status); return index < current ? 'done' : index === current ? 'current' : '' }
 const section = ref('works')
-const filterOpen = ref(false)
+const openControls = ref('')
 const filterButton = ref(null)
-function closeFilters() {
-  filterOpen.value = false
-  filterButton.value?.focus()
+const searchButton = ref(null)
+const searchInput = ref(null)
+function closeControls(button) {
+  openControls.value = ''
+  button?.focus()
 }
-const defaultFilters = { search: '', auth: 'all', status: 'all', genre: 'all', sort: 'newest', recency: defaultWorkRecency }
-const filters = reactive({ ...defaultFilters })
+async function toggleSearch() {
+  openControls.value = openControls.value === 'search' ? '' : 'search'
+  if (openControls.value === 'search') {
+    await nextTick()
+    searchInput.value?.focus()
+  }
+}
+const defaultFilters = { auth: 'all', status: 'all', genre: 'all', sort: 'newest', recency: defaultWorkRecency }
+const filters = reactive({ search: '', ...defaultFilters })
 const periodLabel = computed(() => workRecencyOptions.find(option => option.value === filters.recency)?.label)
 const pageSize = useWorkPageSize()
 const page = ref(1)
@@ -251,8 +265,11 @@ defineExpose({ load, loadTodo })
 .workspace-switch button { position: relative; padding: 0 0 4px; border: 0; background: none; color: var(--muted); font: inherit; cursor: pointer; }
 .workspace-switch button[aria-pressed="true"] { color: var(--ink); }
 .workspace-switch button[aria-pressed="true"]::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: var(--red); }
-.section-head .more { grid-column: -2 / -1; grid-row: 1; padding: 0; border: 0; background: none; color: var(--brand); font-size: 14.5px; white-space: nowrap; cursor: pointer; }
+.section-tools { grid-column: -2 / -1; grid-row: 1; display: flex; align-items: center; gap: 14px; }
+.section-head .more { padding: 4px 0; border: 0; background: none; color: var(--brand); font-size: 14.5px; white-space: nowrap; cursor: pointer; }
 .section-head .more:hover { text-decoration: underline; }
+.purchase-search-row { grid-column: 1 / -1; justify-self: end; width: min(100%, 520px); }
+.purchase-search-row input { width: 100%; height: 36px; padding: 5px 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: var(--ink); }
 .work-pager { margin-top: 18px; }
 .grid-empty { grid-column: 1 / -1; align-self: start; }
 .purchase-panel, .desk-workspace { max-height: calc(100vh - 152px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #c9c4b8 transparent; }
