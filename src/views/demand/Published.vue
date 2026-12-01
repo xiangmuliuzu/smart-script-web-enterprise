@@ -1,19 +1,20 @@
 <template>
   <div class="demand-page">
     <DemandTabs />
-    <div class="page-head">
-      <p class="page-note">
-        这里是你发布的任务。任务提交后先进入平台审核，审核通过才出现在任务广场并可被接单；
-        审核未通过会附带审核意见，改完重新提交即可回到待审核。
-        逐轮验收、延时与停止征集都由平台运营在管理端操作，本端只提供进度查看与最终交付物查阅。
-      </p>
+    <header class="page-head">
+      <div class="page-head-copy">
+        <p class="kicker">DEMANDS · 我的任务</p>
+        <h1>我发布的采购任务</h1>
+        <p class="page-note">
+          发布剧本征集需求，创作者可直接投标。任务提交后先进入平台审核，审核通过才出现在任务广场并可被接单；
+          审核未通过会附带审核意见，改完重新提交即可回到待审核。
+        </p>
+      </div>
       <div class="page-actions">
-        <button class="btn ghost" type="button" :aria-expanded="filterOpen" aria-controls="published-task-filters" @click="filterOpen = !filterOpen">
-          筛选 / 搜索 <span aria-hidden="true">{{ filterOpen ? '▴' : '▾' }}</span>
-        </button>
+        <FilterToggle vertical :expanded="filterOpen" controls="published-task-filters" @click="filterOpen = !filterOpen" />
         <router-link class="btn" to="/demand/create">发布任务</router-link>
       </div>
-    </div>
+    </header>
 
     <form v-show="filterOpen" id="published-task-filters" class="filters" @submit.prevent="applyFilters">
       <label class="field">状态
@@ -55,7 +56,7 @@
     </DemandCard>
     <div v-if="total > PAGE_SIZE" class="pager">
       <button class="btn ghost small" :disabled="pageNum <= 1" @click="turn(-1)">上一页</button>
-      <span class="pager-text">第 {{ pageNum }} / {{ pageCount }} 页 · 共 {{ total }} 条</span>
+      <span class="pager-text">第 {{ pageNum }} / {{ pageCount }} 页</span>
       <button class="btn ghost small" :disabled="pageNum >= pageCount" @click="turn(1)">下一页</button>
     </div>
   </div>
@@ -65,6 +66,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { usePortal } from '../../utils/portal.js'
 import LoadState from '../../components/LoadState.vue'
+import FilterToggle from '../../components/FilterToggle.vue'
 import DemandTabs from '../../components/demand/DemandTabs.vue'
 import DemandCard from '../../components/demand/DemandCard.vue'
 import { demandStatusOptions, taskTypeOptions, isAuditState } from '../../utils/demand.js'
@@ -122,10 +124,13 @@ onMounted(() => {
 </script>
 <style scoped>
 .demand-page { padding: 0 0 30px }
-.page-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; margin: 18px 0 }
-/* 提示条沿用全站赭石色系 note，与采购工作台同口径 */
-.page-note { margin: 0; flex: 1 1 460px; padding: 10px 14px; border-left: 3px solid var(--gold); border-radius: var(--r); background: var(--goldsoft); color: var(--gold); font-size: 12.5px; line-height: 1.7 }
-.page-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto }
+/* 顶部分区页签（我发布的任务 / 发布任务）沿用整页头部，筛选与搜索收进页头右侧。 */
+.page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px; margin: 22px 0 18px }
+.page-head-copy { min-width: 0; flex: 1 1 460px }
+.kicker { margin: 0 0 8px; color: var(--brand2); font-size: 11.5px; font-weight: 600; letter-spacing: .18em }
+.page-head h1 { margin: 0; font: 600 clamp(26px, 2.8vw, 34px)/1.25 var(--serif); letter-spacing: .02em }
+.page-note { margin: 9px 0 0; max-width: 720px; color: var(--ink-2); font-size: 13.5px; line-height: 1.8 }
+.page-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-left: auto; flex: none }
 .page-actions .btn { display: inline-flex; align-items: center; gap: 5px; text-decoration: none }
 .filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; margin: 18px 0 14px }
 .filters .field { flex: 1 1 180px; min-width: 0; margin: 0; gap: 4px; font-size: 13px; color: var(--muted) }

@@ -1,0 +1,159 @@
+/* ===== 工作台改版：精简顶栏 + 常驻采购目录 + 整页模块（沿用黑白青蓝主题） =====
+   顶栏只出现在 /dashboard 与 /demand；首页保留沉浸式落地页，不挂工作台外壳。 */
+.enterprise-portal { --page-action-height: 34px; }
+.enterprise-portal .page-head > :is(.head-actions, .page-actions) > .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--page-action-height);
+  padding: 0 11px;
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.enterprise-portal .page-head > .head-actions:has(> .header-filters) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  --filter-side-space: 196px;
+}
+
+.enterprise-portal .topbar {
+  position: sticky; top: 0; z-index: 40;
+  height: 58px; min-height: 58px; padding: 0 28px 0 32px; gap: 14px;
+  display: flex; align-items: center; flex-wrap: nowrap;
+  background: rgb(255 255 255 / .78);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.enterprise-portal .topbar::before { display: none; }
+.enterprise-portal .topbar .brand { display: inline-flex; align-items: center; gap: 10px; flex: none; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }
+.enterprise-portal .topbar .brand b { font: 700 19px var(--serif); letter-spacing: .06em; }
+.enterprise-portal .topbar .brand small { padding-left: 12px; border-left: 1px solid var(--line-2); color: var(--muted); font-size: 12.5px; letter-spacing: .06em; white-space: nowrap; }
+.enterprise-portal .topbar .brand .brand-mark { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 6px; background: var(--brand); color: #fff; font: 700 14px var(--serif); letter-spacing: 0; }
+.enterprise-portal .topbar-sep { width: 1px; height: 20px; flex: none; background: var(--line-2); }
+.enterprise-portal .topnav { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.enterprise-portal .topnav button {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 7px 14px; border: 0; border-radius: 999px; background: none; color: var(--ink-2);
+  font-size: 14px; line-height: 1.4; white-space: nowrap; cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.enterprise-portal .topnav button:hover { color: var(--ink); background: var(--soft); }
+.enterprise-portal .topnav button[aria-current="page"] { background: var(--brandsoft); color: var(--brand); font-weight: 700; }
+.enterprise-portal .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 4px; flex: none; }
+.enterprise-portal .topbar-link {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px;
+  border: 0; border-radius: var(--r); background: none; color: var(--ink-2); font-size: 13.5px; white-space: nowrap; cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.enterprise-portal .topbar-link:hover { background: var(--soft); color: var(--ink); }
+.enterprise-portal .topbar-link .el-icon { font-size: 18px; }
+.enterprise-portal .topbar-link .badge {
+  display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding: 0 5px;
+  border-radius: 9px; background: var(--red); color: #fff; font-size: 10.5px; line-height: 17px; text-align: center;
+}
+.enterprise-portal .topbar .verify-chip { flex: none; padding: 4px 9px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--goldsoft); color: var(--gold); font-size: 12px; white-space: nowrap; cursor: pointer; }
+.enterprise-portal .topbar .avatar-btn { display: flex; align-items: center; gap: 8px; padding: 3px 7px; border: 0; border-radius: var(--r); background: none; color: var(--ink); font-size: 14px; cursor: pointer; }
+.enterprise-portal .topbar .avatar-btn:hover { background: var(--soft); }
+.enterprise-portal .topbar .company-mark { width: 28px; height: 28px; border-radius: 50%; overflow: hidden; background: var(--brand); color: #fff; display: grid; place-items: center; }
+
+/* 左侧采购目录 */
+.enterprise-portal .rail { position: fixed; left: 0; top: 58px; z-index: 35; width: 272px; height: calc(100vh - 58px); }
+.enterprise-portal .rail-panel {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  background: var(--surface); border-right: 1px solid var(--line-2);
+  box-shadow: 10px 0 30px rgb(31 58 81 / 4%);
+}
+.enterprise-portal .rail-head { padding: 24px 22px 18px; border-bottom: 1px solid var(--line); display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.enterprise-portal .rail-head b { font: 600 19px var(--serif); letter-spacing: .1em; color: var(--ink); }
+.enterprise-portal .rail-head b::before { content: ""; display: inline-block; width: 3px; height: 16px; margin-right: 10px; border-radius: 2px; background: var(--brand); vertical-align: -2px; }
+.enterprise-portal .rail-head small { color: var(--muted); font-size: 12px; letter-spacing: .06em; }
+.enterprise-portal .rail-nav { flex: 1; padding: 18px 14px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+.enterprise-portal .rail-group { margin-bottom: 24px; }
+.enterprise-portal .rail-group:last-child { margin-bottom: 0; }
+.enterprise-portal .rail-group > span { display: block; padding: 0 12px 9px; color: var(--muted); font-size: 11px; letter-spacing: .18em; }
+.enterprise-portal .rail-item {
+  position: relative; display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 12px 14px 12px 16px; border: 0; border-radius: 8px; background: none; color: inherit; text-align: left; cursor: pointer;
+  transition: background .15s;
+}
+.enterprise-portal .rail-item::before { content: ""; position: absolute; left: 3px; top: 13px; bottom: 13px; width: 3px; border-radius: 2px; background: transparent; transition: background .15s; }
+.enterprise-portal .rail-item:hover { background: var(--soft); }
+.enterprise-portal .rail-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.enterprise-portal .rail-copy b { color: var(--ink); font: 600 16.5px var(--serif); letter-spacing: .03em; }
+.enterprise-portal .rail-copy small { color: var(--muted); font-size: 12.5px; }
+.enterprise-portal .rail-item em {
+  flex: none; min-width: 22px; padding: 0 7px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface); color: var(--muted); font-size: 11.5px; font-style: normal; line-height: 19px; text-align: center;
+}
+.enterprise-portal .rail-item[aria-current="page"] { background: var(--brandsoft); }
+.enterprise-portal .rail-item[aria-current="page"]::before { background: var(--brand); }
+.enterprise-portal .rail-item[aria-current="page"] .rail-copy b { color: var(--brand); }
+.enterprise-portal .rail-foot { padding: 16px 22px 22px; border-top: 1px solid var(--line); }
+.enterprise-portal .rail-foot b { display: block; margin-bottom: 3px; color: var(--ink-2); font: 600 13.5px var(--serif); }
+.enterprise-portal .rail-foot p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.enterprise-portal .rail-service { margin-top: 10px; padding: 0; border: 0; background: none; color: var(--brand); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.enterprise-portal .rail-service:hover { text-decoration: underline; }
+.enterprise-portal .portal-main.has-rail { padding: 0 0 0 272px; }
+.enterprise-portal .portal-main.home-main { padding: 0; }
+
+@media (max-width: 1180px) {
+  .enterprise-portal .topbar { padding: 0 18px 0 20px; gap: 10px; }
+  .enterprise-portal .topbar .brand small { display: none; }
+  .enterprise-portal .topnav button { padding: 7px 10px; font-size: 13.5px; }
+  .enterprise-portal .rail { width: 242px; }
+  .enterprise-portal .portal-main.has-rail { padding: 0 0 0 242px; }
+  .enterprise-portal .rail-copy b { font-size: 15.5px; }
+}
+@media (max-width: 880px) {
+  /* 侧栏转为吸顶横向胶囊目录：不再占据左侧空间 */
+  .enterprise-portal .rail {
+    position: sticky; left: auto; top: 58px; z-index: 34;
+    width: auto; height: auto; border-right: 0; border-bottom: 1px solid var(--line);
+  }
+  .enterprise-portal .rail-panel {
+    position: static; flex-direction: row; align-items: center; height: auto;
+    padding: 8px 12px; gap: 4px; overflow-x: auto; overflow-y: hidden; box-shadow: none; border-right: 0;
+  }
+  .enterprise-portal .rail-head, .enterprise-portal .rail-foot, .enterprise-portal .rail-group > span { display: none; }
+  .enterprise-portal .rail-nav { display: flex; gap: 2px; padding: 0; overflow: visible; flex: none; }
+  .enterprise-portal .rail-group { display: flex; margin: 0; gap: 2px; flex: none; }
+  .enterprise-portal .rail-item { width: auto; padding: 8px 11px; white-space: nowrap; }
+  .enterprise-portal .rail-copy b { font-size: 13px; }
+  .enterprise-portal .rail-copy small { display: none; }
+  .enterprise-portal .rail-item::before { display: none; }
+  .enterprise-portal .rail-item em { display: none; }
+  .enterprise-portal .portal-main.has-rail { padding: 0; }
+}
+@media (max-width: 640px) {
+  .enterprise-portal .topbar { height: auto; min-height: 56px; padding: 9px 12px; gap: 8px; flex-wrap: wrap; }
+  .enterprise-portal .topbar .brand .brand-mark { width: 26px; height: 26px; }
+  .enterprise-portal .topbar .brand b { font-size: 17px; }
+  .enterprise-portal .topnav { order: 2; width: auto; }
+  .enterprise-portal .topnav button { padding: 6px 9px; font-size: 12.5px; }
+  /* 纯文字按钮在窄屏收紧内边距与字号，保持「会话 / 消息 / 平台客服」文字可见，绝不隐藏成空白按钮 */
+  .enterprise-portal .topbar-right { gap: 0; flex-wrap: wrap; }
+  .enterprise-portal .topbar-link { padding: 6px 7px; font-size: 12px; }
+  .enterprise-portal .topbar-link .badge { min-width: 15px; height: 15px; line-height: 15px; font-size: 10px; }
+  .enterprise-portal .topbar .verify-chip { order: 4; padding: 3px 7px; font-size: 11px; }
+  .enterprise-portal .topbar .account-name { display: none; }
+  .enterprise-portal .rail-panel { padding: 7px 9px; }
+  .enterprise-portal .rail-item { padding: 7px 9px; }
+  .enterprise-portal .rail-copy b { font-size: 12px; }
+}
+
+/* 我的任务与工作台主区：无侧栏时宽版居中（首页 home-main 保持零内边距贴边） */
+.enterprise-portal .portal-main:not(.has-rail):not(.home-main) { padding: 34px 38px 90px; }
+.enterprise-portal :is(.demand-page, .demand-detail) { max-width: 1240px; margin: 0 auto; }
+@media (max-width: 1180px) {
+  .enterprise-portal .portal-main:not(.has-rail):not(.home-main) { padding: 30px 26px 80px; }
+}
+@media (max-width: 880px) {
+  .enterprise-portal .portal-main:not(.has-rail):not(.home-main) { padding: 26px 20px 70px; }
+}
+@media (max-width: 640px) {
+  .enterprise-portal .portal-main:not(.has-rail):not(.home-main) { padding: 22px 14px 60px; }
+}
+
+/* 内联渲染的 Cooperation（订单整页模块）沿用面板排版，无抽屉外壳 */
+.cooperation-embedded .panel-content { padding: 0; }

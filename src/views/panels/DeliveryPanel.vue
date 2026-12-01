@@ -1,9 +1,7 @@
 <template>
   <div class="delivery-panel">
     <Teleport v-if="filterTarget" :to="filterTarget">
-      <details class="copyright-filters">
-        <summary>筛选 <span class="cost count">共 {{ total }} 单</span></summary>
-        <div class="copyright-filter-fields">
+      <div class="copyright-filter-fields">
           <select v-model="statusFilter" class="filter-select" aria-label="交割状态" :disabled="pending" @change="reload">
             <option value="">全部状态</option>
             <option value="pending_upload">待卖方上传</option>
@@ -12,8 +10,7 @@
             <option value="cancelled">已取消</option>
           </select>
           <button class="btn sm quiet" type="button" :disabled="pending" @click="reload">查询</button>
-        </div>
-      </details>
+      </div>
     </Teleport>
 
     <LoadState
@@ -24,7 +21,7 @@
       empty-text="暂无交割记录。需走完交易流程并完成付款后，才会在此生成交割单。"
     />
 
-    <div v-if="rows.length" class="copyright-grid">
+    <div v-if="rows.length" class="copyright-grid" :class="{ 'copyright-grid-paged': total > pageSize }">
       <div v-for="item in rows" :key="item.deliveryId" class="delivery-card">
         <div class="delivery-body">
           <div class="delivery-top">
@@ -50,10 +47,10 @@
       </div>
     </div>
 
-    <div v-if="total > PAGE_SIZE" class="pagination-bar">
+    <div v-if="total > pageSize" class="pagination-bar">
       <button class="btn sm ghost" type="button" :disabled="pageNum <= 1 || pending" @click="pageNum--; load()">上一页</button>
-      <span class="cost">第 {{ pageNum }} 页 / 共 {{ Math.ceil(total / PAGE_SIZE) }} 页</span>
-      <button class="btn sm ghost" type="button" :disabled="pageNum * PAGE_SIZE >= total || pending" @click="pageNum++; load()">下一页</button>
+      <span class="cost">第 {{ pageNum }} 页 / 共 {{ Math.ceil(total / pageSize) }} 页</span>
+      <button class="btn sm ghost" type="button" :disabled="pageNum * pageSize >= total || pending" @click="pageNum++; load()">下一页</button>
     </div>
 
     <PortalLayer v-model="detailVisible" title="交割详情" class="delivery-detail-dialog" modal>
@@ -114,11 +111,12 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import PortalLayer from '../../components/PortalLayer.vue'
 import LoadState from '../../components/LoadState.vue'
 import { usePortal } from '../../utils/portal.js'
+import { useWorkPageSize } from '../../utils/workPageSize.js'
 import { asList, contractMoney, dateText, mediaUrl } from '../../utils/enterprise.js'
 import {
   deliveryStatusLabel,
@@ -132,13 +130,14 @@ import {
 const { api, user, handleError } = usePortal()
 defineProps({ filterTarget: Object })
 
-const PAGE_SIZE = 10
+const pageSize = useWorkPageSize()
 const rows = ref([])
 const pending = ref(false)
 const error = ref('')
 const statusFilter = ref('')
 const pageNum = ref(1)
 const total = ref(0)
+let pageRequest = 0
 
 const detailVisible = ref(false)
 const detail = ref(null)
@@ -174,23 +173,26 @@ const fileSizeText = size => {
 }
 
 async function load() {
+  const request = ++pageRequest
   pending.value = true
   error.value = ''
   try {
     const result = await api.value.listDeliveries({
       status: statusFilter.value || undefined,
       pageNum: pageNum.value,
-      pageSize: PAGE_SIZE
+      pageSize: pageSize.value
     })
+    if (request !== pageRequest) return
     rows.value = asList(result)
     total.value = Number(result?.total) || 0
   } catch (e) {
+    if (request !== pageRequest) return
     rows.value = []
     total.value = 0
     error.value = e.message
     await handleError(e)
   } finally {
-    pending.value = false
+    if (request === pageRequest) pending.value = false
   }
 }
 
@@ -256,6 +258,7 @@ async function doConfirm() {
 }
 
 defineExpose({ openDetail, openByOrder, refresh: load })
+watch(pageSize, reload)
 onMounted(load)
 </script>
 
@@ -272,7 +275,7 @@ onMounted(load)
   background: #fff;
   width: 160px;
 }
-.count { margin-left: 4px; font-size: 12.5px; }
+.copyright-filter-fields { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .delivery-card {
   border: 1px solid var(--line);
   border-radius: var(--card-radius);

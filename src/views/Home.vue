@@ -1,5 +1,14 @@
 <template>
   <div ref="homeScroll" class="market-home">
+    <!-- 首页不挂工作台顶栏：只保留简洁品牌标识与登录 / 进入工作台入口。 -->
+    <header class="home-top">
+      <span class="home-brand"><span class="brand-mark" aria-hidden="true">剧</span><b>剧云策</b><small>个人版权采购中心</small></span>
+      <div class="home-top-right">
+        <span class="home-quiet">先试读，后洽谈。</span>
+        <button v-if="!user" class="btn ghost small" type="button" @click="toLogin">登录采购中心</button>
+        <button v-else class="btn small" type="button" @click="toWorkbench">进入采购工作台 ↗</button>
+      </div>
+    </header>
     <section class="market-hero" aria-labelledby="market-title">
       <div class="hero-copy">
         <div class="market-kicker"><span></span> 剧云策 · 版权采购</div>
@@ -161,9 +170,9 @@ import LoadState from '../components/LoadState.vue'
 import MarketCover from '../components/MarketCover.vue'
 import MarketWorkDialog from '../components/MarketWorkDialog.vue'
 import { usePortal } from '../utils/portal.js'
-import { workGenre, marketWorksQuery, recommendedWorks } from '../utils/market.js'
+import { requireLogin, workGenre, marketWorksQuery, recommendedWorks } from '../utils/market.js'
 const emit = defineEmits(['inquiry-created'])
-const { api } = usePortal(),
+const { api, user } = usePortal(),
   route = useRoute(),
   router = useRouter()
 const hot = ref([]),
@@ -194,6 +203,11 @@ const catalogDescription = computed(() =>
 )
 let hotRun = 0,
   worksRun = 0
+// 落地页顶部入口：未登录先进登录，已登录直接进入采购工作台。
+function toLogin() { router.push({ path: '/login', query: { redirect: '/dashboard' } }) }
+async function toWorkbench() {
+  if (await requireLogin(router, '采购工作台', '/dashboard')) router.push('/dashboard')
+}
 function browse() {
   const target = catalog.value,
     container = homeScroll.value
@@ -303,26 +317,60 @@ onBeforeUnmount(() => {
   height: 100svh;
   overflow-y: auto;
   scroll-snap-type: y proximity;
-  scroll-padding-top: var(--topbar-height);
+  scroll-padding-top: 64px;
   scroll-behavior: smooth;
   background: #fff;
   color: var(--ink);
   scrollbar-color: #9ab1c1 #f5f5f5;
 }
+.home-top {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 clamp(20px, 5vw, 90px);
+  border-bottom: 1px solid var(--line);
+  background: rgb(255 255 255 / 86%);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.home-brand { display: inline-flex; align-items: center; gap: 10px; min-width: 0; color: var(--ink); }
+.home-brand .brand-mark { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 6px; background: var(--brand); color: #fff; font: 700 14px var(--serif); }
+.home-brand b { font: 700 19px var(--serif); letter-spacing: .06em; white-space: nowrap; }
+.home-brand small { padding-left: 12px; border-left: 1px solid var(--line-2); color: var(--muted); font-size: 12.5px; letter-spacing: .06em; white-space: nowrap; }
+.home-top-right { display: flex; align-items: center; gap: 16px; flex: none; }
+.home-quiet { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.home-top-right .btn { text-decoration: none; }
 .market-home button {
   cursor: pointer;
 }
 .market-hero {
-  min-height: 100svh;
+  position: relative;
+  isolation: isolate;
+  min-height: calc(100svh - 64px);
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: clamp(26px, 4vw, 70px);
-  padding: calc(var(--topbar-height) + clamp(36px, 5vw, 80px)) clamp(26px, 5vw, 90px) 30px;
+  padding: clamp(30px, 4.5vw, 76px) clamp(26px, 5vw, 90px) 30px;
   align-items: center;
   scroll-snap-align: start;
   background:
     radial-gradient(ellipse at 90% 25%, #eaf2f8 0, transparent 55%),
     linear-gradient(135deg, #f8fafc, #ffffff);
+}
+.market-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: clamp(150px, 28vw, 420px);
+  background: url('../assets/images/trade-chat-background.png') left bottom / contain no-repeat;
+  opacity: .34;
+  pointer-events: none;
+  z-index: -1;
 }
 .market-kicker {
   font-size: 12px;
@@ -561,7 +609,7 @@ onBeforeUnmount(() => {
 }
 .market-catalog {
   scroll-snap-align: start;
-  min-height: calc(100svh - var(--topbar-height));
+  min-height: calc(100svh - 64px);
   padding: 55px clamp(26px, 5vw, 90px) 0;
 }
 .catalog-heading {
@@ -841,6 +889,10 @@ onBeforeUnmount(() => {
   }
 }
 @media (max-width: 760px) {
+  .home-top { padding: 0 18px; gap: 10px; }
+  .home-brand small, .home-quiet { display: none; }
+  .home-brand b { font-size: 17px; }
+  .home-top-right .btn { padding: 7px 11px; font-size: 12.5px; }
   .market-hero {
     grid-template-columns: 1fr;
     min-height: auto;

@@ -1,46 +1,42 @@
 <template>
   <div class="contract-panel">
-    <div class="filter-bar">
+    <Teleport :to="filterTarget || 'body'" :disabled="!filterTarget"><div class="filter-bar">
       <select v-model="status" class="filter-select" @change="reload"><option value="">全部状态</option><option value="pending">待签署</option><option value="partial_signed">部分签署</option><option value="completed">已完成</option></select>
       <input v-model="keyword" class="filter-input" placeholder="搜索合同号/订单号/作品/对方" @keyup.enter="reload">
-    </div>
-    <LoadState :pending="pending" :error="error" :retry="load" />
-    <div v-if="!pending && !error && !contracts.length" class="load-state"><p>暂无合同</p></div>
-    <div v-for="c in contracts" :key="c.contractId" class="contract-card" :class="{ 'flash-focus': String(c.contractId) === String(highlightId) }" :data-focus="'contract-' + c.contractId">
-      <div class="contract-cover">
-        <img v-if="c.workCover" :src="coverUrl(c.workCover)" alt="" />
-        <span v-else class="glyph">{{ (c.workTitle || '合').slice(0, 1) }}</span>
-      </div>
-      <div class="contract-body">
-        <div class="contract-top">
-          <b>《{{ c.workTitle || '合同#' + c.contractId }}》</b>
-          <span class="status-tag" :class="'tag-' + c.status">{{ contractStatusLabel(c.status) }}</span>
-          <span class="mine-role cost">我是买方</span>
+    </div></Teleport>
+    <TradeRecordPager :page="pageNum" :page-size="pageSize" :total="total" label="合同" :pending="pending" :error="error"
+                      :retry="load" empty-text="暂无合同" @update:page="pageNum = $event; load()">
+      <div v-for="c in contracts" :key="c.contractId" class="contract-card" :class="{ 'flash-focus': String(c.contractId) === String(highlightId) }" :data-focus="'contract-' + c.contractId">
+        <div class="contract-cover">
+          <img v-if="c.workCover" :src="coverUrl(c.workCover)" alt="" />
+          <span v-else class="glyph">{{ (c.workTitle || '合').slice(0, 1) }}</span>
         </div>
-        <p class="contract-meta">合同编号：{{ c.contractNo || '#' + c.contractId }} · 订单号：{{ c.orderNo || '#' + c.orderId }}</p>
-        <p class="contract-meta">金额：{{ contractMoney(c.amount) }} · 授权：{{ licenseLabel(c.licenseType) }}</p>
-        <p class="contract-meta sign-line">
-          <span :class="signedClass(c.buyerSignStatus)">买方{{ signedText(c.buyerSignStatus) }}</span>
-          <span :class="signedClass(c.sellerSignStatus)">卖方{{ signedText(c.sellerSignStatus) }}</span>
-        </p>
-        <div class="contract-foot">
-          <span class="cost">创建于 {{ c.createdAt || '-' }}</span>
-          <div class="foot-actions">
-            <button class="btn sm quiet" @click="openPreview(c)">查看合同</button>
-            <button v-if="c.sourceType !== 'uploaded'" class="btn sm ghost" @click="onEditClick(c)">编辑内容</button>
-            <button v-if="isEditable(c)" class="btn sm ghost" :disabled="uploading" @click="onUploadClick(c)">{{ c.sourceType === 'uploaded' ? '重新上传' : '上传合同' }}</button>
-            <button v-if="c.sourceType === 'uploaded' && isEditable(c)" class="btn sm ghost" :disabled="uploading" @click="onSwitchClick(c)">切回模板</button>
-            <button v-if="canSign(c)" class="btn sm" @click="openSign(c)">签署合同</button>
-            <button v-if="(c.status === 'completed' || c.status === 'archived') && c.signedPdfUrl" class="btn sm ghost" @click="downloadSignedPdf(c)">下载 PDF</button>
+        <div class="contract-body">
+          <div class="contract-top">
+            <b>《{{ c.workTitle || '合同#' + c.contractId }}》</b>
+            <span class="status-tag" :class="'tag-' + c.status">{{ contractStatusLabel(c.status) }}</span>
+            <span class="mine-role cost">我是买方</span>
+          </div>
+          <p class="contract-meta">合同编号：{{ c.contractNo || '#' + c.contractId }} · 订单号：{{ c.orderNo || '#' + c.orderId }}</p>
+          <p class="contract-meta">金额：{{ contractMoney(c.amount) }} · 授权：{{ licenseLabel(c.licenseType) }}</p>
+          <p class="contract-meta sign-line">
+            <span :class="signedClass(c.buyerSignStatus)">买方{{ signedText(c.buyerSignStatus) }}</span>
+            <span :class="signedClass(c.sellerSignStatus)">卖方{{ signedText(c.sellerSignStatus) }}</span>
+          </p>
+          <div class="contract-foot">
+            <span class="cost">创建于 {{ c.createdAt || '-' }}</span>
+            <div class="foot-actions">
+              <button class="btn sm quiet" @click="openPreview(c)">查看合同</button>
+              <button v-if="c.sourceType !== 'uploaded'" class="btn sm ghost" @click="onEditClick(c)">编辑内容</button>
+              <button v-if="isEditable(c)" class="btn sm ghost" :disabled="uploading" @click="onUploadClick(c)">{{ c.sourceType === 'uploaded' ? '重新上传' : '上传合同' }}</button>
+              <button v-if="c.sourceType === 'uploaded' && isEditable(c)" class="btn sm ghost" :disabled="uploading" @click="onSwitchClick(c)">切回模板</button>
+              <button v-if="canSign(c)" class="btn sm" @click="openSign(c)">签署合同</button>
+              <button v-if="(c.status === 'completed' || c.status === 'archived') && c.signedPdfUrl" class="btn sm ghost" @click="downloadSignedPdf(c)">下载 PDF</button>
+            </div>
           </div>
         </div>
       </div>
-    </div>
-    <div v-if="total > PAGE_SIZE" class="pagination-bar">
-      <button class="btn sm ghost" :disabled="pageNum <= 1" @click="pageNum--; load()">上一页</button>
-      <span class="cost">第 {{ pageNum }} 页 / 共 {{ Math.ceil(total / PAGE_SIZE) }} 页</span>
-      <button class="btn sm ghost" :disabled="pageNum * PAGE_SIZE >= total" @click="pageNum++; load()">下一页</button>
-    </div>
+    </TradeRecordPager>
 
     <PortalLayer v-model="previewVisible" :title="previewTitle" modal big>
       <div v-loading="previewLoading" class="preview-wrap">
@@ -99,17 +95,18 @@
 import { onMounted, ref, watch, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import PortalLayer from '../PortalLayer.vue'
-import LoadState from '../LoadState.vue'
+import TradeRecordPager from '../TradeRecordPager.vue'
+import { useWorkPageSize } from '../../utils/workPageSize.js'
 import ContractSignDialog from './ContractSignDialog.vue'
 import ContractEditor from './ContractEditor.vue'
 import { usePortal } from '../../utils/portal.js'
 import { contractMoney, licenseLabel, mediaUrl, avatarUrl, contractHtml, asList, downloadProfileFile, countUnreachableContractImages } from '../../utils/enterprise.js'
 import { contractDocumentText } from '../../utils/contractDocument.js'
 
-const props = defineProps({ userId: Number })
+const props = defineProps({ userId: Number, filterTarget: Object })
 const { api, handleError } = usePortal()
 
-const PAGE_SIZE = 10
+const pageSize = useWorkPageSize(2)
 const contracts = ref([])
 const pending = ref(false)
 const error = ref('')
@@ -168,16 +165,27 @@ function canSign(c) {
   return isBuyerOf(c) ? !isSigned(c.buyerSignStatus) : !isSigned(c.sellerSignStatus)
 }
 
+let listRequest = 0
 async function load() {
-  pending.value = true; error.value = ''
+  const request = ++listRequest
+  pending.value = true
+  error.value = ''
   try {
-    const result = await api.value.listContracts({ status: status.value, keyword: keyword.value.trim(), pageNum: pageNum.value, pageSize: PAGE_SIZE })
-    contracts.value = asList(result)
+    const result = await api.value.listContracts({ status: status.value, keyword: keyword.value.trim(), pageNum: pageNum.value, pageSize: pageSize.value })
+    if (request !== listRequest) return
     total.value = Number(result?.total) || 0
+    const lastPage = Math.max(1, Math.ceil(total.value / pageSize.value))
+    if (pageNum.value > lastPage) {
+      pageNum.value = lastPage
+      return load()
+    }
+    contracts.value = asList(result)
   } catch (e) {
-    error.value = e.message; await handleError(e)
+    if (request !== listRequest) return
+    error.value = e.message
+    await handleError(e)
   } finally {
-    pending.value = false
+    if (request === listRequest) pending.value = false
   }
 }
 function reload() { pageNum.value = 1; load() }
@@ -341,23 +349,29 @@ async function saveEdit() {
 }
 
 onMounted(load)
+watch(pageSize, reload)
 defineExpose({ refresh, openSignById, focusContract })
 /** 供订单 Tab 跳转：按合同行直接打开签署（同页联动）。 */
 function openSignById(contract) {
   if (!contract) return
   openSign(contract)
 }
-/** 供通知跳转：按 contractId 定位到合同行——清筛选、必要时扩大单页拉到，高亮并滚动到该记录。 */
+/** 供通知跳转：清筛选，计算合同行所在页后高亮。 */
 async function focusContract(contractId) {
   status.value = ''; keyword.value = ''; pageNum.value = 1
+  await nextTick()
+  clearTimeout(keywordTimer)
   await load()
   let hit = contracts.value.find(x => String(x.contractId) === String(contractId))
   if (!hit) {
-    // 第 1 页未命中：扩大单页（后端上限 100）再找一次，demo 数据量下基本能覆盖
     try {
       const broad = asList(await api.value.listContracts({ pageNum: 1, pageSize: 100 }))
-      hit = broad.find(x => String(x.contractId) === String(contractId))
-      if (hit) contracts.value = broad
+      const index = broad.findIndex(x => String(x.contractId) === String(contractId))
+      if (index >= 0) {
+        pageNum.value = Math.floor(index / pageSize.value) + 1
+        await load()
+        hit = contracts.value.find(x => String(x.contractId) === String(contractId))
+      }
     } catch { /* 忽略，落入未找到提示 */ }
   }
   if (hit) {
@@ -372,11 +386,11 @@ async function focusContract(contractId) {
 </script>
 
 <style scoped>
-.contract-card { display: flex; gap: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin-bottom: 10px; background: #fff; transition: box-shadow .15s }
+.contract-card { display: flex; gap: 12px; border: 1px solid var(--line); border-radius: var(--card-radius); padding: 12px; margin-bottom: 10px; background: #fff; transition: box-shadow .15s }
 .contract-card:hover { box-shadow: 0 1px 4px rgb(31 58 81 / 8%) }
 /* 通知跳转命中的合同：短暂高亮描边 + 呼吸 */
 .flash-focus { animation: flashPulse 1s ease 3; outline: 2px solid var(--brand); outline-offset: 1px }
-.contract-cover { width: 108px; height: 146px; flex-shrink: 0; align-self: flex-start; border-radius: 4px; overflow: hidden; background: linear-gradient(160deg, #eaf2f8 0%, #d1e0eb 100%); display: grid; place-items: center; border: 1px solid var(--line) }
+.contract-cover { width: clamp(54px, 24%, 108px); aspect-ratio: 108 / 146; flex-shrink: 0; align-self: flex-start; border-radius: 4px; overflow: hidden; background: linear-gradient(160deg, #eaf2f8 0%, #d1e0eb 100%); display: grid; place-items: center; border: 1px solid var(--line) }
 .contract-cover img { width: 100%; height: 100%; object-fit: cover }
 .contract-cover .glyph { font-size: 32px; color: rgb(31 58 81 / 18%); font-weight: 600 }
 .contract-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px }
@@ -387,9 +401,9 @@ async function focusContract(contractId) {
 .sign-line { display: flex; gap: 12px }
 .sign-done { color: var(--blue); font-weight: 500 }
 .sign-todo { color: var(--gold) }
-.contract-foot { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 6px; gap: 8px }
+.contract-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 6px; gap: 8px }
 .contract-foot .cost { font-size: 12px; color: var(--muted) }
-.foot-actions { display: flex; gap: 8px; align-items: center }
+.foot-actions { display: flex; flex-wrap: wrap; margin-inline-start: auto; gap: 8px; align-items: center }
 .foot-actions a { text-decoration: none }
 .preview-wrap { min-height: 200px }
 .preview-warning { margin: 0 0 8px; font-size: 12px; color: var(--gold) }
@@ -400,7 +414,6 @@ async function focusContract(contractId) {
 .filter-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap }
 .filter-select { padding: 4px 8px; border: 1px solid var(--line-2); border-radius: 4px; font-size: 13px; background: #fff }
 .filter-input { padding: 4px 8px; border: 1px solid var(--line-2); border-radius: 4px; font-size: 13px; background: #fff; width: 200px }
-.pagination-bar { display: flex; gap: 8px; align-items: center; justify-content: center; padding: 8px 0; margin-top: 4px }
 .edit-wrap { display: flex; flex-direction: column; gap: 12px; min-height: 200px }
 .edit-row { display: flex; flex-direction: column; gap: 6px }
 .edit-label { font-size: 13px; color: var(--ink-2) }

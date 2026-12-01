@@ -28,6 +28,7 @@ export async function listOrders({ status, keyword, pageNum = 1, pageSize = 10 }
 }
 // 按询盘回查关联订单（会话页「查看订单」跳转用），无订单时返回 null
 export const getOrderByInquiry = inquiryId => data('/api/v1/trade/order/by-inquiry/' + id(inquiryId))
+export const getOrder = orderId => data('/api/v1/trade/order/' + id(orderId))
 // 发起支付宝沙箱付款，并由服务端核验支付结果。refresh=true 时换新商户单号重出收款码（旧码失效后用）。
 export const payOrder = (orderId, refresh = false) => data('/api/v1/trade/order/' + id(orderId) + '/pay' + (refresh ? '?refresh=true' : ''), { method: 'POST' })
 export const confirmSandboxPayment = orderId => data('/api/v1/trade/order/' + id(orderId) + '/pay/confirm', { method: 'POST' })
@@ -98,6 +99,8 @@ export const upload = (file, purpose = 'seal') => {
 
 /* ---------------- 作品（内容市场） ---------------- */
 export const listHotRankings = async () => asList(await data('/api/v1/content/rankings?' + qs({ type: 'view', limit: 3 })))
+// 交易广场热门榜：同一公开榜单端点，取更多条用于领奖台与在榜网格；仅调整 limit，不改契约。
+export const listRankings = async ({ type = 'view', limit = 12 } = {}) => asList(await data('/api/v1/content/rankings?' + qs({ type, limit })))
 export async function listWorks({ keyword, categoryId, sort, recommendStatus, showScope, page = 1, pageSize = 12 } = {}) {
   const result = await data('/api/v1/content/works?' + qs({ keyword, categoryId, sort, recommendStatus, showScope, page, pageSize }))
   return { total: Number(result?.total || 0), list: asList(result) }
@@ -128,8 +131,8 @@ export const listChatMessages = async sessionId => asList(await data('/api/v1/us
 export const sendChatMessage = (sessionId, content, quoteMessageId) => data('/api/v1/users/me/chat/sessions/' + id(sessionId) + '/messages', { method: 'POST', body: { msgType: 'TEXT', content, ...(quoteMessageId ? { quoteMessageId } : {}) } })
 export const recallChatMessage = (sessionId, messageId) => data('/api/v1/users/me/chat/sessions/' + id(sessionId) + '/messages/' + id(messageId) + '/recall', { method: 'PUT' })
 export const readChatSession = sessionId => data('/api/v1/users/me/chat/sessions/' + id(sessionId) + '/read', { method: 'PUT' })
-// 与沟通页同口径：客服徽标只统计 ADMIN 会话未读，不含交易会话。
-export const chatUnreadCount = async () => Number((await data('/api/v1/users/me/chat/unread-count?' + qs({ sessionType: 'ADMIN' })))?.chatUnread || 0)
+// 与沟通页同口径：客服徽标只统计 ADMIN 会话未读，不含交易会话；交易会话未读单独按 sessionType=TRADE 取。
+export const chatUnreadCount = async (sessionType = 'ADMIN') => Number((await data('/api/v1/users/me/chat/unread-count?' + qs({ sessionType })))?.chatUnread || 0)
 // 发起与平台管理员的沟通会话（GENERAL 平台沟通）；沟通页只列 ADMIN 会话，空列表时靠此按钮破局。
 export const openPlatformChat = () => data('/api/v1/users/me/chat/sessions', { method: 'POST', body: { businessType: 'GENERAL', businessName: '平台沟通' } })
 

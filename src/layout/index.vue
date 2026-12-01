@@ -2,54 +2,20 @@
   <div class="enterprise-portal">
     <LoadState v-if="pending || error" :pending="pending" :error="error" :retry="load" loading-text="正在确认账号身份…" />
     <template v-else-if="api">
-      <header class="topbar">
-        <button class="brand" type="button" @click="goView('/')"><strong>剧云策</strong><span>个人版权采购中心</span></button>
-        <nav class="nav" aria-label="主导航">
-          <button data-view="home" :aria-current="currentView === 'home' ? 'page' : undefined" type="button" @click="goView('/')">首页</button>
-          <button data-view="dashboard" :aria-current="currentView === 'dashboard' ? 'page' : undefined" type="button" @click="goView('/dashboard')">采购工作台</button>
-          <button data-view="demand" :aria-current="currentView === 'demand' ? 'page' : undefined" type="button" @click="goView('/demand')">我的任务</button>
+      <!-- 首页保持沉浸式落地页，不挂工作台顶栏与左侧目录。 -->
+      <header v-if="showChrome" class="topbar">
+        <button class="brand" type="button" aria-label="回到采购工作台" @click="goWorkbench">
+          <span class="brand-mark" aria-hidden="true">剧</span><b>剧云策</b><small>个人版权采购中心</small>
+        </button>
+        <span class="topbar-sep" aria-hidden="true"></span>
+        <nav class="topnav" aria-label="主导航">
+          <button type="button" :aria-current="currentView === 'dashboard' ? 'page' : undefined" @click="goWorkbench">采购工作台</button>
+          <button type="button" :aria-current="currentView === 'demand' ? 'page' : undefined" @click="goDemand"><el-icon aria-hidden="true"><Tickets /></el-icon><span>我的任务</span></button>
         </nav>
-        <div class="top-actions">
-          <button v-if="!user" class="btn guest-login" type="button" @click="router.push({path: '/login', query: {redirect: route.fullPath}})">请登录 ↗</button>
-          <template v-if="user">
-          <div class="nav-group" role="group" aria-label="交易链路">
-            <button class="nav-icon" type="button" aria-label="询盘" @click="openTrade('inquiry')">
-              <span class="ico"><el-icon><ChatLineSquare /></el-icon><span v-if="activeInquiries" class="badge">{{ activeInquiries }}</span></span>
-              <span class="lbl">询盘</span>
-            </button>
-            <button class="nav-icon" type="button" aria-label="会话" @click="openTrade('session')">
-              <span class="ico"><el-icon><ChatRound /></el-icon></span>
-              <span class="lbl">会话</span>
-            </button>
-            <button class="nav-icon" type="button" aria-label="订单" @click="openTrade('order')">
-              <span class="ico"><el-icon><Tickets /></el-icon></span>
-              <span class="lbl">订单</span>
-            </button>
-            <button class="nav-icon" type="button" aria-label="合同" @click="openTrade('contract')">
-              <span class="ico"><el-icon><Document /></el-icon></span>
-              <span class="lbl">合同</span>
-            </button>
-          </div>
-          <div class="nav-group" role="group" aria-label="资产凭证">
-            <button class="nav-icon" type="button" aria-label="版权" @click="openCopyright">
-              <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
-              <span class="lbl">版权</span>
-            </button>
-            <button class="nav-icon" type="button" aria-label="印章" @click="openSeal">
-              <span class="ico"><el-icon><Stamp /></el-icon></span>
-              <span class="lbl">印章</span>
-            </button>
-          </div>
-          <div class="nav-group" role="group" aria-label="沟通通知">
-            <button class="nav-icon" type="button" aria-label="消息" @click="openMessagePage">
-              <span class="ico"><el-icon><Bell /></el-icon><span v-if="messageUnread" class="badge">{{ messageUnread }}</span></span>
-              <span class="lbl">消息</span>
-            </button>
-            <button class="nav-icon" type="button" aria-label="平台客服" @click="openConversationPage()">
-              <span class="ico"><el-icon><ChatDotRound /></el-icon><span v-if="chatUnread" class="badge">{{ chatUnread }}</span></span>
-              <span class="lbl">平台客服</span>
-            </button>
-          </div>
+        <div class="topbar-right">
+          <button v-if="realNameChip" class="verify-chip" type="button" @click="accountCommand('profile')">⚠ 实名认证{{ realNameChip }}</button>
+          <button type="button" class="topbar-link" aria-label="会话消息" aria-haspopup="dialog" title="会话消息" @click="openMessagePage()"><el-icon aria-hidden="true"><Bell /></el-icon><span v-if="messageUnread" class="badge">{{ badge(messageUnread) }}</span></button>
+          <button type="button" class="topbar-link" aria-label="联系平台客服" title="平台客服" @click="openConversationPage()"><el-icon aria-hidden="true"><ChatDotRound /></el-icon><span v-if="chatUnread" class="badge">{{ badge(chatUnread) }}</span></button>
           <el-dropdown trigger="click" @command="accountCommand">
             <button class="avatar-btn" type="button" aria-label="账号菜单">
               <span class="company-mark">
@@ -67,41 +33,65 @@
               </el-dropdown-menu>
             </template>
           </el-dropdown>
-          </template>
         </div>
       </header>
 
-      <main class="portal-main" :class="{'home-main': currentView === 'home'}">
-        <router-view v-slot="{ Component }"><component :is="Component" ref="desk" @inquiry-created="onInquiryCreated" @open-work="openWork" @open-trade="openTrade" @open-order="id => openTradeFrom({ tab: 'order', bizId: id })" /></router-view>
+      <!-- 采购工作台常驻目录：仅在 /dashboard 显示；/demand 与首页都不挂侧栏。 -->
+      <aside v-if="showRail" class="rail" aria-label="采购工作台目录">
+        <div class="rail-panel">
+          <div class="rail-head"><b>采购目录</b><small>{{ auth.name }} · 采购者</small></div>
+          <nav class="rail-nav" aria-label="目录">
+            <div class="rail-group">
+              <span>总览</span>
+              <button type="button" class="rail-item" :aria-current="activeModule === 'desk' ? 'page' : undefined" @click="goModule('desk')">
+                <span class="rail-copy"><b>采购工作台</b><small>今日待办与采购概览</small></span>
+              </button>
+            </div>
+            <div class="rail-group">
+              <span>交易</span>
+              <button type="button" class="rail-item" :aria-current="activeModule === 'market' ? 'page' : undefined" @click="goModule('market')">
+                <span class="rail-copy"><b>交易广场</b><small>热门榜与全部作品</small></span><em>HOT</em>
+              </button>
+              <button type="button" class="rail-item" :aria-current="activeModule === 'copyright' ? 'page' : undefined" @click="goModule('copyright')">
+                <span class="rail-copy"><b>版权</b><small>资产、证书与交割</small></span>
+              </button>
+              <button type="button" class="rail-item" :aria-current="activeModule === 'orders' ? 'page' : undefined" @click="goModule('orders')">
+                <span class="rail-copy"><b>订单</b><small>询盘、合同与印章</small></span><em v-if="railOrders">{{ railOrders }}</em>
+              </button>
+            </div>
+          </nav>
+          <div class="rail-foot">
+            <b>剧云策 · 采购中心</b>
+            <p>先试读，后洽谈。</p>
+            <button type="button" class="rail-service" @click="openConversationPage()">联系平台客服</button>
+          </div>
+        </div>
+      </aside>
+
+      <main class="portal-main" :class="{ 'home-main': currentView === 'home', 'has-rail': showRail }">
+        <router-view v-slot="{ Component }">
+          <component :is="Component" ref="desk" @inquiry-created="onInquiryCreated" @open-work="openWork"
+                     @open-trade="openTradeFrom" @open-order="id => openTradeFrom({ tab: 'order', bizId: id })" @clear-focus="clearTradeFocus"
+                     @open-messages="openMessagePage" />
+        </router-view>
       </main>
 
-      <SourcingAgentBubble v-if="currentView === 'home'" :user="user"
+      <SourcingAgentBubble v-if="currentView === 'home' || activeModule === 'market'" :user="user"
         @require-login="router.push({ path: '/login', query: { redirect: route.fullPath } })"
         @open-work="openWork" @inquire-work="openAgentInquiry" @open-platform-chat="openConversationPage" />
 
-      <!-- 原型最终态的浮层：作品详情页 + 章节阅读器 + 消息页 + 沟通页 + 交易抽屉 + 两个抽屉 + 订单/合同详情 -->
+      <!-- 作品、消息、客服与账号浮层 -->
       <template v-if="user">
-      <WorkDetailPage ref="detail" :open="!!activeCard" :work-id="activeCard?.workId" :purchase="activeCard" :status="activeCard?.status || '购买中'"
-                      :class="{ 'agent-market-detail': activeCard?.status === '市场作品' }"
-                      @close="activeCard = null" @preview="previewChapter" @contact="contactAuthor" @open-contract="openTrade('contract')" />
-      <ChapterReader :open="!!reader" :index="reader?.index || 0" :total="readerChapters.length" :chapter-id="reader?.chapterId"
-                     :title="reader?.title || ''" :work-title="activeCard?.title || ''" :author="detail?.work?.authorName || ''" :full-access="detail?.hasFullAccess"
-                     @close="reader = null" @step="stepChapter" />
-      <MessagePage :open="messageOpen" @close="messageOpen = false" @read="refreshUnread" @open-trade="openTradeFrom" />
-      <ConversationPage ref="conversation" :open="conversationOpen" :session-id="conversationSession" @close="conversationOpen = false" @read="refreshUnread" />
-      <!-- 交易入口共用数据和相关业务操作，各入口只显示对应内容。 -->
-      <Cooperation v-model="tradeOpen" :initial-tab="tradePanel" :focus-tab="tradeFocusTab" :focus-id="tradeFocusId" @clear-focus="clearTradeFocus" />
-      <PortalLayer v-model="copyrightOpen" title="版权" wide>
-        <div class="panel-content copyright-drawer-body">
-          <CopyrightPanel />
-        </div>
-      </PortalLayer>
-      <PortalLayer v-model="sealOpen" title="印章" wide>
-        <div class="panel-content seal-drawer-body">
-          <SealPanel />
-        </div>
-      </PortalLayer>
-      <AccountDrawer v-model="accountOpen" :initial-tab="accountTab" @verified="realName = $event" />
+        <WorkDetailPage ref="detail" :open="!!activeCard" :work-id="activeCard?.workId" :purchase="activeCard" :status="activeCard?.status || '购买中'"
+                        :class="{ 'agent-market-detail': activeCard?.status === '市场作品' }"
+                        @close="activeCard = null" @preview="previewChapter" @contact="contactAuthor" @open-contract="openTrade('contract')" />
+        <ChapterReader :open="!!reader" :index="reader?.index || 0" :total="readerChapters.length" :chapter-id="reader?.chapterId"
+                       :title="reader?.title || ''" :work-title="activeCard?.title || ''" :author="detail?.work?.authorName || ''" :full-access="detail?.hasFullAccess"
+                       @close="reader = null" @step="stepChapter" />
+        <MessagePage :open="messageOpen" :initial-tab="messageInitialTab" :initial-session-id="messageSessionId"
+                     @close="closeMessages" @read="refreshUnread" @leave-session="refreshAfterSession" @open-trade="openTradeFrom" />
+        <ConversationPage ref="conversation" :open="conversationOpen" :session-id="conversationSession" @close="conversationOpen = false" @read="refreshUnread" />
+        <AccountDrawer v-model="accountOpen" :initial-tab="accountTab" @verified="realName = $event" />
       </template>
     </template>
   </div>
@@ -109,17 +99,13 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { ArrowDown, Bell, ChatDotRound, ChatLineSquare, ChatRound, Document, Stamp, Tickets } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
+import { ArrowDown, Bell, ChatDotRound, Tickets } from '@element-plus/icons-vue'
 import LoadState from '../components/LoadState.vue'
 import WorkDetailPage from '../components/WorkDetailPage.vue'
 import ChapterReader from '../components/ChapterReader.vue'
 import MessagePage from '../components/MessagePage.vue'
 import ConversationPage from '../components/ConversationPage.vue'
-import Cooperation from '../views/panels/Cooperation.vue'
-import CopyrightPanel from '../views/panels/CopyrightPanel.vue'
-import SealPanel from '../views/panels/SealPanel.vue'
-import PortalLayer from '../components/PortalLayer.vue'
 import AccountDrawer from '../components/AccountDrawer.vue'
 import SourcingAgentBubble from '../components/agent/SourcingAgentBubble.vue'
 import { getInfo, getToken, clearSession, isAuthFailure, logout } from '../auth.js'
@@ -141,23 +127,20 @@ const avatarBroken = ref(false)
 const accountOpen = ref(false)
 const accountTab = ref('profile')
 const messageOpen = ref(false)
+const messageInitialTab = ref('')
+const messageSessionId = ref(null)
 const conversationOpen = ref(false)
 const conversationSession = ref(null)
-const tradeOpen = ref(false)
-const tradePanel = ref('inquiry')
-const copyrightOpen = ref(false)
-const sealOpen = ref(false)
-// 通知跳转：focusTab/focusId 由 openTradeFrom 注入，Cooperation 消费后 emit clear-focus 复位，避免普通打开重复触发。
-const tradeFocusTab = ref('')
-const tradeFocusId = ref('')
 const activeCard = ref(null)
 const reader = ref(null)
 const readerChapters = ref([])
-const unread = reactive({ message: 0, chat: 0, inquiries: 0 })
+// 顶栏铃铛汇总业务通知和交易会话，客服单独计数。
+const unread = reactive({ message: 0, chat: 0, trade: 0 })
+// 左侧目录「订单」旁的进行中数量：真实订单数，不做演示占位。
+const railOrders = ref(0)
 const desk = ref(null)
 const detail = ref(null)
 const conversation = ref(null)
-const trade = ref(null)
 let generation = 0
 
 const auth = computed(() => ({
@@ -166,65 +149,97 @@ const auth = computed(() => ({
   name: user.value?.nickname || user.value?.userName || '个人账号',
   note: state(realNameStatus, realName.value?.status, '认证状态待确认').label
 }))
-const messageUnread = computed(() => unread.message)
+const messageUnread = computed(() => unread.message + unread.trade)
 const chatUnread = computed(() => unread.chat)
-const activeInquiries = computed(() => unread.inquiries)
-// 顶栏页签高亮：首页与工作台共用顶栏及交易面板，切换时保持同一账号信息；
-// 任务详情/编辑都归属于「我的任务」页签。
+const realNameChip = computed(() => {
+  const status = realName.value?.status
+  if (!status || status === 'APPROVED') return ''
+  return status === 'PENDING' ? '审核中' : '未完成'
+})
+// 顶栏/目录归属：首页单独一屏；/demand 与 /dashboard 共用顶栏，但只有 /dashboard 常驻目录。
 const currentView = computed(() => {
   if (route.path === '/demand' || route.path.startsWith('/demand/')) return 'demand'
   return route.path === '/' ? 'home' : 'dashboard'
 })
+const showChrome = computed(() => currentView.value !== 'home')
+const showRail = computed(() => currentView.value === 'dashboard' && route.path === '/dashboard')
+const activeModule = computed(() => {
+  if (!showRail.value) return ''
+  const module = String(route.query.module || 'desk')
+  return ['desk', 'market', 'copyright', 'orders'].includes(module) ? module : 'desk'
+})
+function badge(value) { return value > 99 ? '99+' : value }
 // 未登录时按目标页签给出对应文案，别拿「采购工作台」去问要不要发布任务。
 const viewFeature = { '/': '发现好故事', '/dashboard': '采购工作台', '/demand': '任务发布' }
-// 切换顶级页签先收起所有浮层，再跳路由；已在当前页签时只收起浮层（与原来 brand 点击行为一致）。
 async function goView(path) {
   if (path !== '/' && !await requireLogin(router, viewFeature[path] || '采购工作台', path)) return
   closeAll()
-  if (route.path !== path) router.push(path)
+  if (route.path !== path || route.query.module) router.push(path)
 }
-watch(tradeOpen, visible => { if (!visible) { desk.value?.load?.(); desk.value?.loadTodo?.() } })
+function goWorkbench() { goView('/dashboard') }
+function goDemand() { goView('/demand') }
+// 目录切换统一走 query：刷新不丢当前模块、浏览器回退可直接还原。
+function goModule(module, tab = '') {
+  closeAll()
+  const query = { module }
+  if (tab) query.tab = tab
+  if (route.path === '/dashboard' && String(route.query.module || 'desk') === module && String(route.query.tab || '') === tab) return
+  router.push({ path: '/dashboard', query })
+}
+function refreshAfterSession() {
+  desk.value?.load?.()
+  refreshUnread()
+  refreshRailOrders()
+}
 // 换头像后要重新允许加载。
 watch(() => user.value?.avatar, () => { avatarBroken.value = false })
 
-function closeAll() { messageOpen.value = false; conversationOpen.value = false; tradeOpen.value = false; copyrightOpen.value = false; sealOpen.value = false; accountOpen.value = false; activeCard.value = null; reader.value = null }
+function closeMessages() { messageOpen.value = false; messageInitialTab.value = ''; messageSessionId.value = null }
+function closeAll() { closeMessages(); conversationOpen.value = false; accountOpen.value = false; activeCard.value = null; reader.value = null }
 function openWork(card) { activeCard.value = card || null }
 function openAgentInquiry(work) {
   if (work?.workId == null) return
   router.replace({ path: '/', query: { ...route.query, workId: String(work.workId), action: 'inquiry' } })
 }
-async function openMessagePage() {
-  if (tradeOpen.value || copyrightOpen.value || sealOpen.value) {
-    try { await ElMessageBox.confirm('当前正在查看交易信息，是否关闭并进入消息？', '进入消息', { confirmButtonText: '进入消息', cancelButtonText: '取消' }) }
-    catch { return }
-    tradeOpen.value = false
-    copyrightOpen.value = false
-    sealOpen.value = false
-  }
+function openMessagePage(tab = '', sessionId = null) {
   conversationOpen.value = false
+  messageInitialTab.value = typeof tab === 'string' ? tab : ''
+  messageSessionId.value = sessionId
   messageOpen.value = true
 }
 function openConversationPage(sessionId = null) { conversationSession.value = sessionId; conversationOpen.value = true }
-function openTrade(panel = 'inquiry') { copyrightOpen.value = false; sealOpen.value = false; tradeFocusTab.value = ''; tradeFocusId.value = ''; tradePanel.value = panel; tradeOpen.value = true }
-function openCopyright() { tradeOpen.value = false; sealOpen.value = false; copyrightOpen.value = true }
-function openSeal() { tradeOpen.value = false; copyrightOpen.value = false; sealOpen.value = true }
-function clearTradeFocus() { tradeFocusTab.value = ''; tradeFocusId.value = '' }
-// 通知跳转：messageOpen 关闭后带着目标 Tab 与业务主键打开 Cooperation，由其定位到具体记录。
-// 任务域通知例外：任务页签是顶级路由，审核通过/驳回通知直接跳 /demand/{demandId} 详情看审核意见，不开交易抽屉。
+// 会话走抽屉；订单 / 合同 / 询盘 / 印章走工作台 orders 整页模块，URL 可刷新可回退。
+function openTrade(panel = 'inquiry', bizId = null) {
+  if (panel === 'session') {
+    return openMessagePage('session', bizId)
+  }
+  const tab = ['order', 'contract', 'inquiry'].includes(panel) ? panel : 'order'
+  openOrdersModule(tab, bizId)
+}
+function openCopyright() { goModule('copyright') }
+function openSeal() { openOrdersModule('seal') }
+function openOrdersModule(tab = 'order', bizId = null) {
+  closeAll()
+  const query = { module: 'orders', tab }
+  if (bizId != null && bizId !== '') query.focusId = String(bizId)
+  router.push({ path: '/dashboard', query })
+}
+function clearTradeFocus() {
+  if (!route.query.focusId) return
+  const { focusId, ...query } = route.query
+  router.replace({ path: route.path, query })
+}
+// 通知跳转：任务域通知跳 /demand/{id} 看审核意见；其他交易通知落到 orders 模块对应 Tab 并定位业务主键。
 function openTradeFrom(payload) {
-  messageOpen.value = false
+  closeMessages()
   if (payload?.demand) {
     // 换页面前收掉同层浮层，否则抽屉会盖在任务详情上
-    tradeOpen.value = false; copyrightOpen.value = false; sealOpen.value = false
     const id = payload.bizId != null && payload.bizId !== '' ? encodeURIComponent(String(payload.bizId)) : ''
     router.push(id ? `/demand/${id}` : '/demand/published')
     return
   }
   const tab = payload?.tab || 'inquiry'
-  if (payload?.bizId != null && payload.bizId !== '') { tradeFocusTab.value = tab; tradeFocusId.value = String(payload.bizId) }
-  else { tradeFocusTab.value = ''; tradeFocusId.value = '' }
-  tradePanel.value = tab
-  tradeOpen.value = true
+  openOrdersModule(tab, payload?.bizId)
 }
 // 作品详情页里的「章节预览」：用已加载的章节列表定位当前章。
 function previewChapter(index) {
@@ -236,9 +251,8 @@ function previewChapter(index) {
 }
 function stepChapter(index) { previewChapter(index) }
 async function contactAuthor() {
-  // 与作者的交流属于交易范畴：落在交易中心的「会话」Tab，沟通页只保留与平台管理员的记录。
   activeCard.value = null
-  ElMessage.info('可在「会话」中与作者沟通（需先发起询盘）')
+  ElMessage.info('可在「交易会话」中与作者沟通（需先发起询盘）')
   openTrade('session')
 }
 async function refreshUnread() {
@@ -247,6 +261,15 @@ async function refreshUnread() {
     unread.message = await api.value.unreadCount()
     unread.chat = await api.value.chatUnreadCount()
   } catch { /* 未读数失败不打断主流程 */ }
+  try { unread.trade = await api.value.chatUnreadCount('TRADE') } catch { /* 交易会话未读失败时保持旧值 */ }
+}
+// 目录上的订单数：进行中订单（待签署 / 付款中 / 交割中）的真实汇总。
+async function refreshRailOrders() {
+  if (!user.value || !api.value) return
+  try {
+    const totals = await Promise.all(['confirmed', 'paying', 'delivering'].map(status => api.value.listOrders({ status, pageNum: 1, pageSize: 1 }).then(result => Number(result?.total || 0))))
+    railOrders.value = totals.reduce((sum, total) => sum + total, 0)
+  } catch { /* 数量拿不到就不显示角标 */ }
 }
 function handleError(failure, { silent = false } = {}) {
   if (isAuthFailure(failure)) { router.replace({ path: '/login', query: { redirect: router.currentRoute.value.fullPath } }); return true }
@@ -255,7 +278,7 @@ function handleError(failure, { silent = false } = {}) {
 }
 function onInquiryCreated(result) {
   refreshUnread()
-  openTradeFrom({ tab: 'inquiry', bizId: result?.inquiryId })
+  if (result?.inquiryId != null) openTradeFrom({ tab: 'inquiry', bizId: result.inquiryId })
 }
 async function load() {
   const current = ++generation
@@ -268,8 +291,8 @@ async function load() {
     if (current !== generation) return
     user.value = result.user
     refreshUnread()
-    // 待处理询盘数与实名认证状态用于顶栏标注，失败时按未确认显示。
-    api.value.listInquiries({ status: 'pending', pageSize: 1 }).then(result => { if (current === generation) unread.inquiries = result.total }).catch(() => {})
+    refreshRailOrders()
+    // 实名认证状态于顶栏提醒，失败时按未确认显示。
     api.value.getRealName().then(value => { if (current === generation) realName.value = value }).catch(() => {})
   } catch (failure) {
     if (current !== generation) return
@@ -292,14 +315,9 @@ function accountCommand(command) {
   accountTab.value = command
   accountOpen.value = true
 }
-// 原型 s3 的 Escape 只做 closeModal + closeDrawer('messages'|'company'|'trade'|'feedback') + closeTradeDetail；
-// 沟通页在原型里没有抽屉形态，只能由它自己的关闭按钮退出，这里保持一致。
 function onKeydown(event) {
   if (event.key !== 'Escape') return
   reader.value = null
-  tradeOpen.value = false
-  copyrightOpen.value = false
-  sealOpen.value = false
 }
 // 长连接在线时角标无需定时轮询：帧到达即补拉一次；断开则退回 5s 轮询。
 let realtimeOff = []
@@ -334,14 +352,15 @@ onBeforeUnmount(() => {
   clearInterval(unreadTimer)
   disconnectRealtime()
 })
-provide(portalKey, { api, user, auth, handleError, refreshUnread, unread, openTrade })
+provide(portalKey, { api, user, auth, handleError, refreshUnread, unread, openTrade, goModule, openCopyright, openSeal })
 </script>
-
 <style scoped>
-.portal-main.home-main{padding:0}.guest-login{font-size:15px;padding:11px 24px}.topbar .nav{flex-shrink:0}.topbar .nav button{white-space:nowrap}
-@media (min-width: 821px) {
-  .portal-main.home-main { margin-top: calc(-1 * var(--topbar-height)); }
-}
+.portal-main.home-main { padding: 0; }
+.topbar .brand-mark { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 6px; background: var(--brand); color: #fff; font: 700 14px var(--serif); }
+.topbar .brand { display: inline-flex; align-items: center; gap: 10px; flex: none; border: 0; background: none; padding: 0; color: var(--ink); cursor: pointer; }
+.topbar .brand b { font: 700 19px var(--serif); letter-spacing: .06em; }
+.topbar .brand small { padding-left: 12px; border-left: 1px solid var(--line-2); color: var(--muted); font-size: 12.5px; letter-spacing: .06em; white-space: nowrap; }
+.topbar .verify-chip { flex: none; padding: 4px 9px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--goldsoft); color: var(--gold); font-size: 12px; cursor: pointer; }
 .agent-market-detail :deep(.work-detail-columns) { grid-template-columns: minmax(0, 1fr); }
 .agent-market-detail :deep(.work-detail-columns > aside) { display: none; }
 </style>

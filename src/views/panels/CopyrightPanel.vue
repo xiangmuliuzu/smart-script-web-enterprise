@@ -1,16 +1,9 @@
 <template>
   <div class="copyright-shell">
-    <div class="copyright-header">
-      <PortalTabs v-model="tab" :items="tabs" drawer label="版权分类" />
-      <div ref="filterTarget" class="copyright-filter-slot">
-        <details v-if="tab === 'materials'" class="copyright-filters">
-          <summary>筛选 / 搜索</summary>
-          <div class="copyright-filter-fields">
-            <input v-model="keyword" class="filter-input" type="search" aria-label="搜索版权材料" placeholder="搜索作品名 / 卖家 / 材料名称" @keyup.enter="reload">
-          </div>
-        </details>
-      </div>
-    </div>
+    <PortalTabs v-model="tab" :items="tabs" label="版权分类" />
+    <Teleport v-if="tab === 'materials' && filterTarget" :to="filterTarget">
+      <input v-model="keyword" class="filter-input" type="search" aria-label="搜索版权材料" placeholder="搜索作品名 / 卖家 / 材料名称" @keyup.enter="reload">
+    </Teleport>
     <div class="copyright-tab-body">
       <DeliveryPanel v-if="tab === 'delivery'" ref="deliveryRef" :filter-target="filterTarget" />
       <div v-else class="copyright-panel">
@@ -19,7 +12,7 @@
           <p>暂无版权材料</p>
           <p class="cost empty-hint">仅展示确认收货后、且卖家交割时上传了版权证书的记录</p>
         </div>
-        <div v-if="rows.length" class="copyright-grid">
+        <div v-if="rows.length" class="copyright-grid" :class="{ 'copyright-grid-paged': total > pageSize }">
           <div v-for="item in rows" :key="item.fileId" class="copyright-card">
             <div class="copyright-cover">
               <img v-if="item.workCover" :src="coverUrl(item.workCover)" alt="" />
@@ -46,10 +39,10 @@
             </div>
           </div>
         </div>
-        <div v-if="total > PAGE_SIZE" class="pagination-bar">
-          <button class="btn sm ghost" type="button" :disabled="pageNum <= 1" @click="pageNum--; load()">上一页</button>
-          <span class="cost">第 {{ pageNum }} 页 / 共 {{ Math.ceil(total / PAGE_SIZE) }} 页</span>
-          <button class="btn sm ghost" type="button" :disabled="pageNum * PAGE_SIZE >= total" @click="pageNum++; load()">下一页</button>
+        <div v-if="total > pageSize" class="pagination-bar">
+          <button class="btn sm ghost" type="button" :disabled="pageNum <= 1 || pending" @click="pageNum--; load()">上一页</button>
+          <span class="cost">第 {{ pageNum }} 页 / 共 {{ Math.ceil(total / pageSize) }} 页</span>
+          <button class="btn sm ghost" type="button" :disabled="pageNum * pageSize >= total || pending" @click="pageNum++; load()">下一页</button>
         </div>
 
         <PortalLayer v-model="previewVisible" :title="previewTitle" modal big>
@@ -86,8 +79,10 @@ import LoadState from '../../components/LoadState.vue'
 import DeliveryPanel from './DeliveryPanel.vue'
 import { usePortal } from '../../utils/portal.js'
 import { asList, avatarUrl, mediaUrl } from '../../utils/enterprise.js'
+import { useWorkPageSize } from '../../utils/workPageSize.js'
 
 const { api, handleError } = usePortal()
+defineProps({ filterTarget: Object })
 
 const tabs = [
   { value: 'delivery', label: '版权交割' },
@@ -95,15 +90,15 @@ const tabs = [
 ]
 const tab = ref('delivery')
 const deliveryRef = ref(null)
-const filterTarget = ref(null)
 
-const PAGE_SIZE = 10
+const pageSize = useWorkPageSize()
 const rows = ref([])
 const pending = ref(false)
 const error = ref('')
 const keyword = ref('')
 const pageNum = ref(1)
 const total = ref(0)
+let pageRequest = 0
 
 const previewVisible = ref(false)
 const previewLoading = ref(false)
@@ -115,21 +110,24 @@ const previewKind = ref('other')
 const coverUrl = raw => avatarUrl(raw) || raw
 
 async function load() {
+  const request = ++pageRequest
   pending.value = true
   error.value = ''
   try {
     const result = await api.value.listBuyerCopyrights({
       keyword: keyword.value.trim(),
       pageNum: pageNum.value,
-      pageSize: PAGE_SIZE
+      pageSize: pageSize.value
     })
+    if (request !== pageRequest) return
     rows.value = asList(result)
     total.value = Number(result?.total) || 0
   } catch (e) {
+    if (request !== pageRequest) return
     error.value = e.message
     await handleError(e)
   } finally {
-    pending.value = false
+    if (request === pageRequest) pending.value = false
   }
 }
 
@@ -137,6 +135,7 @@ function reload() {
   pageNum.value = 1
   load()
 }
+watch(pageSize, () => { if (tab.value === 'materials') reload() })
 
 let keywordTimer = null
 watch(keyword, () => {
@@ -189,25 +188,6 @@ defineExpose({
 
 <style scoped>
 .copyright-shell { max-width: 100%; }
-.copyright-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
-.copyright-header > .dtabs { min-width: 0; padding-inline: 0; border-bottom: 0; }
-.copyright-filter-slot { position: relative; flex: none; }
-.copyright-header :deep(.copyright-filters summary) { padding: 6px 0; color: var(--brand); font-size: 13px; white-space: nowrap; cursor: pointer; }
-.copyright-header :deep(.copyright-filter-fields) {
-  position: absolute;
-  z-index: 8;
-  inset: calc(100% + 6px) 0 auto auto;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  width: max-content;
-  max-width: calc(100vw - 58px);
-  padding: 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--card-radius);
-  background: var(--surface);
-  box-shadow: 0 8px 20px rgb(31 58 81 / 12%);
-}
 .copyright-tab-body { padding-top: 12px; }
 .copyright-panel { max-width: 100%; }
 .filter-input {
@@ -219,7 +199,8 @@ defineExpose({
   font-size: 13px;
   line-height: 30px;
   background: #fff;
-  width: min(300px, calc(100vw - 80px));
+  width: 260px;
+  max-width: 100%;
 }
 .copyright-card {
   display: flex;

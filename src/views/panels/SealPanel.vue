@@ -1,6 +1,6 @@
 <template>
   <div class="seal-panel">
-    <div class="filter-bar">
+    <Teleport :to="filterTarget || 'body'" :disabled="!filterTarget"><div class="filter-bar">
       <select v-model="reviewStatus" class="filter-select">
         <option value="">全部审核状态</option>
         <option value="pending">审核中</option>
@@ -8,17 +8,16 @@
         <option value="rejected">审核驳回</option>
       </select>
       <input v-model="keyword" class="filter-input" placeholder="搜索印章名称 / 编号" @keyup.enter="noop">
+    </div></Teleport>
+    <div class="seal-actions">
       <button class="btn sm brand" type="button" :disabled="busy" @click="openCreate">上传印章</button>
     </div>
 
-    <LoadState :pending="pending" :error="loadError" :retry="load" />
-    <div v-if="!pending && !loadError && !filteredSeals.length" class="load-state">
-      <p>{{ seals.length ? '没有符合筛选条件的印章' : '暂无印章' }}</p>
-      <button v-if="!seals.length" class="btn sm brand" type="button" style="margin-top:10px" :disabled="busy" @click="openCreate">上传印章</button>
-    </div>
-
+    <TradeRecordPager v-model:page="pageNum" :page-size="pageSize" :total="filteredSeals.length" label="印章" compact
+                      :pending="pending" :error="loadError" :retry="load" :empty-text="seals.length ? '没有符合筛选条件的印章' : '暂无印章'">
+    <template #empty><button v-if="!seals.length" class="btn sm brand" type="button" :disabled="busy" @click="openCreate">上传印章</button></template>
     <div
-      v-for="item in filteredSeals"
+      v-for="item in pageSeals"
       :key="item.sealId"
       class="seal-card"
       @click="openDetail(item.sealId)"
@@ -38,7 +37,6 @@
         <p v-if="item.reviewTime" class="seal-meta">审核时间：{{ dateText(item.reviewTime) }}</p>
         <p v-if="item.reviewStatus === 'rejected' && item.rejectReason" class="seal-meta reject">驳回原因：{{ item.rejectReason }}</p>
         <div class="seal-foot">
-          <span class="cost">签署合同时可选用审核通过且启用中的印章</span>
           <div class="foot-actions">
             <button class="btn sm quiet" type="button" @click.stop="openDetail(item.sealId)">查看详情</button>
             <button class="btn sm ghost" type="button" :disabled="busy" @click.stop="quickEdit(item)">编辑</button>
@@ -48,6 +46,8 @@
         </div>
       </div>
     </div>
+
+    </TradeRecordPager>
 
     <PortalLayer v-model="formVisible" :title="editingId ? '编辑印章' : '上传印章'" modal big :before-close="closeForm">
       <form class="edit-wrap" @submit.prevent="submitForm">
@@ -153,10 +153,12 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import PortalLayer from '../../components/PortalLayer.vue'
 import LoadState from '../../components/LoadState.vue'
+import TradeRecordPager from '../../components/TradeRecordPager.vue'
+import { useWorkPageSize } from '../../utils/workPageSize.js'
 import { usePortal } from '../../utils/portal.js'
 import { dateText, mediaUrl } from '../../utils/enterprise.js'
 import {
@@ -166,12 +168,15 @@ import {
 } from '../../utils/seal.js'
 
 const { api, handleError } = usePortal()
+defineProps({ filterTarget: Object })
 const seals = ref([])
 const pending = ref(false)
 const loadError = ref('')
 const busy = ref(false)
 const reviewStatus = ref('')
 const keyword = ref('')
+const pageNum = ref(1)
+const pageSize = useWorkPageSize(2)
 
 const filteredSeals = computed(() => {
   const key = keyword.value.trim().toLowerCase()
@@ -183,6 +188,9 @@ const filteredSeals = computed(() => {
     return name.includes(key) || idText.includes(key)
   })
 })
+const pageSeals = computed(() => filteredSeals.value.slice((pageNum.value - 1) * pageSize.value, pageNum.value * pageSize.value))
+watch([keyword, reviewStatus, pageSize], () => { pageNum.value = 1 })
+watch(() => filteredSeals.value.length, total => { pageNum.value = Math.min(pageNum.value, Math.max(1, Math.ceil(total / pageSize.value))) })
 
 const formVisible = ref(false)
 const editingId = ref(null)
@@ -546,6 +554,7 @@ onUnmounted(clearLocalPreview)
 <style scoped>
 /* 对齐合同栏：右侧抽屉内容区 + 统一筛选项高度；主色用头像同色 --brand */
 .seal-panel { max-width: 100%; }
+.seal-actions { display: flex; justify-content: flex-end; margin-bottom: 12px; }
 
 .filter-bar {
   display: flex;
@@ -555,8 +564,7 @@ onUnmounted(clearLocalPreview)
   flex-wrap: wrap;
 }
 .filter-select,
-.filter-input,
-.filter-bar .btn.sm {
+.filter-input {
   box-sizing: border-box;
   height: 32px;
   padding: 0 10px;
@@ -569,16 +577,7 @@ onUnmounted(clearLocalPreview)
 }
 .filter-select { min-width: 132px }
 .filter-input { width: 200px }
-.filter-bar .btn.sm {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-  padding: 0 14px;
-}
-
-.seal-card { display: flex; gap: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin-bottom: 10px; background: #fff; transition: box-shadow .15s; cursor: pointer }
+.seal-card { display: flex; gap: 12px; border: 1px solid var(--line); border-radius: var(--card-radius); padding: 12px; margin-bottom: 10px; background: #fff; transition: box-shadow .15s; cursor: pointer }
 .seal-card:hover { box-shadow: 0 1px 4px rgb(31 58 81 / 8%) }
 .detail-card { display: flex; gap: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin-bottom: 14px; background: #fff }
 
@@ -600,9 +599,14 @@ onUnmounted(clearLocalPreview)
 .mine-role { font-size: 12px }
 .seal-meta { font-size: 12.5px; color: var(--ink-2); margin: 0 }
 .seal-meta.reject { color: var(--red) }
-.seal-foot { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 6px; gap: 8px }
-.seal-foot .cost { font-size: 12px; color: var(--muted) }
+.seal-foot { display: flex; align-items: center; justify-content: flex-end; margin-top: auto; padding-top: 6px }
 .foot-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
+@media (max-width: 480px) {
+  .seal-card { gap: 8px; padding: 10px }
+  .seal-card .seal-cover { width: 56px; height: 56px }
+  .seal-foot .foot-actions { gap: 6px }
+  .seal-foot .btn.sm { padding-inline: 8px; white-space: nowrap }
+}
 
 .status-tag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 500 }
 .tag-pending { background: var(--goldsoft); color: var(--gold) }

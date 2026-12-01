@@ -1,53 +1,62 @@
 <template>
-  <PortalLayer v-model="visible" :title="panelTitle" class="cooperation-drawer" wide>
+  <!-- 订单整页模块与顶栏会话抽屉共用同一份数据与操作：embedded 时内联铺在工作台主区，会话 Tab 只在抽屉出现。 -->
+  <PortalLayer :inline="embedded" v-model="visible" :title="panelTitle" class="cooperation-drawer" wide>
+    <template #tabs><slot name="tabs"></slot></template>
     <div class="panel-content">
       <!-- ═══ 询盘 Tab ═══ -->
       <template v-if="tab === 'inquiry'">
-        <div class="filter-bar">
-          <span class="role-note cost">我发起的询盘</span>
+        <Teleport :to="filterTarget || 'body'" :disabled="!filterTarget"><div class="filter-bar">
           <select v-model="inquiryStatus" class="filter-select" @change="inquiryPageNum = 1; loadInquiries()"><option value="">全部状态</option><option value="pending">待处理</option><option value="quoted">议价中</option><option value="deal">已达成</option><option value="rejected">已拒绝</option><option value="closed">已关闭</option></select>
           <input v-model="inquiryKeyword" class="filter-input" placeholder="搜索作品/询盘号" @keyup.enter="inquiryPageNum = 1; loadInquiries()">
-        </div>
-        <LoadState :pending="inquiryPending" :error="inquiryError" :retry="loadInquiries" />
-        <div v-if="!inquiryPending && !inquiryError && !inquiries.length" class="load-state"><p>暂无询盘记录</p></div>
-        <div v-for="inq in inquiries" :key="inq.inquiryId" class="order-card" :class="{ 'flash-focus': String(inq.inquiryId) === String(highlightInquiryId) }" :data-focus="'inquiry-' + inq.inquiryId">
-          <div class="order-cover">
-            <img v-if="inq.workCover" :src="coverUrl(inq.workCover)" alt="" />
-            <span v-else class="glyph">{{ (inq.workTitle || '询').slice(0, 1) }}</span>
-          </div>
-          <div class="order-body">
-            <div class="order-top">
-              <b>《{{ inq.workTitle || '作品#' + inq.workId }}》</b>
-              <span class="status-tag" :class="'tag-' + inq.status">{{ inquiryStatusLabel(inq.status) }}</span>
+        </div></Teleport>
+        <TradeRecordPager :page="inquiryPageNum" :page-size="pageSize" :total="inquiryTotal" label="询盘"
+                          :pending="inquiryPending" :error="inquiryError" :retry="loadInquiries" empty-text="暂无询盘记录"
+                          @update:page="inquiryPageNum = $event; loadInquiries()">
+          <div v-for="inq in inquiries" :key="inq.inquiryId" class="order-card" :class="{ 'flash-focus': String(inq.inquiryId) === String(highlightInquiryId) }" :data-focus="'inquiry-' + inq.inquiryId">
+            <div class="order-cover">
+              <img v-if="inq.workCover" :src="coverUrl(inq.workCover)" alt="" />
+              <span v-else class="glyph">{{ (inq.workTitle || '询').slice(0, 1) }}</span>
             </div>
-            <p class="order-meta">询盘号：{{ inq.inquiryNo || '#' + inq.inquiryId }} · {{ counterpartyOf(inq).role }}：{{ counterpartyOf(inq).name }}</p>
-            <p class="order-meta">预算：{{ moneyFromFen(inq.budget) }} · 授权：{{ licenseLabel(inq.licenseType) }}</p>
-            <p v-if="inq.intendedUse" class="order-meta">用途：{{ inq.intendedUse }}</p>
-            <p v-if="inq.message" class="order-meta">留言：{{ inq.message }}</p>
-            <div class="order-foot">
-              <span class="cost">创建于 {{ dateText(inq.createdAt) }}</span>
-              <div class="foot-actions">
-                <button v-if="['quoted','deal'].includes(inq.status)" class="btn sm quiet" @click="openSessionForInquiry(inq)">{{ inq._hasSession ? '进入交易会话' : '创建交易会话' }}</button>
+            <div class="order-body">
+              <div class="order-top">
+                <b>《{{ inq.workTitle || '作品#' + inq.workId }}》</b>
+                <span class="status-tag" :class="'tag-' + inq.status">{{ inquiryStatusLabel(inq.status) }}</span>
+              </div>
+              <p class="order-meta">询盘号：{{ inq.inquiryNo || '#' + inq.inquiryId }} · {{ counterpartyOf(inq).role }}：{{ counterpartyOf(inq).name }}</p>
+              <p class="order-meta">预算：{{ moneyFromFen(inq.budget) }} · 授权：{{ licenseLabel(inq.licenseType) }}</p>
+              <p v-if="inq.intendedUse" class="order-meta">用途：{{ inq.intendedUse }}</p>
+              <p v-if="inq.message" class="order-meta">留言：{{ inq.message }}</p>
+              <div class="order-foot">
+                <span class="cost">创建于 {{ dateText(inq.createdAt) }}</span>
+                <div class="foot-actions">
+                  <button v-if="['quoted','deal'].includes(inq.status)" class="btn sm quiet" @click="openSessionForInquiry(inq)">{{ inq._hasSession ? '进入交易会话' : '创建交易会话' }}</button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-        <div v-if="inquiryTotal > PAGE_SIZE" class="pagination-bar"><button class="btn sm ghost" :disabled="inquiryPageNum <= 1" @click="inquiryPageNum--; loadInquiries()">上一页</button><span class="cost">第 {{ inquiryPageNum }} 页 / 共 {{ Math.ceil(inquiryTotal / PAGE_SIZE) }} 页</span><button class="btn sm ghost" :disabled="inquiryPageNum * PAGE_SIZE >= inquiryTotal" @click="inquiryPageNum++; loadInquiries()">下一页</button></div>
+        </TradeRecordPager>
       </template>
 
       <!-- ═══ 会话 Tab ═══ -->
       <template v-else-if="tab === 'session'">
         <div class="session-layout">
           <div class="session-list-panel">
-            <div class="session-search"><input v-model="sessionKeyword" class="filter-input session-search-input" placeholder="搜索会话/对方/消息"></div>
+            <div class="session-search" @keydown.esc="onSessionSearchEscape">
+              <button ref="sessionSearchButton" type="button" class="session-search-toggle" :aria-label="sessionSearchOpen ? '收起搜索' : '搜索会话'"
+                      :aria-expanded="sessionSearchOpen" :aria-controls="sessionSearchId" @click="toggleSessionSearch">
+                <el-icon aria-hidden="true"><Search /></el-icon>
+              </button>
+              <input v-show="sessionSearchOpen" :id="sessionSearchId" ref="sessionSearchInput" v-model="sessionKeyword" class="filter-input session-search-input"
+                     type="search" aria-label="搜索交易会话" placeholder="搜索会话/对方/消息">
+            </div>
             <LoadState :pending="sessionListPending" :error="sessionListError" :retry="loadTradeSessions" />
             <div v-if="!sessionListPending && !sessions.length" class="load-state"><p>暂无交易会话</p></div>
             <div v-else-if="!sessionListPending && sessions.length && !filteredSessions.length" class="load-state"><p>无匹配会话</p></div>
-            <div v-for="s in filteredSessions" :key="s.sessionId" class="session-item" :class="{ active: chatSessionId === s.sessionId }" @click="selectSession(s)">
-              <div class="session-top"><b>《{{ s.businessName || '会话#' + s.sessionId }}》</b><span v-if="s.unread" class="unread-badge">{{ s.unread }}</span></div>
-              <p class="session-peer cost">{{ s.peerName || '用户' + s.peerId }}</p>
-              <p v-if="s.lastMessage" class="session-last">{{ s.lastMessage }}</p>
-            </div>
+            <button v-for="s in filteredSessions" :key="s.sessionId" type="button" class="session-item" :class="{ active: chatSessionId === s.sessionId }" :aria-pressed="chatSessionId === s.sessionId" @click="selectSession(s)">
+              <span class="session-top"><b>《{{ s.businessName || '会话#' + s.sessionId }}》</b><span v-if="s.unread" class="unread-badge">{{ s.unread }}</span></span>
+              <span class="session-peer cost">{{ s.peerName || '用户' + s.peerId }}</span>
+              <span v-if="s.lastMessage" class="session-last">{{ s.lastMessage }}</span>
+            </button>
           </div>
           <div class="session-chat-panel">
             <template v-if="chatSessionId">
@@ -64,7 +73,8 @@
                 <p v-if="chatError" class="cost">加载失败：{{ chatError }}</p>
                 <template v-if="!chatLoading">
                   <p v-if="!chatMessages.length" class="cost" style="text-align:center">暂无消息，开始沟通吧</p>
-                  <div v-for="msg in chatMessages" :key="msg.msgId || msg.messageId">
+                  <div v-for="{ message: msg, marker } in timeline" :key="msg.msgId || msg.messageId">
+                    <time v-if="marker" class="session-time" :datetime="marker.iso">{{ marker.label }}</time>
                     <div v-if="orderCardOf(msg)" class="order-sys-msg" @click="goToOrder(orderCardOf(msg).orderId)">订单已生成<span v-if="orderCardOf(msg).orderNo"> · {{ orderCardOf(msg).orderNo }}</span> · 点击查看</div>
                     <div v-else-if="isQuoteSysMsg(msg)" class="quote-sys-msg" :class="'qsys-' + parseQuoteSysMsg(msg.content).tag">{{ parseQuoteSysMsg(msg.content).label }}</div>
                     <div v-else-if="msg.recalled" class="recalled-msg">{{ Number(msg.senderId) === userId ? '你撤回了一条消息' : '对方撤回了一条消息' }}</div>
@@ -72,7 +82,7 @@
                       <div v-if="Number(msg.senderId) !== userId" class="bubble-name cost">{{ msg.senderName || '用户' + msg.senderId }}</div>
                       <div class="bubble-body">
                         <div v-if="msg.quoteMessageId" class="bubble-quote">{{ msg.quoteRecalled ? '原消息已撤回' : (msg.quoteSender || '引用') + '：' + (msg.quoteText || '') }}</div>
-                        {{ msg.content }}<time>{{ dateText(msg.createTime || msg.createdAt).slice(5) }}</time>
+                        {{ msg.content }}
                       </div>
                       <div v-if="canQuote(msg) || canRecall(msg)" class="bubble-actions">
                         <button v-if="canQuote(msg)" type="button" class="quote-btn" @click="startQuote(msg)">引用</button>
@@ -88,7 +98,7 @@
                 <button type="button" @click="chatQuoting = null">×</button>
               </div>
               <div class="chat-input-row">
-                <button type="button" class="template-toggle-btn" :class="{ active: templateVisible }" @click="templateVisible = !templateVisible">{{ templateVisible ? '收起定型文' : '定型文' }}</button>
+                <button type="button" class="template-toggle-btn" :class="{ active: templateVisible }" :aria-expanded="templateVisible" @click="templateVisible = !templateVisible">常用语</button>
                 <label class="quote-amount-box" :title="isCurrentBuyer ? '修改金额后可不带文字直接发送议价' : '修改金额后可不带文字直接发送报价'">
                   <span class="quote-yen">¥</span>
                   <input v-model="quoteAmountInput" class="quote-amount-input" type="number" min="0" step="0.01" :placeholder="isCurrentBuyer ? '议价金额' : '报价金额'" @keydown.enter.exact.prevent="sendFreeText">
@@ -104,50 +114,50 @@
 
       <!-- ═══ 合同 Tab ═══ -->
       <template v-else-if="tab === 'contract'">
-        <ContractPanel ref="contractPanelRef" :user-id="userId" />
+        <ContractPanel ref="contractPanelRef" :user-id="userId" :filter-target="filterTarget" />
       </template>
 
       <!-- ═══ 订单 Tab ═══ -->
       <template v-else-if="tab === 'order'">
-        <div class="filter-bar">
-          <span class="role-note cost">我买入的订单</span>
+        <Teleport :to="filterTarget || 'body'" :disabled="!filterTarget"><div class="filter-bar">
           <select v-model="orderStatus" class="filter-select" @change="orderPageNum = 1; loadOrders()"><option value="">全部状态</option><option value="confirmed">待签署</option><option value="paying">付款中</option><option value="delivering">交割中</option><option value="completed">已完成</option></select>
           <input v-model="orderKeyword" class="filter-input" placeholder="搜索订单号/作品/对方" @keyup.enter="orderPageNum = 1; loadOrders()">
-        </div>
-        <LoadState :pending="orderPending" :error="orderError" :retry="loadOrders" />
-        <div v-if="!orderPending && !orderError && !orders.length" class="load-state"><p>暂无订单</p></div>
-        <div v-for="o in orders" :key="o.orderId" class="order-card" :class="{ 'flash-focus': String(o.orderId) === String(highlightOrderId) }" :data-focus="'order-' + o.orderId">
-          <div class="order-cover">
-            <img v-if="o.workCover" :src="coverUrl(o.workCover)" alt="" />
-            <span v-else class="glyph">{{ (o.workTitle || '订').slice(0, 1) }}</span>
-          </div>
-          <div class="order-body">
-            <div class="order-top">
-              <b>《{{ o.workTitle || '订单#' + o.orderId }}》</b>
-              <span class="status-tag" :class="'tag-' + o.status">{{ orderStatusLabel(o.status) }}</span>
+        </div></Teleport>
+        <TradeRecordPager :page="orderPageNum" :page-size="pageSize" :total="orderTotal" label="订单"
+                          :pending="orderPending" :error="orderError" :retry="loadOrders" empty-text="暂无订单"
+                          @update:page="orderPageNum = $event; loadOrders()">
+          <div v-for="o in orders" :key="o.orderId" class="order-card" :class="{ 'flash-focus': String(o.orderId) === String(highlightOrderId) }" :data-focus="'order-' + o.orderId">
+            <div class="order-cover">
+              <img v-if="o.workCover" :src="coverUrl(o.workCover)" alt="" />
+              <span v-else class="glyph">{{ (o.workTitle || '订').slice(0, 1) }}</span>
             </div>
-            <p class="order-meta">订单号：{{ o.orderNo || '#' + o.orderId }} · 买方：{{ o.buyerName || o.buyerId }} · 卖方：{{ o.sellerName || o.sellerId }}</p>
-            <p class="order-meta">金额：{{ moneyFromFen(o.amount) }} · 授权：{{ licenseLabel(o.licenseType) }}</p>
-            <p v-if="o.cancelReason" class="order-meta">取消原因：{{ o.cancelReason }}</p>
-            <div class="order-progress">
-              <div v-for="(step, i) in orderProgressSteps" :key="step.key" class="progress-step" :class="{ active: getProgressIndex(o) >= i, current: getProgressIndex(o) === i, terminated: getTerminal(o) && getProgressIndex(o) < i, skipped: i === 0 && !o.contractId }">
-                <span class="progress-dot"></span>
-                <span class="progress-label">{{ step.label }}</span>
+            <div class="order-body">
+              <div class="order-top">
+                <b>《{{ o.workTitle || '订单#' + o.orderId }}》</b>
+                <span class="status-tag" :class="'tag-' + o.status">{{ orderStatusLabel(o.status) }}</span>
+              </div>
+              <p class="order-meta">订单号：{{ o.orderNo || '#' + o.orderId }} · 买方：{{ o.buyerName || o.buyerId }} · 卖方：{{ o.sellerName || o.sellerId }}</p>
+              <p class="order-meta">金额：{{ moneyFromFen(o.amount) }} · 授权：{{ licenseLabel(o.licenseType) }}</p>
+              <p v-if="o.cancelReason" class="order-meta">取消原因：{{ o.cancelReason }}</p>
+              <div class="order-progress">
+                <div v-for="(step, i) in orderProgressSteps" :key="step.key" class="progress-step" :class="{ active: getProgressIndex(o) >= i, current: getProgressIndex(o) === i, terminated: getTerminal(o) && getProgressIndex(o) < i, skipped: i === 0 && !o.contractId }">
+                  <span class="progress-dot"></span>
+                  <span class="progress-label">{{ step.label }}</span>
+                </div>
+              </div>
+              <div v-if="getTerminal(o)" class="terminal-bar">{{ getTerminalLabel(o) }}</div>
+              <div class="order-foot">
+                <span class="cost">创建于 {{ dateText(o.createdAt) }}</span>
+                <div class="foot-actions">
+                  <button v-if="!isTerminalOrder(o) && o.contractId" class="btn sm quiet" @click="openOrderContract(o)">查看合同</button>
+                  <button v-if="isBuyerOfOrder(o) && (o.status === 'confirmed' || o.status === 'paying')" class="btn sm ghost" @click="doCancelOrder(o)">取消订单</button>
+                  <button v-if="isBuyerOfOrder(o) && o.status === 'paying'" class="btn sm" @click="doPayOrder(o)">付款</button>
+                  <button v-if="isBuyerOfOrder(o) && o.status === 'delivering'" class="btn sm" @click="doCompleteOrder(o)">确认收货</button>
+                </div>
               </div>
             </div>
-            <div v-if="getTerminal(o)" class="terminal-bar">{{ getTerminalLabel(o) }}</div>
-            <div class="order-foot">
-              <span class="cost">创建于 {{ dateText(o.createdAt) }}</span>
-              <div class="foot-actions">
-                <button v-if="!isTerminalOrder(o) && o.contractId" class="btn sm quiet" @click="openOrderContract(o)">查看合同</button>
-                <button v-if="isBuyerOfOrder(o) && (o.status === 'confirmed' || o.status === 'paying')" class="btn sm ghost" @click="doCancelOrder(o)">取消订单</button>
-                <button v-if="isBuyerOfOrder(o) && o.status === 'paying'" class="btn sm" @click="doPayOrder(o)">付款</button>
-                <button v-if="isBuyerOfOrder(o) && o.status === 'delivering'" class="btn sm" @click="doCompleteOrder(o)">确认收货</button>
-              </div>
-            </div>
           </div>
-        </div>
-        <div v-if="orderTotal > PAGE_SIZE" class="pagination-bar"><button class="btn sm ghost" :disabled="orderPageNum <= 1" @click="orderPageNum--; loadOrders()">上一页</button><span class="cost">第 {{ orderPageNum }} 页 / 共 {{ Math.ceil(orderTotal / PAGE_SIZE) }} 页</span><button class="btn sm ghost" :disabled="orderPageNum * PAGE_SIZE >= orderTotal" @click="orderPageNum++; loadOrders()">下一页</button></div>
+        </TradeRecordPager>
       </template>
 
       <!-- 任务发布与审核在顶级页签 /demand（我发布的/发布与编辑/详情），逐轮验收在管理端，本抽屉不挂任务分区 -->
@@ -177,21 +187,25 @@
   </PortalLayer>
 </template>
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, useId, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { Search } from '@element-plus/icons-vue'
 import QRCode from 'qrcode'
 import PortalLayer from '../../components/PortalLayer.vue'
 import LoadState from '../../components/LoadState.vue'
+import TradeRecordPager from '../../components/TradeRecordPager.vue'
+import { useWorkPageSize } from '../../utils/workPageSize.js'
 import ContractPanel from '../../components/trade/ContractPanel.vue'
 import ContractSignDialog from '../../components/trade/ContractSignDialog.vue'
 import TradeTemplatePanel from '../../components/trade/TradeTemplatePanel.vue'
 import { usePortal } from '../../utils/portal.js'
 import { isRealtimeConnected, onRealtime } from '../../utils/realtime-socket.js'
+import { chatTimeline } from '../../utils/chatTime.js'
 import { avatarUrl, contractHtml, contractMoney, mediaUrl, dateText, asList, downloadProfileFile } from '../../utils/enterprise.js'
 
-const props = defineProps({ modelValue: Boolean, initialTab: String, focusTab: String, focusId: [String, Number] })
-const emit = defineEmits(['update:modelValue', 'clear-focus'])
-const { api, user, handleError } = usePortal()
+const props = defineProps({ modelValue: Boolean, initialTab: String, initialSessionId: [String, Number], focusTab: String, focusId: [String, Number], filterTarget: Object, embedded: Boolean })
+const emit = defineEmits(['update:modelValue', 'clear-focus', 'update:tab'])
+const { api, user, handleError, openTrade, refreshUnread } = usePortal()
 const visible = computed({ get: () => props.modelValue, set: v => emit('update:modelValue', v) })
 const tab = ref(props.initialTab || 'inquiry')
 const panelTitle = computed(() => ({ inquiry: '询盘', session: '会话', order: '订单', contract: '合同' })[tab.value] || '询盘')
@@ -234,51 +248,52 @@ const inquiryStatus = ref('')
 const inquiryKeyword = ref('')
 const inquiryPageNum = ref(1)
 const inquiryTotal = ref(0)
-const PAGE_SIZE = 10
+const pageSize = useWorkPageSize(2)
 
+let inquiryRequest = 0
 async function loadInquiries() {
-  inquiryPending.value = true; inquiryError.value = ''
+  const request = ++inquiryRequest
+  inquiryPending.value = true
+  inquiryError.value = ''
   try {
-    const params = { pageNum: inquiryPageNum.value, pageSize: PAGE_SIZE }
+    const params = { pageNum: inquiryPageNum.value, pageSize: pageSize.value }
     if (inquiryRole.value) params.role = inquiryRole.value
     if (inquiryStatus.value) params.status = inquiryStatus.value
     if (inquiryKeyword.value.trim()) params.keyword = inquiryKeyword.value.trim()
     const result = await api.value.listInquiries(params)
+    if (request !== inquiryRequest || disposed) return
+    const total = Number(result?.total) || 0
+    inquiryTotal.value = total
+    const lastPage = Math.max(1, Math.ceil(total / params.pageSize))
+    if (params.pageNum > lastPage) {
+      inquiryPageNum.value = lastPage
+      return loadInquiries()
+    }
     inquiries.value = asList(result)
-    inquiryTotal.value = result?.total || 0
     syncSessionFlags()
-  } catch (e) { inquiryError.value = e.message; await handleError(e) }
-  finally { inquiryPending.value = false }
+  } catch (e) {
+    if (request !== inquiryRequest || disposed) return
+    inquiryError.value = e.message
+    await handleError(e)
+  } finally {
+    if (request === inquiryRequest) inquiryPending.value = false
+  }
 }
 
 async function openSessionForInquiry(inq) {
   try {
-    if (!inq._hasSession) {
-      const session = await api.value.createTradeChat(inq.inquiryId)
-      inq._hasSession = true
-      inq._sessionId = session.sessionId
-      syncSessionFlags()
-    }
-    tab.value = 'session'
-    await loadTradeSessions()
-    const s = sessions.value.find(s => s.inquiryId === inq.inquiryId)
-    if (s) await selectSession(s)
+    const sessionId = inq._sessionId || (await api.value.createTradeChat(inq.inquiryId))?.sessionId
+    if (!sessionId) return
+    inq._hasSession = true
+    inq._sessionId = sessionId
+    openTrade('session', sessionId)
   } catch (e) { await handleError(e) }
 }
 
 // ── 订单跳转：接受报价动作、议价栏「查看订单」、消息流 [订单] 卡片共用（复用通知跳转的 flashFocus 定位高亮） ──
-async function goToOrder(orderId) {
+function goToOrder(orderId) {
   const id = Number(orderId)
-  if (!id) return
-  applyingFocus.value = true // 抑制 tab watch 的常规加载，由这里统一加载并定位
-  tab.value = 'order'
-  try {
-    orderStatus.value = ''
-    orderKeyword.value = ''
-    orderPageNum.value = 1
-    await loadOrders()
-    flashFocus('order', id)
-  } finally { applyingFocus.value = false }
+  if (id) openTrade('order', id)
 }
 
 /** 议价栏按钮：按当前会话的询盘回查订单再跳转 */
@@ -305,9 +320,30 @@ function orderCardOf(msg) {
 
 // ── 会话列表 ──
 const sessions = ref([])
+let disposed = false
 const sessionListPending = ref(false)
 const sessionListError = ref('')
 const activeSessionInquiryId = ref(null)
+const sessionSearchOpen = ref(false)
+const sessionSearchId = useId()
+const sessionSearchInput = ref(null)
+const sessionSearchButton = ref(null)
+async function toggleSessionSearch() {
+  if (sessionSearchOpen.value) return closeSessionSearch()
+  sessionSearchOpen.value = true
+  await nextTick()
+  sessionSearchInput.value?.focus()
+}
+function closeSessionSearch() {
+  sessionSearchOpen.value = false
+  sessionKeyword.value = ''
+  sessionSearchButton.value?.focus()
+}
+function onSessionSearchEscape(event) {
+  if (!sessionSearchOpen.value) return
+  event.stopPropagation()
+  closeSessionSearch()
+}
 // 会话列表为全量返回（无分页），搜索走客户端过滤：按会话名/对方昵称/最后一条消息模糊匹配
 const sessionKeyword = ref('')
 const filteredSessions = computed(() => {
@@ -330,10 +366,21 @@ async function loadTradeSessions() {
 }
 
 function syncSessionFlags() {
-  const sessionInquiryIds = new Set(sessions.value.map(s => s.inquiryId).filter(Boolean))
+  const sessionByInquiry = new Map(sessions.value.filter(s => s.inquiryId != null).map(s => [String(s.inquiryId), s]))
   for (const inq of inquiries.value) {
-    if (sessionInquiryIds.has(inq.inquiryId)) inq._hasSession = true
+    const session = sessionByInquiry.get(String(inq.inquiryId))
+    if (session) {
+      inq._hasSession = true
+      inq._sessionId = session.sessionId
+    }
   }
+}
+
+async function loadInitialSession() {
+  await loadTradeSessions()
+  if (disposed || !props.initialSessionId || chatSessionId.value) return
+  const session = sessions.value.find(s => String(s.sessionId) === String(props.initialSessionId))
+  if (session) await selectSession(session)
 }
 
 async function selectSession(s) {
@@ -348,6 +395,10 @@ async function selectSession(s) {
   }
   await loadChatMessages()
   await loadLatestQuote()
+  if (disposed || chatSessionId.value !== s.sessionId) return
+  if (s.unread) {
+    try { await api.value.readChatSession(s.sessionId); s.unread = 0; await refreshUnread() } catch { /* 保留未读状态供后续重试 */ }
+  }
   await nextTick()
   scrollChatBottom()
   startChatPoll()
@@ -356,13 +407,14 @@ async function selectSession(s) {
 // ── 交易会话聊天（报价议价在聊天中完成，对齐 APP 模式） ──
 const chatSessionId = ref(null)
 const chatMessages = ref([])
+const timeline = computed(() => chatTimeline(chatMessages.value))
 const chatLoading = ref(false)
 const chatError = ref('')
 const chatBodyEl = ref(null)
 const latestQuote = ref(null)
 // 当前会话关联的询盘：用于定型文角色过滤、授权类型与金额兜底（会话列表不携带询盘明细）
 const sessionInquiry = ref(null)
-const templateVisible = ref(true)
+const templateVisible = ref(false)
 const chatInput = ref('')
 const chatSending = ref(false)
 let chatPollTimer = null
@@ -500,6 +552,7 @@ function scrollChatBottom() {
 }
 function startChatPoll() {
   stopChatPoll()
+  if (disposed || !chatSessionId.value || tab.value !== 'session') return
   // 长连接在线时增量轮询只作兜底（60s）；连接不可用时退回 5s。
   const delay = isRealtimeConnected() ? 60000 : 5000
   chatPollTimer = setInterval(() => { if (chatSessionId.value && tab.value === 'session') pollNewMessages() }, delay)
@@ -584,17 +637,32 @@ const orderKeyword = ref('')
 const orderPageNum = ref(1)
 const orderTotal = ref(0)
 
+let orderRequest = 0
 async function loadOrders() {
-  orderPending.value = true; orderError.value = ''
+  const request = ++orderRequest
+  orderPending.value = true
+  orderError.value = ''
   try {
-    const params = { role: orderRole.value, pageNum: orderPageNum.value, pageSize: PAGE_SIZE }
+    const params = { role: orderRole.value, pageNum: orderPageNum.value, pageSize: pageSize.value }
     if (orderStatus.value) params.status = orderStatus.value
     if (orderKeyword.value.trim()) params.keyword = orderKeyword.value.trim()
     const result = await api.value.listOrders(params)
+    if (request !== orderRequest || disposed) return
+    const total = Number(result?.total) || 0
+    orderTotal.value = total
+    const lastPage = Math.max(1, Math.ceil(total / params.pageSize))
+    if (params.pageNum > lastPage) {
+      orderPageNum.value = lastPage
+      return loadOrders()
+    }
     orders.value = asList(result)
-    orderTotal.value = result?.total || 0
-  } catch (e) { orderError.value = e.message; await handleError(e) }
-  finally { orderPending.value = false }
+  } catch (e) {
+    if (request !== orderRequest || disposed) return
+    orderError.value = e.message
+    await handleError(e)
+  } finally {
+    if (request === orderRequest) orderPending.value = false
+  }
 }
 
 const paymentVisible = ref(false)
@@ -757,24 +825,36 @@ function getTerminalLabel(o) {
 
 // ── Tab 切换自动加载 ──
 let inquirySearchTimer = null
-watch(inquiryKeyword, () => { clearTimeout(inquirySearchTimer); inquirySearchTimer = setTimeout(() => { inquiryPageNum.value = 1; loadInquiries() }, 300) })
+watch(inquiryKeyword, () => { clearTimeout(inquirySearchTimer); if (!applyingFocus.value) inquirySearchTimer = setTimeout(() => { inquiryPageNum.value = 1; loadInquiries() }, 300) })
 let orderSearchTimer = null
-watch(orderKeyword, () => { clearTimeout(orderSearchTimer); orderSearchTimer = setTimeout(() => { orderPageNum.value = 1; loadOrders() }, 300) })
+watch(orderKeyword, () => { clearTimeout(orderSearchTimer); if (!applyingFocus.value) orderSearchTimer = setTimeout(() => { orderPageNum.value = 1; loadOrders() }, 300) })
+watch(pageSize, () => {
+  orderPageNum.value = 1
+  inquiryPageNum.value = 1
+  if (tab.value === 'order') loadOrders()
+  else if (tab.value === 'inquiry') loadInquiries()
+})
 watch(tab, v => {
   // 通知跳转期间由 applyFocus 统一清筛选并加载，跳过此处常规加载避免双重请求与竞态
   if (applyingFocus.value) return
-  // 定型文是会话唯一发送入口：进入会话默认展开，离开会话收起
-  templateVisible.value = v === 'session'
+  templateVisible.value = false
   if (v === 'inquiry') loadInquiries()
   else if (v === 'session') loadTradeSessions()
   else if (v === 'contract') nextTick(() => contractPanelRef.value?.refresh())
   else if (v === 'order') loadOrders()
 })
 watch(() => props.initialTab, v => { if (v) tab.value = v })
+// 整页模式下由订单模块的页签驱动 Tab；切换后通知上层同步 URL。
+watch(tab, v => { if (props.embedded) emit('update:tab', v) })
 watch(() => props.modelValue, v => { if (v) tab.value = props.initialTab || 'inquiry' })
 let realtimeOff = []
 onMounted(() => {
-  loadInquiries()
+  // 整页模块以 initialTab 挂载（如 ?module=orders&tab=contract），首屏按当前 Tab 加载。
+  if (props.focusId) applyFocus()
+  else if (tab.value === 'order') loadOrders()
+  else if (tab.value === 'contract') nextTick(() => contractPanelRef.value?.refresh())
+  else if (tab.value === 'session') loadInitialSession()
+  else loadInquiries()
   realtimeOff = [
     onRealtime('connected', startChatPoll),
     onRealtime('disconnected', startChatPoll),
@@ -785,9 +865,9 @@ onMounted(() => {
     })
   ]
 })
-onUnmounted(() => { realtimeOff.forEach(off => off()); realtimeOff = []; stopChatPoll(); stopPaymentPolling() })
+onUnmounted(() => { disposed = true; clearTimeout(inquirySearchTimer); clearTimeout(orderSearchTimer); realtimeOff.forEach(off => off()); realtimeOff = []; stopChatPoll(); stopPaymentPolling() })
 
-// ── 通知跳转定位：抽屉打开时若携带 focusTab/focusId，切到对应 Tab、清筛选保证目标在第 1 页，加载后高亮并滚动到该记录 ──
+// 先在首屏定位。如果目标在后续页，按业务编号缩小列表后再高亮。
 const applyingFocus = ref(false)
 const highlightInquiryId = ref(null)
 const highlightOrderId = ref(null)
@@ -807,9 +887,31 @@ async function applyFocus() {
   applyingFocus.value = true
   tab.value = t
   try {
-    if (t === 'inquiry') { inquiryStatus.value = ''; inquiryKeyword.value = ''; inquiryPageNum.value = 1; await loadInquiries(); flashFocus('inquiry', id) }
-    else if (t === 'order') { orderStatus.value = ''; orderKeyword.value = ''; orderPageNum.value = 1; await loadOrders(); flashFocus('order', id) }
-    else if (t === 'contract') { await nextTick(); contractPanelRef.value?.focusContract?.(id) }
+    if (t === 'inquiry') {
+      inquiryStatus.value = ''; inquiryKeyword.value = ''; inquiryPageNum.value = 1
+      await loadInquiries()
+      if (!inquiries.value.some(item => String(item.inquiryId) === String(id))) {
+        const record = await api.value.getInquiry(id).catch(() => null)
+        if (record?.inquiryNo && !disposed) {
+          inquiryKeyword.value = record.inquiryNo
+          await loadInquiries()
+        }
+      }
+      flashFocus('inquiry', id)
+    }
+    else if (t === 'order') {
+      orderStatus.value = ''; orderKeyword.value = ''; orderPageNum.value = 1
+      await loadOrders()
+      if (!orders.value.some(item => String(item.orderId) === String(id))) {
+        const record = await api.value.getOrder(id).catch(() => null)
+        if (record?.orderNo && !disposed) {
+          orderKeyword.value = record.orderNo
+          await loadOrders()
+        }
+      }
+      flashFocus('order', id)
+    }
+    else if (t === 'contract') { await nextTick(); await contractPanelRef.value?.focusContract?.(id) }
   } finally {
     applyingFocus.value = false
     emit('clear-focus')
@@ -822,36 +924,52 @@ watch(() => [props.modelValue, props.focusTab, props.focusId], applyFocus)
 /* ── 会话列表 ── */
 .session-layout { display: flex; gap: 0; flex: 1; min-height: 0; height: auto; border: 1px solid var(--line); border-radius: 6px; overflow: hidden }
 .session-list-panel { width: 220px; flex-shrink: 0; border-right: 1px solid var(--line); overflow-y: auto; background: #f5f5f5 }
-.session-search { position: sticky; top: 0; z-index: 1; padding: 8px; background: #f5f5f5; border-bottom: 1px solid var(--line) }
+.session-search { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; background: #f5f5f5; border-bottom: 1px solid var(--line) }
+.session-search-toggle { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--brand); }
+.session-search-toggle:hover { background: var(--brandsoft); }
 .session-search-input { width: 100%; box-sizing: border-box }
-.session-item { padding: 10px 12px; cursor: pointer; border-bottom: 1px solid var(--line); transition: background .12s }
+.session-time { display: table; margin: 8px auto 12px; padding: 3px 10px; border-radius: 999px; background: var(--soft); color: var(--muted); font-size: 12px; }
+.session-item { display: block; width: 100%; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: inherit; text-align: left; cursor: pointer; transition: background .12s }
 .session-item:hover { background: #f0f3f6 }
 .session-item.active { background: var(--brandsoft); border-left: 3px solid var(--brand) }
 .session-top { display: flex; align-items: center; justify-content: space-between; gap: 4px }
 .session-top b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .unread-badge { background: var(--red); color: #fff; font-size: 10px; padding: 1px 5px; border-radius: 8px; min-width: 16px; text-align: center }
-.session-peer { font-size: 12px; margin: 2px 0 }
-.session-last { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 2px 0 0 }
-.session-chat-panel { flex: 1; display: flex; flex-direction: column; padding: 0; overflow: hidden }
-.session-chat-panel .chat-messages { flex: 1; margin: 0; border: none; border-radius: 0; height: auto }
+.session-peer { display: block; font-size: 12px; margin: 2px 0 }
+.session-last { display: block; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 2px 0 0 }
+.session-chat-panel { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 0; overflow: hidden }
+.session-chat-panel .chat-messages {
+  flex: 1; margin: 0; border: none; border-radius: 0; height: auto;
+  --artwork-wash: color-mix(in srgb, var(--surface) 38%, transparent);
+  background-image: linear-gradient(var(--artwork-wash), var(--artwork-wash)), url('../../assets/images/trade-chat-background.png');
+  background-position: center, right 12px bottom 12px;
+  background-size: 100% 100%, min(52%, 330px) auto;
+  background-repeat: no-repeat;
+}
 .session-chat-panel .chat-input-row { margin: 0; padding: 8px; border-top: 1px solid var(--line) }
+@media (max-width: 620px) {
+  .session-layout { flex-direction: column }
+  .session-list-panel { width: 100%; max-height: 112px; border-right: 0; border-bottom: 1px solid var(--line) }
+  .session-chat-panel .chat-input-row { flex-wrap: wrap }
+  .session-chat-panel .chat-textarea { min-width: 100px }
+}
 
 /* ── 订单平铺卡片：左封面右信息，常态展示全部内容 ── */
-.order-card { display: flex; gap: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin-bottom: 10px; background: #fff; transition: box-shadow .15s }
+.order-card { display: flex; gap: 12px; border: 1px solid var(--line); border-radius: var(--card-radius); padding: 12px; margin-bottom: 10px; background: #fff; transition: box-shadow .15s }
 .order-card:hover { box-shadow: 0 1px 4px rgb(31 58 81 / 8%) }
 /* 通知跳转命中的记录：短暂高亮描边 + 呼吸，引导视线 */
 .flash-focus { animation: flashPulse 1s ease 3; outline: 2px solid var(--brand); outline-offset: 1px }
-.order-cover { width: 108px; height: 146px; flex-shrink: 0; align-self: flex-start; border-radius: 4px; overflow: hidden; background: linear-gradient(160deg, #eaf2f8 0%, #d1e0eb 100%); display: grid; place-items: center; border: 1px solid var(--line) }
+.order-cover { width: clamp(54px, 24%, 108px); aspect-ratio: 108 / 146; flex-shrink: 0; align-self: flex-start; border-radius: 4px; overflow: hidden; background: linear-gradient(160deg, #eaf2f8 0%, #d1e0eb 100%); display: grid; place-items: center; border: 1px solid var(--line) }
 .order-cover img { width: 100%; height: 100%; object-fit: cover }
 .order-cover .glyph { font-size: 32px; color: rgb(31 58 81 / 18%); font-weight: 600 }
-.order-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px }
+.order-body { flex: 1; min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 4px }
 .order-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
 .order-top b { font-size: 14px }
 .order-meta { font-size: 12.5px; color: var(--ink-2); margin: 0 }
 .order-body .order-progress { margin: 8px 0 0 }
-.order-foot { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 6px; gap: 8px }
+.order-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 6px; gap: 8px }
 .order-foot .cost { font-size: 12px; color: var(--muted) }
-.foot-actions { display: flex; gap: 8px; align-items: center }
+.foot-actions { display: flex; flex-wrap: wrap; margin-inline-start: auto; gap: 8px; align-items: center }
 .foot-actions a { text-decoration: none }
 
 /* ── 订单合同预览弹窗 ── */
@@ -876,17 +994,14 @@ watch(() => [props.modelValue, props.focusTab, props.focusId], applyFocus)
 .progress-step.active .progress-label { color: var(--brand); font-weight: 500 }
 
 .filter-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap }
-.role-note { font-size: 13px; color: var(--ink); font-weight: 500 }
 .filter-select { padding: 4px 8px; border: 1px solid var(--line-2); border-radius: 4px; font-size: 13px; background: #fff }
 .filter-input { padding: 4px 8px; border: 1px solid var(--line-2); border-radius: 4px; font-size: 13px; background: #fff; width: 160px }
-.pagination-bar { display: flex; gap: 8px; align-items: center; justify-content: center; padding: 8px 0; margin-top: 4px }
 
 .terminal-bar { background: var(--redsoft); color: var(--red); border-radius: 4px; padding: 8px 12px; font-size: 13px; margin-top: 8px }
 .progress-step.terminated .progress-dot { background: var(--line) }
 .progress-step.terminated .progress-label { color: var(--muted); text-decoration: line-through }
-.negotiation-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--bluesoft); border-radius: 6px; margin: 8px }
-.neg-amount { font-size: 18px; font-weight: 700; color: var(--ink) }
-.neg-source { flex: 1 }
+.negotiation-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; padding: 8px 12px; background: var(--bluesoft); border-radius: 6px; margin: 8px; text-align: center }
+.neg-amount { font-size: 18px; font-weight: 700; color: var(--ink); white-space: nowrap }
 /* 议价栏色调与报价气泡四态同色：卖方报价蓝 / 买方议价橙 / 成交绿 / 拒绝红，无报价（预算）灰 */
 .neg-bar-seller { background: var(--brandsoft) }
 .neg-bar-seller .neg-amount, .neg-bar-seller .neg-source { color: var(--brand) }
@@ -896,7 +1011,7 @@ watch(() => [props.modelValue, props.focusTab, props.focusId], applyFocus)
 .neg-bar-accepted .neg-amount { color: var(--blue) }
 .neg-bar-rejected { background: var(--redsoft) }
 .neg-bar-rejected .neg-amount, .neg-bar-rejected .neg-source { color: var(--red) }
-.neg-deal { font-size: 12px; font-weight: 500; color: var(--blue) }
+.neg-deal { font-size: 12px; font-weight: 500; color: var(--blue); white-space: nowrap }
 .chat-messages { overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin: 8px; background: transparent; flex: 1; min-height: 0 }
 /* 外层容器：清掉全局 prototype.css 遗留的米色底色/内边距（.chat-bubble 全局规则），只保留内层 .bubble-body 彩色气泡 */
 .chat-bubble { display: flex; flex-direction: column; margin-bottom: 10px; max-width: 75%; padding: 0; background: transparent; border-radius: 0; line-height: normal; font-size: inherit }
@@ -906,8 +1021,6 @@ watch(() => [props.modelValue, props.focusTab, props.focusId], applyFocus)
 .bubble-body { display: inline-block; padding: 8px 12px; border-radius: 10px; font-size: 13px; line-height: 1.5; word-break: break-word }
 .chat-bubble.me .bubble-body { background: var(--brand); color: #fff; border-bottom-right-radius: 2px }
 .chat-bubble.them .bubble-body { background: #fff; color: var(--ink); border: 1px solid var(--line); border-bottom-left-radius: 2px }
-.bubble-body time { display: block; font-size: 10px; opacity: .5; margin-top: 4px }
-.chat-bubble.me .bubble-body time { color: rgb(255 255 255 / 70%) }
 .quote-sys-msg { text-align: center; padding: 6px 16px; margin: 6px auto; border-radius: 10px; font-size: 12px; max-width: 80%; line-height: 1.5 }
 /* 成交订单系统消息卡片：与报价气泡同款居中样式，可点击跳订单 */
 .order-sys-msg { text-align: center; cursor: pointer; padding: 6px 16px; margin: 6px auto; border-radius: 10px; font-size: 12px; max-width: 80%; line-height: 1.5; background: var(--bluesoft); border: 1px solid #b5cddc; color: var(--blue) }

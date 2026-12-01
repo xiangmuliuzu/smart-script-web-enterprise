@@ -1,5 +1,6 @@
 @import './assets/styles/prototype.css';
 @import './assets/styles/portal.css';
 @import './assets/styles/workspace.css';
+@import './assets/styles/workbench.css';
 
 #app { min-height: 100%; }

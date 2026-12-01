@@ -74,6 +74,10 @@ button:disabled { cursor: not-allowed; opacity: .48; }
 .list-filters summary { width: fit-content; padding: 4px 0; color: var(--brand); font-size: 13px; cursor: pointer; }
 .list-filters[open] summary { margin-bottom: 8px; }
 .copyright-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(266px, calc((100% - 24px) / 3))), 1fr)); gap: 12px; }
+.copyright-grid-paged { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, 240px); }
+.copyright-grid-paged > * { min-height: 0; overflow: auto; }
+@media (max-width: 1180px) { .copyright-grid-paged { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .copyright-grid-paged { grid-template-columns: minmax(0, 1fr); } }
 a { color: var(--brand); }
 
 /* 原型用 .work-avatar 的 flex 居中实现封面字，这里需要补一份给 <span> 用。 */
