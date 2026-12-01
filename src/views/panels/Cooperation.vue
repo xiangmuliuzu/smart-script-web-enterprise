@@ -820,34 +820,34 @@ watch(() => [props.modelValue, props.focusTab, props.focusId], applyFocus)
 </script>
 <style scoped>
 /* ── 会话列表 ── */
-.session-layout { display: flex; gap: 0; flex: 1; min-height: 0; height: auto; border: 1px solid #ebeef5; border-radius: 6px; overflow: hidden }
-.session-list-panel { width: 220px; flex-shrink: 0; border-right: 1px solid #ebeef5; overflow-y: auto; background: #fafafa }
-.session-search { position: sticky; top: 0; z-index: 1; padding: 8px; background: #fafafa; border-bottom: 1px solid #ebeef5 }
+.session-layout { display: flex; gap: 0; flex: 1; min-height: 0; height: auto; border: 1px solid var(--line); border-radius: 6px; overflow: hidden }
+.session-list-panel { width: 220px; flex-shrink: 0; border-right: 1px solid var(--line); overflow-y: auto; background: #f5f5f5 }
+.session-search { position: sticky; top: 0; z-index: 1; padding: 8px; background: #f5f5f5; border-bottom: 1px solid var(--line) }
 .session-search-input { width: 100%; box-sizing: border-box }
-.session-item { padding: 10px 12px; cursor: pointer; border-bottom: 1px solid #f0f0f0; transition: background .12s }
-.session-item:hover { background: #f0f2f5 }
+.session-item { padding: 10px 12px; cursor: pointer; border-bottom: 1px solid var(--line); transition: background .12s }
+.session-item:hover { background: #f0f3f6 }
 .session-item.active { background: var(--brandsoft); border-left: 3px solid var(--brand) }
 .session-top { display: flex; align-items: center; justify-content: space-between; gap: 4px }
 .session-top b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.unread-badge { background: #f56c6c; color: #fff; font-size: 10px; padding: 1px 5px; border-radius: 8px; min-width: 16px; text-align: center }
+.unread-badge { background: var(--red); color: #fff; font-size: 10px; padding: 1px 5px; border-radius: 8px; min-width: 16px; text-align: center }
 .session-peer { font-size: 12px; margin: 2px 0 }
 .session-last { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 2px 0 0 }
 .session-chat-panel { flex: 1; display: flex; flex-direction: column; padding: 0; overflow: hidden }
 .session-chat-panel .chat-messages { flex: 1; margin: 0; border: none; border-radius: 0; height: auto }
-.session-chat-panel .chat-input-row { margin: 0; padding: 8px; border-top: 1px solid #ebeef5 }
+.session-chat-panel .chat-input-row { margin: 0; padding: 8px; border-top: 1px solid var(--line) }
 
 /* ── 订单平铺卡片：左封面右信息，常态展示全部内容 ── */
-.order-card { display: flex; gap: 12px; border: 1px solid #ebeef5; border-radius: 6px; padding: 12px; margin-bottom: 10px; background: #fff; transition: box-shadow .15s }
-.order-card:hover { box-shadow: 0 1px 4px rgba(0,0,0,.06) }
+.order-card { display: flex; gap: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin-bottom: 10px; background: #fff; transition: box-shadow .15s }
+.order-card:hover { box-shadow: 0 1px 4px rgb(31 58 81 / 8%) }
 /* 通知跳转命中的记录：短暂高亮描边 + 呼吸，引导视线 */
 .flash-focus { animation: flashPulse 1s ease 3; outline: 2px solid var(--brand); outline-offset: 1px }
-.order-cover { width: 108px; height: 146px; flex-shrink: 0; align-self: flex-start; border-radius: 4px; overflow: hidden; background: linear-gradient(160deg, #E9E5DA 0%, #DAD5C7 100%); display: grid; place-items: center; border: 1px solid #ebeef5 }
+.order-cover { width: 108px; height: 146px; flex-shrink: 0; align-self: flex-start; border-radius: 4px; overflow: hidden; background: linear-gradient(160deg, #eaf2f8 0%, #d1e0eb 100%); display: grid; place-items: center; border: 1px solid var(--line) }
 .order-cover img { width: 100%; height: 100%; object-fit: cover }
-.order-cover .glyph { font-size: 32px; color: rgba(27,26,24,.18); font-weight: 600 }
+.order-cover .glyph { font-size: 32px; color: rgb(31 58 81 / 18%); font-weight: 600 }
 .order-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px }
 .order-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
 .order-top b { font-size: 14px }
-.order-meta { font-size: 12.5px; color: #5c5850; margin: 0 }
+.order-meta { font-size: 12.5px; color: var(--ink-2); margin: 0 }
 .order-body .order-progress { margin: 8px 0 0 }
 .order-foot { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 6px; gap: 8px }
 .order-foot .cost { font-size: 12px; color: var(--muted) }
@@ -876,28 +876,28 @@ watch(() => [props.modelValue, props.focusTab, props.focusId], applyFocus)
 .progress-step.active .progress-label { color: var(--brand); font-weight: 500 }
 
 .filter-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap }
-.role-note { font-size: 13px; color: #303133; font-weight: 500 }
-.filter-select { padding: 4px 8px; border: 1px solid #dcdfe6; border-radius: 4px; font-size: 13px; background: #fff }
-.filter-input { padding: 4px 8px; border: 1px solid #dcdfe6; border-radius: 4px; font-size: 13px; background: #fff; width: 160px }
+.role-note { font-size: 13px; color: var(--ink); font-weight: 500 }
+.filter-select { padding: 4px 8px; border: 1px solid var(--line-2); border-radius: 4px; font-size: 13px; background: #fff }
+.filter-input { padding: 4px 8px; border: 1px solid var(--line-2); border-radius: 4px; font-size: 13px; background: #fff; width: 160px }
 .pagination-bar { display: flex; gap: 8px; align-items: center; justify-content: center; padding: 8px 0; margin-top: 4px }
 
-.terminal-bar { background: #fef0f0; color: #f56c6c; border-radius: 4px; padding: 8px 12px; font-size: 13px; margin-top: 8px }
+.terminal-bar { background: var(--redsoft); color: var(--red); border-radius: 4px; padding: 8px 12px; font-size: 13px; margin-top: 8px }
 .progress-step.terminated .progress-dot { background: var(--line) }
 .progress-step.terminated .progress-label { color: var(--muted); text-decoration: line-through }
-.negotiation-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #f0f9eb; border-radius: 6px; margin: 8px }
-.neg-amount { font-size: 18px; font-weight: 700; color: #303133 }
+.negotiation-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--bluesoft); border-radius: 6px; margin: 8px }
+.neg-amount { font-size: 18px; font-weight: 700; color: var(--ink) }
 .neg-source { flex: 1 }
 /* 议价栏色调与报价气泡四态同色：卖方报价蓝 / 买方议价橙 / 成交绿 / 拒绝红，无报价（预算）灰 */
-.neg-bar-seller { background: #ecf5ff }
-.neg-bar-seller .neg-amount, .neg-bar-seller .neg-source { color: #409eff }
-.neg-bar-buyer { background: #fdf6ec }
-.neg-bar-buyer .neg-amount, .neg-bar-buyer .neg-source { color: #e6a23c }
-.neg-bar-accepted { background: #e1f3d8; box-shadow: 0 0 0 1px #b3e19d inset }
-.neg-bar-accepted .neg-amount { color: #67c23a }
-.neg-bar-rejected { background: #fef0f0 }
-.neg-bar-rejected .neg-amount, .neg-bar-rejected .neg-source { color: #f56c6c }
-.neg-deal { font-size: 12px; font-weight: 500; color: #67c23a }
-.chat-messages { overflow-y: auto; border: 1px solid #ebeef5; border-radius: 6px; padding: 12px; margin: 8px; background: transparent; flex: 1; min-height: 0 }
+.neg-bar-seller { background: var(--brandsoft) }
+.neg-bar-seller .neg-amount, .neg-bar-seller .neg-source { color: var(--brand) }
+.neg-bar-buyer { background: var(--goldsoft) }
+.neg-bar-buyer .neg-amount, .neg-bar-buyer .neg-source { color: var(--gold) }
+.neg-bar-accepted { background: #d0e1ec; box-shadow: 0 0 0 1px #b5cddc inset }
+.neg-bar-accepted .neg-amount { color: var(--blue) }
+.neg-bar-rejected { background: var(--redsoft) }
+.neg-bar-rejected .neg-amount, .neg-bar-rejected .neg-source { color: var(--red) }
+.neg-deal { font-size: 12px; font-weight: 500; color: var(--blue) }
+.chat-messages { overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin: 8px; background: transparent; flex: 1; min-height: 0 }
 /* 外层容器：清掉全局 prototype.css 遗留的米色底色/内边距（.chat-bubble 全局规则），只保留内层 .bubble-body 彩色气泡 */
 .chat-bubble { display: flex; flex-direction: column; margin-bottom: 10px; max-width: 75%; padding: 0; background: transparent; border-radius: 0; line-height: normal; font-size: inherit }
 .chat-bubble.me { margin-left: auto; align-items: flex-end }
@@ -905,75 +905,75 @@ watch(() => [props.modelValue, props.focusTab, props.focusId], applyFocus)
 .bubble-name { font-size: 11px; color: var(--muted); margin-bottom: 2px }
 .bubble-body { display: inline-block; padding: 8px 12px; border-radius: 10px; font-size: 13px; line-height: 1.5; word-break: break-word }
 .chat-bubble.me .bubble-body { background: var(--brand); color: #fff; border-bottom-right-radius: 2px }
-.chat-bubble.them .bubble-body { background: #fff; color: #303133; border: 1px solid #ebeef5; border-bottom-left-radius: 2px }
+.chat-bubble.them .bubble-body { background: #fff; color: var(--ink); border: 1px solid var(--line); border-bottom-left-radius: 2px }
 .bubble-body time { display: block; font-size: 10px; opacity: .5; margin-top: 4px }
-.chat-bubble.me .bubble-body time { color: rgba(255,255,255,.7) }
+.chat-bubble.me .bubble-body time { color: rgb(255 255 255 / 70%) }
 .quote-sys-msg { text-align: center; padding: 6px 16px; margin: 6px auto; border-radius: 10px; font-size: 12px; max-width: 80%; line-height: 1.5 }
 /* 成交订单系统消息卡片：与报价气泡同款居中样式，可点击跳订单 */
-.order-sys-msg { text-align: center; cursor: pointer; padding: 6px 16px; margin: 6px auto; border-radius: 10px; font-size: 12px; max-width: 80%; line-height: 1.5; background: #f0f9eb; border: 1px solid #b3e19d; color: #67c23a }
-.order-sys-msg:hover { box-shadow: 0 1px 4px rgba(103, 194, 58, .35) }
+.order-sys-msg { text-align: center; cursor: pointer; padding: 6px 16px; margin: 6px auto; border-radius: 10px; font-size: 12px; max-width: 80%; line-height: 1.5; background: var(--bluesoft); border: 1px solid #b5cddc; color: var(--blue) }
+.order-sys-msg:hover { box-shadow: 0 1px 4px rgb(40 92 126 / 35%) }
 .neg-order-btn { flex: none }
-.recalled-msg { text-align: center; margin: 6px auto; font-size: 11px; color: #909399 }
+.recalled-msg { text-align: center; margin: 6px auto; font-size: 11px; color: var(--muted) }
 .chat-bubble .bubble-actions { display: none; flex-direction: row; justify-content: flex-end; gap: 4px; margin-top: 2px }
 .chat-bubble:hover .bubble-actions { display: flex }
-.chat-bubble .quote-btn, .chat-bubble .recall-btn { border: 1px solid #ebeef5; background: #fff; color: #909399; border-radius: 2px; font-size: 11px; padding: 1px 8px; cursor: pointer }
-.chat-bubble .quote-btn:hover, .chat-bubble .recall-btn:hover { color: #409eff; border-color: #409eff }
-.bubble-quote { border-left: 2px solid #c0c4cc; background: #f4f4f5; border-radius: 2px; padding: 2px 8px; margin: 2px 0 4px; font-size: 11px; color: #909399; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.chat-bubble.me .bubble-quote { border-left-color: rgba(255, 255, 255, .7); background: rgba(255, 255, 255, .15); color: rgba(255, 255, 255, .85) }
-.chat-quote-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 4px 8px 0; padding: 4px 10px; border-left: 2px solid var(--indigo); background: #f4f4f5; border-radius: 2px; font-size: 12px; color: #606266 }
+.chat-bubble .quote-btn, .chat-bubble .recall-btn { border: 1px solid var(--line); background: #fff; color: var(--muted); border-radius: 2px; font-size: 11px; padding: 1px 8px; cursor: pointer }
+.chat-bubble .quote-btn:hover, .chat-bubble .recall-btn:hover { color: var(--brand); border-color: var(--brand) }
+.bubble-quote { border-left: 2px solid #8a959e; background: #f5f5f5; border-radius: 2px; padding: 2px 8px; margin: 2px 0 4px; font-size: 11px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.chat-bubble.me .bubble-quote { border-left-color: rgb(255 255 255 / 70%); background: rgb(255 255 255 / 15%); color: rgb(255 255 255 / 85%) }
+.chat-quote-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 4px 8px 0; padding: 4px 10px; border-left: 2px solid var(--indigo); background: #f5f5f5; border-radius: 2px; font-size: 12px; color: var(--ink-2) }
 .chat-quote-bar span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.chat-quote-bar button { border: 0; background: transparent; color: #909399; font-size: 14px; line-height: 1; cursor: pointer }
-.chat-quote-bar button:hover { color: #f56c6c }
+.chat-quote-bar button { border: 0; background: transparent; color: var(--muted); font-size: 14px; line-height: 1; cursor: pointer }
+.chat-quote-bar button:hover { color: var(--red) }
 .qsys-报价 { background: var(--goldsoft); color: var(--gold) }
-.qsys-议价 { background: #fdf6ec; color: #e6a23c }
-.qsys-接受 { background: #f0f9eb; color: #67c23a }
-.qsys-拒绝 { background: #fef0f0; color: #f56c6c }
-.quote-input-card { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 8px 12px; background: #fff; border: 1px solid #ebeef5; border-radius: 6px; margin: 8px 0 }
-.yen-sign { font-size: 16px; font-weight: 600; color: #5c5850 }
+.qsys-议价 { background: var(--goldsoft); color: var(--gold) }
+.qsys-接受 { background: var(--bluesoft); color: var(--blue) }
+.qsys-拒绝 { background: var(--redsoft); color: var(--red) }
+.quote-input-card { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 8px 12px; background: #fff; border: 1px solid var(--line); border-radius: 6px; margin: 8px 0 }
+.yen-sign { font-size: 16px; font-weight: 600; color: var(--ink-2) }
 .amount-input { border: none; text-align: center; font-size: 16px; font-weight: 600; width: 120px; outline: none; background: transparent }
 .amount-input::placeholder { color: var(--muted) }
 
 /* ── 全局细滚动条 ── */
 .panel-content ::-webkit-scrollbar { width: 4px; height: 4px }
 .panel-content ::-webkit-scrollbar-track { background: transparent }
-.panel-content ::-webkit-scrollbar-thumb { background: #d0d0d0; border-radius: 2px }
-.panel-content ::-webkit-scrollbar-thumb:hover { background: #b0b0b0 }
+.panel-content ::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 2px }
+.panel-content ::-webkit-scrollbar-thumb:hover { background: var(--muted) }
 .chat-input-row { display: flex; gap: 8px; align-items: center; margin-top: 4px }
-.template-toggle-btn { flex: none; align-self: flex-end; min-width: 84px; height: 38px; padding: 0 16px; border: 1px solid #dcdfe6; border-radius: 999px; background: #fff; color: #5c5850; font-size: 13px; cursor: pointer; transition: border-color .15s, color .15s, background .15s; user-select: none }
+.template-toggle-btn { flex: none; align-self: flex-end; min-width: 84px; height: 38px; padding: 0 16px; border: 1px solid var(--line-2); border-radius: 999px; background: #fff; color: var(--ink-2); font-size: 13px; cursor: pointer; transition: border-color .15s, color .15s, background .15s; user-select: none }
 .template-toggle-btn:hover { border-color: var(--muted) }
-.template-toggle-btn.active { border-color: var(--brand); color: var(--brand); background: rgba(44, 74, 82, .08) }
-.chat-textarea { flex: 1; min-height: 38px; max-height: 120px; padding: 8px 12px; border: 1px solid #dcdfe6; border-radius: 8px; font-size: 13px; font-family: inherit; line-height: 1.5; resize: none; outline: none; transition: border-color .15s, box-shadow .15s }
-.chat-textarea:focus { border-color: var(--brand); box-shadow: 0 0 0 2px rgba(44, 74, 82, .12) }
+.template-toggle-btn.active { border-color: var(--brand); color: var(--brand); background: rgb(36 78 107 / 8%) }
+.chat-textarea { flex: 1; min-height: 38px; max-height: 120px; padding: 8px 12px; border: 1px solid var(--line-2); border-radius: 8px; font-size: 13px; font-family: inherit; line-height: 1.5; resize: none; outline: none; transition: border-color .15s, box-shadow .15s }
+.chat-textarea:focus { border-color: var(--brand); box-shadow: 0 0 0 2px rgb(36 78 107 / 12%) }
 .send-btn { flex: none; align-self: flex-end; height: 38px; padding: 0 18px; border: none; border-radius: 999px; background: var(--brand); color: #fff; font-size: 13px; cursor: pointer; transition: background .15s, opacity .15s }
 .send-btn:hover { background: var(--brand2) }
 .send-btn:disabled { background: var(--line); cursor: not-allowed }
-.quote-amount-box { flex: none; align-self: flex-end; display: flex; align-items: center; gap: 2px; height: 38px; padding: 0 8px; border: 1px solid #dcdfe6; border-radius: 8px; background: #fff; transition: border-color .15s, box-shadow .15s }
-.quote-amount-box:focus-within { border-color: var(--brand); box-shadow: 0 0 0 2px rgba(44, 74, 82, .12) }
+.quote-amount-box { flex: none; align-self: flex-end; display: flex; align-items: center; gap: 2px; height: 38px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: 8px; background: #fff; transition: border-color .15s, box-shadow .15s }
+.quote-amount-box:focus-within { border-color: var(--brand); box-shadow: 0 0 0 2px rgb(36 78 107 / 12%) }
 .quote-yen { font-size: 12px; font-weight: 600; color: var(--gold) }
-.quote-amount-input { width: 84px; border: 0; outline: none; background: transparent; font-size: 13px; font-family: inherit; color: #303133 }
+.quote-amount-input { width: 84px; border: 0; outline: none; background: transparent; font-size: 13px; font-family: inherit; color: var(--ink) }
 .quote-amount-input::-webkit-outer-spin-button, .quote-amount-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0 }
 .status-tag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 500 }
-.tag-pending { background: #fdf6ec; color: #e6a23c }
+.tag-pending { background: var(--goldsoft); color: var(--gold) }
 .tag-pending_seller { background: var(--redsoft); color: var(--red) }
-.tag-accepted, .tag-completed { background: #f0f9eb; color: #67c23a }
-.tag-rejected, .tag-cancelled { background: #fef0f0; color: #f56c6c }
+.tag-accepted, .tag-completed { background: var(--bluesoft); color: var(--blue) }
+.tag-rejected, .tag-cancelled { background: var(--redsoft); color: var(--red) }
 .tag-closed { background: var(--soft); color: var(--muted) }
 .tag-confirmed { background: var(--redsoft); color: var(--red) }
 .tag-deal { background: var(--brandsoft); color: var(--brand) }
-.tag-escrow_pending { background: #fdf6ec; color: #e6a23c }
-.tag-quoted { background: #fdf6ec; color: #e6a23c }
+.tag-escrow_pending { background: var(--goldsoft); color: var(--gold) }
+.tag-quoted { background: var(--goldsoft); color: var(--gold) }
 .tag-delivering { background: var(--goldsoft); color: var(--gold) }
-.tag-refunded { background: #fef0f0; color: #f56c6c }
+.tag-refunded { background: var(--redsoft); color: var(--red) }
 .tag-expired { background: var(--soft); color: var(--muted) }
 .load-state { padding: 24px 0; text-align: center; color: var(--muted); font-size: 13px }
 .btn { border-radius: 4px; cursor: pointer }
 .btn.sm { padding: 4px 12px; font-size: 13px }
-.btn.quiet { background: var(--soft); border: 1px solid var(--line); color: #5c5850 }
-.btn.ghost { background: #fff; border: 1px solid #dcdfe6; color: #5c5850 }
+.btn.quiet { background: var(--soft); border: 1px solid var(--line); color: var(--ink-2) }
+.btn.ghost { background: #fff; border: 1px solid var(--line-2); color: var(--ink-2) }
 .btn.sm:not(.ghost):not(.quiet) { background: var(--brand); border: 1px solid var(--brand); color: #fff }
 @keyframes flashPulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(44, 74, 82, 0) }
-  50% { box-shadow: 0 0 0 5px rgba(44, 74, 82, .22) }
+  0%, 100% { box-shadow: 0 0 0 0 rgb(36 78 107 / 0) }
+  50% { box-shadow: 0 0 0 5px rgb(36 78 107 / 22%) }
 }
 </style>
 <style>
@@ -984,9 +984,9 @@ watch(() => [props.modelValue, props.focusTab, props.focusId], applyFocus)
 .cooperation-drawer:has(.session-layout) .panel-content { overflow: hidden; display: flex; flex-direction: column }
 /* ── 任务广场表单 ── */
 .form-row { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 10px }
-.form-row label { width: 80px; flex-shrink: 0; font-size: 13px; color: #606266; line-height: 32px }
+.form-row label { width: 80px; flex-shrink: 0; font-size: 13px; color: var(--ink-2); line-height: 32px }
 .form-row .filter-input { flex: 1 }
 .data-table { border-collapse: collapse; font-size: 13px }
-.data-table th, .data-table td { padding: 6px 10px; border-bottom: 1px solid #ebeef5; text-align: left }
-.data-table th { background: #fafafa; font-weight: 500 }
+.data-table th, .data-table td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: left }
+.data-table th { background: #f5f5f5; font-weight: 500 }
 </style>

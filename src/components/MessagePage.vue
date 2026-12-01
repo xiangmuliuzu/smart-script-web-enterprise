@@ -102,7 +102,7 @@ watch(() => props.open, open => {
 .message-heading b { font: 600 14px var(--serif); }
 .message-heading time, .message-date { color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
 .message-heading time { margin-left: auto; white-space: nowrap; }
-.message-summary { display: block; margin-top: 3px; color: #5c5850; font-size: 12.5px; overflow-wrap: anywhere; }
+.message-summary { display: block; margin-top: 3px; color: var(--ink-2); font-size: 12.5px; overflow-wrap: anywhere; }
 .message-link { margin-top: 8px; padding: 0; border: 0; background: none; color: var(--brand); font-size: 12px; cursor: pointer; }
 .message-link:hover { text-decoration: underline; }
 .notification-content { line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -157,42 +157,42 @@ defineExpose({ reload })
 </script>
 <style scoped>
 .stage-panel { margin-top: 16px }
-.panel-note { margin: 0 0 10px; padding: 9px 12px; border-radius: 6px; background: #f5f7fa; color: #909399; font-size: 12.5px }
-.round-banner { margin: 0 0 10px; padding: 9px 12px; border-radius: 6px; background: #ecf5ff; color: #409eff; font-size: 13px; font-weight: 600 }
-.round-banner[data-urgent="true"] { background: #fef0f0; color: #f56c6c }
-.round-banner.wait { background: #fdf6ec; color: #e6a23c }
-.round-banner.done { background: #f0f9eb; color: #67c23a }
-.final-work { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; padding: 11px 14px; border: 1px solid #d5e8d4; border-left: 3px solid #67c23a; border-radius: 6px; background: #f6fbf4 }
+.panel-note { margin: 0 0 10px; padding: 9px 12px; border-radius: 6px; background: var(--soft); color: var(--muted); font-size: 12.5px }
+.round-banner { margin: 0 0 10px; padding: 9px 12px; border-radius: 6px; background: var(--brandsoft); color: var(--brand); font-size: 13px; font-weight: 600 }
+.round-banner[data-urgent="true"] { background: var(--redsoft); color: var(--red) }
+.round-banner.wait { background: var(--goldsoft); color: var(--gold) }
+.round-banner.done { background: var(--bluesoft); color: var(--blue) }
+.final-work { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; padding: 11px 14px; border: 1px solid #b5cddc; border-left: 3px solid var(--blue); border-radius: 6px; background: var(--bluesoft) }
 .fw-copy { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 240px }
-.fw-copy b { font-size: 13.5px; color: #3f7a3f }
-.fw-copy span { font-size: 12px; color: #909399 }
-.stage-card { border: 1px solid #ebeef5; border-left-width: 3px; border-radius: var(--card-radius); padding: 12px 14px; margin-bottom: 10px; background: #fff }
-.stage-card[data-tone="ok"] { border-left-color: #67c23a }
-.stage-card[data-tone="warn"] { border-left-color: #e6a23c }
-.stage-card[data-tone="danger"] { border-left-color: #f56c6c }
-.stage-card[data-tone="info"] { border-left-color: #409eff }
-.stage-card[data-tone="off"] { border-left-color: #dcdfe6 }
+.fw-copy b { font-size: 13.5px; color: var(--blue) }
+.fw-copy span { font-size: 12px; color: var(--muted) }
+.stage-card { border: 1px solid var(--line); border-left-width: 3px; border-radius: var(--card-radius); padding: 12px 14px; margin-bottom: 10px; background: #fff }
+.stage-card[data-tone="ok"] { border-left-color: var(--blue) }
+.stage-card[data-tone="warn"] { border-left-color: var(--gold) }
+.stage-card[data-tone="danger"] { border-left-color: var(--red) }
+.stage-card[data-tone="info"] { border-left-color: var(--brand) }
+.stage-card[data-tone="off"] { border-left-color: var(--line-2) }
 .sc-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px }
-.sc-amount { color: #f56c6c; font-weight: 600 }
-.sc-status { margin-left: auto; padding: 1px 9px; border-radius: 10px; font-size: 12px; background: #f4f4f5; color: #909399 }
-.sc-meta { margin: 6px 0 0; font-size: 12px; color: #909399 }
+.sc-amount { color: var(--red); font-weight: 600 }
+.sc-status { margin-left: auto; padding: 1px 9px; border-radius: 10px; font-size: 12px; background: #f5f5f5; color: var(--muted) }
+.sc-meta { margin: 6px 0 0; font-size: 12px; color: var(--muted) }
 /* 基类不再写死红色：具体色调由 dueClass 按逾期/临期判定追加 sc-danger / sc-warn */
 .sc-due { color: inherit }
-.sc-muted { color: #c0c4cc }
-.sc-warn { color: #e6a23c }
-.sc-danger { color: #f56c6c }
-.sc-desc { margin: 6px 0 0; white-space: pre-wrap; font-size: 13px; color: #606266 }
-.sc-link { display: inline-block; margin-top: 4px; font-size: 12px; color: #409eff }
+.sc-muted { color: #8a959e }
+.sc-warn { color: var(--gold) }
+.sc-danger { color: var(--red) }
+.sc-desc { margin: 6px 0 0; white-space: pre-wrap; font-size: 13px; color: var(--ink-2) }
+.sc-link { display: inline-block; margin-top: 4px; font-size: 12px; color: var(--brand) }
 /* 最终作品抽屉 */
 .work-view { display: flex; flex-direction: column; gap: 8px }
-.wv-title { margin: 0; font-size: 17px; color: #303133 }
-.wv-summary { margin: 0; font-size: 13px; line-height: 1.7; color: #606266 }
+.wv-title { margin: 0; font-size: 17px; color: var(--ink) }
+.wv-summary { margin: 0; font-size: 13px; line-height: 1.7; color: var(--ink-2) }
 .wv-chapters { list-style: none; margin: 6px 0 0; padding: 0 }
-.wv-chapter { border: 1px solid #ebeef5; border-radius: 6px; margin-bottom: 8px; background: #fff }
-.wv-chapter-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 9px 12px; font-size: 13px; color: #303133 }
-.wv-words { font-size: 12px; color: #909399 }
-.wv-off { font-size: 11.5px; color: #c0c4cc }
-.wv-content { padding: 4px 14px 12px; border-top: 1px dashed #ebeef5; font-size: 14px; line-height: 1.9; color: #5c5850 }
+.wv-chapter { border: 1px solid var(--line); border-radius: 6px; margin-bottom: 8px; background: #fff }
+.wv-chapter-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 9px 12px; font-size: 13px; color: var(--ink) }
+.wv-words { font-size: 12px; color: var(--muted) }
+.wv-off { font-size: 11.5px; color: #8a959e }
+.wv-content { padding: 4px 14px 12px; border-top: 1px dashed var(--line); font-size: 14px; line-height: 1.9; color: var(--ink-2) }
 .wv-content p { margin: 8px 0 0; white-space: pre-wrap }
-.history-toggle { border: 0; background: none; padding: 0; font-size: 12px; color: #409eff; cursor: pointer }
+.history-toggle { border: 0; background: none; padding: 0; font-size: 12px; color: var(--brand); cursor: pointer }
 </style>

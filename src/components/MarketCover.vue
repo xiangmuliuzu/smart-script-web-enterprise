@@ -30,7 +30,7 @@ watch(url, () => {
   position: relative;
   overflow: hidden;
   aspect-ratio: 3/4;
-  background: #e8e5dc;
+  background: var(--soft, #f5f5f5);
   border-radius: var(--r);
   isolation: isolate;
 }
@@ -47,15 +47,15 @@ watch(url, () => {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  background: linear-gradient(145deg, #e6ded0, #c6d6ce);
-  border: 1px solid #bac9bf;
-  color: #294a43;
+  background: linear-gradient(145deg, #eaf2f8, #d1e0eb);
+  border: 1px solid var(--line-2, #bdcad3);
+  color: var(--brand, #244e6b);
 }
 .illustrated:before {
   content: '';
   position: absolute;
   inset: 9px;
-  border: 1px solid #ffffff80;
+  border: 1px solid rgb(255 255 255 / 50%);
   z-index: -1;
 }
 .illustrated strong {

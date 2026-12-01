@@ -264,25 +264,25 @@ defineExpose({ load, loadTodo })
 .workspace-switch { display: flex; flex-wrap: wrap; align-items: baseline; gap: 22px; }
 .workspace-switch button { position: relative; padding: 0 0 4px; border: 0; background: none; color: var(--muted); font: inherit; cursor: pointer; }
 .workspace-switch button[aria-pressed="true"] { color: var(--ink); }
-.workspace-switch button[aria-pressed="true"]::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: var(--red); }
+.workspace-switch button[aria-pressed="true"]::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: var(--brand); }
 .section-tools { grid-column: -2 / -1; grid-row: 1; display: flex; align-items: center; gap: 14px; }
-.section-head .more { padding: 4px 0; border: 0; background: none; color: var(--brand); font-size: 14.5px; white-space: nowrap; cursor: pointer; }
+.section-head .more { padding: 4px 0; border: 0; background: none; color: var(--brand); font-size: 14.5px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .section-head .more:hover { text-decoration: underline; }
 .purchase-search-row { grid-column: 1 / -1; justify-self: end; width: min(100%, 520px); }
 .purchase-search-row input { width: 100%; height: 36px; padding: 5px 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: var(--ink); }
 .work-pager { margin-top: 18px; }
 .grid-empty { grid-column: 1 / -1; align-self: start; }
-.purchase-panel, .desk-workspace { max-height: calc(100vh - 152px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #c9c4b8 transparent; }
+.purchase-panel, .desk-workspace { max-height: calc(100vh - 152px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
 #purchase-section { overflow-y: auto; padding-right: 14px; }
 .desk-workspace { padding-right: 10px; }
 .aside-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 0 13px; }
-.aside-head h2 { margin: 0; font-size: 19px; font-weight: 500; }
-.aside-note { color: var(--red); font-size: 13.5px; }
-.aside-block { margin-top: 20px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, #fff 60%, var(--goldsoft)); }
-.aside-block h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 11px; color: var(--muted); font: 600 15px var(--sans); letter-spacing: .06em; }
-.aside-block .count { margin-left: auto; color: var(--red); font-weight: 400; }
+.aside-head h2 { margin: 0; font-size: 19px; font-weight: 700; }
+.aside-note { color: var(--brand2); font-size: 13.5px; font-weight: 600; }
+.aside-block { margin-top: 20px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.aside-block h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 11px; color: var(--muted); font: 700 15px var(--sans); letter-spacing: .06em; }
+.aside-block .count { margin-left: auto; color: var(--brand2); font-weight: 600; }
 .todo-item { display: block; width: 100%; margin-bottom: 9px; padding: 11px 13px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); text-align: left; cursor: pointer; }
-.todo-item:hover { border-color: var(--brand2); background: var(--brandsoft); }
+.todo-item:hover { border-color: #9ab1c1; background: #f0f6fb; }
 .todo-item:last-child { margin-bottom: 0; }
 .todo-item b { font-size: 14.5px; line-height: 1.55; }
 .todo-meta { display: block; margin-top: 5px; color: var(--muted); font-size: 13.5px; line-height: 1.55; }
@@ -305,8 +305,8 @@ defineExpose({ load, loadTodo })
 @media (hover: hover) {
   .aside-log > li:hover {
     background: var(--goldsoft);
-    border-color: color-mix(in srgb, var(--line), #aa8448 35%);
-    box-shadow: 0 3px 9px rgb(86 62 32 / 12%);
+    border-color: color-mix(in srgb, var(--line), #52758d 35%);
+    box-shadow: 0 3px 9px rgb(31 58 81 / 8%);
     transform: translateY(-2px);
   }
 }
@@ -314,14 +314,14 @@ defineExpose({ load, loadTodo })
   .aside-log > li { transition: none; }
   .aside-log > li:hover { transform: none; }
 }
-.aside-log button { display: block; width: 100%; padding: 8px 10px; border: 0; border-radius: inherit; background: none; color: #5c5850; text-align: left; font-size: 14.5px; cursor: pointer; }
+.aside-log button { display: block; width: 100%; padding: 8px 10px; border: 0; border-radius: inherit; background: none; color: var(--ink-2); text-align: left; font-size: 14.5px; cursor: pointer; }
 .aside-log button:hover { color: var(--brand); text-decoration: underline; }
 .aside-log time { display: block; margin-bottom: 3px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .todo-item .todo-order-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; }
 .todo-order-head b { min-width: 0; overflow-wrap: anywhere; }
-.todo-order-head em { flex: none; border-radius: 999px; padding: 2px 9px; background: var(--brandsoft); color: var(--brand); border: 1px solid rgba(44, 74, 82, .25); font-size: 12px; font-style: normal; }
-.order-todo[data-tone="cinnabar"] .todo-order-head em { background: var(--redsoft); color: var(--red); border-color: rgba(176, 58, 46, .25); }
-.order-todo[data-tone="ochre"] .todo-order-head em { background: var(--goldsoft); color: var(--gold); border-color: rgba(138, 98, 40, .28); }
+.todo-order-head em { flex: none; border-radius: 999px; padding: 2px 9px; background: var(--brandsoft); color: var(--brand); border: 1px solid rgb(36 78 107 / 25%); font-size: 12px; font-style: normal; }
+.order-todo[data-tone="cinnabar"] .todo-order-head em { background: var(--redsoft); color: var(--red); border-color: rgb(147 71 58 / 25%); }
+.order-todo[data-tone="ochre"] .todo-order-head em { background: var(--goldsoft); color: var(--gold); border-color: rgb(72 94 112 / 28%); }
 .todo-progress { display: flex; gap: 3px; margin-top: 10px; }
 .todo-progress span { flex: 1; margin: 0; border-top-color: var(--line); text-align: center; font-size: 10px; color: var(--muted); }
 .todo-progress span::before { content: ""; display: block; margin-bottom: 4px; border-top: 3px solid; border-top-color: inherit; border-radius: 999px; }

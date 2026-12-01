@@ -77,9 +77,9 @@ const rows = [
 .work-heading { display: flex; justify-content: space-between; align-items: start; gap: 7px; }
 .work h4 { margin: 0; color: var(--ink); font: 600 15px/1.4 var(--serif); }
 .work p { margin: 0; }
-.copyright { flex-shrink: 0; padding: 1px 6px; border-radius: 4px; color: #724b15; background: var(--goldsoft); font-size: 11px; }
+.copyright { flex-shrink: 0; padding: 1px 6px; border-radius: 4px; color: var(--gold); background: var(--goldsoft); font-size: 11px; }
 .copyright[data-registered="true"] { color: var(--brand); background: var(--brandsoft); }
-.facts, .tags, .description { color: #52635e; }
+.facts, .tags, .description { color: var(--muted); }
 .description { font-size: 12px; }
 .reason { font-size: 12px; color: var(--brand); }
 .comparison { overflow: auto; border: 1px solid var(--line); border-radius: 8px; }

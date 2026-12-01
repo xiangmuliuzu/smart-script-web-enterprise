@@ -560,7 +560,7 @@ onUnmounted(clearLocalPreview)
   box-sizing: border-box;
   height: 32px;
   padding: 0 10px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--line-2);
   border-radius: 4px;
   font-size: 13px;
   line-height: 30px;
@@ -578,19 +578,19 @@ onUnmounted(clearLocalPreview)
   padding: 0 14px;
 }
 
-.seal-card { display: flex; gap: 12px; border: 1px solid #ebeef5; border-radius: 6px; padding: 12px; margin-bottom: 10px; background: #fff; transition: box-shadow .15s; cursor: pointer }
-.seal-card:hover { box-shadow: 0 1px 4px rgba(0,0,0,.06) }
-.detail-card { display: flex; gap: 12px; border: 1px solid #ebeef5; border-radius: 6px; padding: 12px; margin-bottom: 14px; background: #fff }
+.seal-card { display: flex; gap: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin-bottom: 10px; background: #fff; transition: box-shadow .15s; cursor: pointer }
+.seal-card:hover { box-shadow: 0 1px 4px rgb(31 58 81 / 8%) }
+.detail-card { display: flex; gap: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin-bottom: 14px; background: #fff }
 
 .seal-cover {
   width: 88px; height: 88px; flex-shrink: 0; align-self: flex-start;
   border-radius: 4px; overflow: hidden;
-  background: linear-gradient(160deg, #E9E5DA 0%, #DAD5C7 100%);
-  display: grid; place-items: center; border: 1px solid #ebeef5;
+  background: linear-gradient(160deg, #eaf2f8 0%, #d1e0eb 100%);
+  display: grid; place-items: center; border: 1px solid var(--line);
 }
 .seal-cover.detail { width: 108px; height: 108px }
 .seal-cover img { width: 100%; height: 100%; object-fit: contain; background: #fff }
-.seal-cover .glyph { font-size: 28px; color: rgba(27,26,24,.18); font-weight: 600 }
+.seal-cover .glyph { font-size: 28px; color: rgb(31 58 81 / 18%); font-weight: 600 }
 .cover-hit { width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: zoom-in }
 .cover-hit img { width: 100%; height: 100%; object-fit: contain; display: block; background: #fff }
 
@@ -598,72 +598,72 @@ onUnmounted(clearLocalPreview)
 .seal-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
 .seal-top b { font-size: 14px }
 .mine-role { font-size: 12px }
-.seal-meta { font-size: 12.5px; color: #5c5850; margin: 0 }
-.seal-meta.reject { color: #f56c6c }
+.seal-meta { font-size: 12.5px; color: var(--ink-2); margin: 0 }
+.seal-meta.reject { color: var(--red) }
 .seal-foot { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 6px; gap: 8px }
 .seal-foot .cost { font-size: 12px; color: var(--muted) }
 .foot-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
 
 .status-tag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 500 }
-.tag-pending { background: #fdf6ec; color: #e6a23c }
-.tag-approved { background: #f0f9eb; color: #67c23a }
-.tag-rejected { background: #fef0f0; color: #f56c6c }
+.tag-pending { background: var(--goldsoft); color: var(--gold) }
+.tag-approved { background: var(--bluesoft); color: var(--blue) }
+.tag-rejected { background: var(--redsoft); color: var(--red) }
 
 .load-state { padding: 24px 0; text-align: center; color: var(--muted); font-size: 13px }
 .load-state.compact { padding: 12px 0 }
 
 .btn { border-radius: 4px; cursor: pointer }
 .btn.sm { padding: 4px 12px; font-size: 13px; height: 32px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center }
-.btn.quiet { background: var(--soft); border: 1px solid var(--line); color: #5c5850 }
-.btn.ghost { background: #fff; border: 1px solid #dcdfe6; color: #5c5850 }
-/* 主按钮：与顶栏头像圆标同色 var(--brand)=#2c4a52 */
+.btn.quiet { background: var(--soft); border: 1px solid var(--line); color: var(--ink-2) }
+.btn.ghost { background: #fff; border: 1px solid var(--line-2); color: var(--ink-2) }
+/* 主按钮：与顶栏头像圆标同色 var(--brand) */
 .btn.brand,
 .btn.sm.brand {
-  background: var(--brand, #2c4a52);
-  border: 1px solid var(--brand, #2c4a52);
+  background: var(--brand, #244e6b);
+  border: 1px solid var(--brand, #244e6b);
   color: #fff;
 }
 .btn.brand:hover:not(:disabled),
 .btn.sm.brand:hover:not(:disabled) {
-  background: var(--brand2, #4a6c74);
-  border-color: var(--brand2, #4a6c74);
+  background: var(--brand2, #52758d);
+  border-color: var(--brand2, #52758d);
 }
 .btn.brand:disabled { opacity: .55; cursor: not-allowed }
 
 .edit-wrap { display: flex; flex-direction: column; gap: 12px; min-height: 200px }
 .edit-row { display: flex; flex-direction: column; gap: 6px }
-.edit-label { font-size: 13px; color: #5c5850 }
+.edit-label { font-size: 13px; color: var(--ink-2) }
 .edit-input {
   width: 100%; box-sizing: border-box; height: 32px; padding: 0 10px;
-  border: 1px solid #dcdfe6; border-radius: 4px; font-size: 13px; outline: none;
+  border: 1px solid var(--line-2); border-radius: 4px; font-size: 13px; outline: none;
 }
-.edit-input:focus { border-color: var(--brand, #2c4a52); box-shadow: 0 0 0 2px rgba(44, 74, 82, .12) }
+.edit-input:focus { border-color: var(--brand, #244e6b); box-shadow: 0 0 0 2px rgb(36 78 107 / 12%) }
 .edit-note { font-size: 12px; margin: 0 }
 .edit-actions { display: flex; justify-content: flex-end; gap: 8px }
-.form-error { margin: 0; color: #f56c6c; font-size: 13px }
+.form-error { margin: 0; color: var(--red); font-size: 13px }
 
 .seal-drop {
   display: block; width: 100%; box-sizing: border-box; min-height: 84px; padding: 22px 16px;
-  text-align: center; background: #fafafa; border: 1px dashed #d9d9d9;
-  border-radius: 6px; color: #5c5850; line-height: 1.5; cursor: pointer; position: relative;
+  text-align: center; background: #f5f5f5; border: 1px dashed var(--line-2);
+  border-radius: 6px; color: var(--ink-2); line-height: 1.5; cursor: pointer; position: relative;
 }
-.seal-drop.done { border-style: solid; border-color: var(--brand, #2c4a52); background: var(--brandsoft, #e4ecec); color: var(--brand, #2c4a52) }
-.seal-preview { width: 120px; height: 120px; object-fit: contain; border: 1px solid #ebeef5; border-radius: 4px; background: #fff }
+.seal-drop.done { border-style: solid; border-color: var(--brand, #244e6b); background: var(--brandsoft, #eaf2f8); color: var(--brand, #244e6b) }
+.seal-preview { width: 120px; height: 120px; object-fit: contain; border: 1px solid var(--line); border-radius: 4px; background: #fff }
 
-.section-head { margin: 8px 0 10px; padding-bottom: 6px; border-bottom: 1px solid #ebeef5; font-size: 14px }
+.section-head { margin: 8px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); font-size: 14px }
 .material-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px }
 .material-list li {
   display: flex; justify-content: space-between; align-items: center; gap: 8px;
-  padding: 8px 10px; background: #fafafa; border: 1px solid #ebeef5; border-radius: 6px;
+  padding: 8px 10px; background: #f5f5f5; border: 1px solid var(--line); border-radius: 6px;
 }
-.material-name { color: #303133; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left }
+.material-name { color: var(--ink); max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left }
 .material-actions { display: flex; gap: 12px; align-items: center }
-.text-button { border: 0; background: none; color: var(--brand2, #4a6c74); cursor: pointer; padding: 0; font: inherit }
-.text-button:hover { color: var(--brand, #2c4a52) }
+.text-button { border: 0; background: none; color: var(--brand2, #52758d); cursor: pointer; padding: 0; font: inherit }
+.text-button:hover { color: var(--brand, #244e6b) }
 
 .preview-wrap { min-height: 200px }
-.preview-frame { display: grid; place-items: center; min-height: 360px; background: #f7f7f7; border-radius: 6px; padding: 12px }
+.preview-frame { display: grid; place-items: center; min-height: 360px; background: #f5f5f5; border-radius: 6px; padding: 12px }
 .preview-frame img { max-width: 100%; max-height: 70vh; object-fit: contain }
 .preview-frame.pdf { width: 100%; height: 70vh; border: 0; background: #fff; padding: 0 }
-.preview-text { max-height: 70vh; overflow: auto; padding: 16px; background: #fafafa; border-radius: 6px; white-space: pre-wrap; word-break: break-word }
+.preview-text { max-height: 70vh; overflow: auto; padding: 16px; background: #f5f5f5; border-radius: 6px; white-space: pre-wrap; word-break: break-word }
 </style>

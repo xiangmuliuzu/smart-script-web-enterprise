@@ -65,7 +65,7 @@ const roundCountdown = computed(() => countdown(props.demand.dueAt))
 <style scoped>
 .demand-card { position: relative; margin-bottom: 10px; padding: 16px 18px 14px; background: #fff; border: 1px solid var(--line); border-radius: var(--card-radius); cursor: pointer; transition: border-color .15s, background .15s }
 .demand-card::before { content: ""; position: absolute; left: -1px; top: -1px; bottom: -1px; width: 2px; background: transparent; transition: background .15s }
-.demand-card:hover { border-color: var(--brand2); background: #fcfbf8 }
+.demand-card:hover { border-color: #9ab1c1; background: #fff; box-shadow: 0 6px 16px rgb(31 58 81 / 8%) }
 .demand-card:hover::before { background: var(--brand) }
 .demand-card:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px }
 .dc-head { display: flex; align-items: baseline; gap: 12px }
@@ -73,24 +73,24 @@ const roundCountdown = computed(() => countdown(props.demand.dueAt))
 .dc-status { flex: none; padding: 1px 7px; border: 1px solid currentColor; border-radius: 999px; font-size: 11.5px; font-weight: 500; color: var(--muted); background: none }
 .dc-type { flex: none; padding: 1px 7px; border-radius: 999px; font-size: 11.5px; font-weight: 500; white-space: nowrap; color: var(--brand); background: var(--brandsoft) }
 .dc-type[data-type="script_storyboard"] { color: var(--gold); background: var(--goldsoft) }
-.dc-type[data-type="storyboard"] { color: #4a7c59; background: #e7f1e9 }
+.dc-type[data-type="storyboard"] { color: var(--blue); background: var(--bluesoft) }
 .dc-status[data-tone="warn"] { color: var(--gold) }
 .dc-status[data-tone="info"] { color: var(--brand) }
-.dc-status[data-tone="ok"] { color: #4a7c59 }
+.dc-status[data-tone="ok"] { color: var(--blue) }
 .dc-status[data-tone="danger"] { color: var(--red) }
 .dc-meta { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums }
 /* 审核条：待审核赭石、驳回红，与页面其余提示条同色系 */
-.dc-audit { margin: 8px 0 0; padding: 8px 11px; border-left: 3px solid var(--gold); background: var(--goldsoft); color: #6b4e19; font-size: 12.5px; line-height: 1.7 }
-.dc-audit-reject { border-left-color: var(--red); background: var(--redsoft); color: #7b3a33 }
+.dc-audit { margin: 8px 0 0; padding: 8px 11px; border-left: 3px solid var(--gold); background: var(--goldsoft); color: var(--gold); font-size: 12.5px; line-height: 1.7 }
+.dc-audit-reject { border-left-color: var(--red); background: var(--redsoft); color: #76392e }
 .dc-audit-reject b { color: var(--red) }
 .dc-audit-remark { display: block; margin-top: 3px }
 .dc-audit-tip { display: block; margin-top: 3px; color: var(--muted) }
-.dc-req { margin: 9px 0 0; font-size: 13px; color: #5c5850; line-height: 1.7 }
+.dc-req { margin: 9px 0 0; font-size: 13px; color: var(--ink-2); line-height: 1.7 }
 .dc-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 11px; padding-top: 10px; border-top: 1px dashed var(--line); flex-wrap: wrap }
 .dc-cost { font-size: 12.5px; color: var(--muted) }
 .dc-actions { display: flex; gap: 8px; flex-wrap: wrap }
 .dc-danger { color: var(--red); font-weight: 600; margin-left: 6px }
-.dc-ok { color: #4a7c59 }
+.dc-ok { color: var(--blue) }
 .dc-count { margin-left: 6px }
 .dc-urgent { color: var(--gold); font-weight: 600 }
 </style>

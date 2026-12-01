@@ -426,14 +426,14 @@ onBeforeUnmount(() => {
   max-height: 72vh;
   overflow: auto;
   padding: 8px 4px 20px;
-  color: #243d37;
+  color: var(--ink);
 }
 .market-detail aside {
   font-size: 14px;
 }
 .market-detail aside small {
   display: block;
-  color: #716b61;
+  color: var(--muted);
   line-height: 1.7;
   margin-top: 12px;
 }
@@ -457,10 +457,10 @@ onBeforeUnmount(() => {
   white-space: pre-wrap;
   font-size: 16px;
   line-height: 1.95;
-  color: #5e665f;
+  color: var(--muted);
 }
 .market-eyebrow {
-  color: #8a6228;
+  color: var(--gold);
   font-size: 12px;
   letter-spacing: 0.18em;
 }
@@ -473,10 +473,10 @@ onBeforeUnmount(() => {
 }
 .chapter-heading span {
   font-size: 12px;
-  color: #716b61;
+  color: var(--muted);
 }
 .market-chapters {
-  border-top: 1px solid #ded9ce;
+  border-top: 1px solid var(--line);
   max-height: 300px;
   overflow: auto;
 }
@@ -487,16 +487,16 @@ onBeforeUnmount(() => {
   gap: 20px;
   text-align: left;
   border: 0;
-  border-bottom: 1px solid #e8e3d9;
+  border-bottom: 1px solid var(--line);
   padding: 16px 8px;
   background: transparent;
-  color: #2c4a52;
+  color: var(--brand);
 }
 .market-chapters button:hover {
-  background: #edf2ec;
+  background: var(--brandsoft);
 }
 .market-chapters button:disabled {
-  color: #a5a49d;
+  color: var(--muted);
   cursor: not-allowed;
 }
 .market-chapters small {
@@ -510,7 +510,7 @@ onBeforeUnmount(() => {
   margin-top: 28px;
 }
 .market-storyboards {
-  border-top: 1px solid #ded9ce;
+  border-top: 1px solid var(--line);
   max-height: 300px;
   overflow: auto;
 }
@@ -522,16 +522,16 @@ onBeforeUnmount(() => {
   gap: 20px;
   text-align: left;
   border: 0;
-  border-bottom: 1px solid #e8e3d9;
+  border-bottom: 1px solid var(--line);
   padding: 14px 8px;
   background: transparent;
-  color: #2c4a52;
+  color: var(--brand);
 }
-.market-storyboards button:hover { background: #edf2ec; }
-.market-storyboards button:disabled { color: #a5a49d; cursor: not-allowed; }
+.market-storyboards button:hover { background: var(--brandsoft); }
+.market-storyboards button:disabled { color: var(--muted); cursor: not-allowed; }
 .market-storyboards button > span { display: grid; gap: 4px; min-width: 0; }
 .market-storyboards button small { white-space: nowrap; }
-.market-storyboards button span small { color: #817564; }
+.market-storyboards button span small { color: var(--muted); }
 .storyboard-reader article { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 16px; }
 .market-reader {
   max-height: 66vh;
@@ -540,7 +540,7 @@ onBeforeUnmount(() => {
 }
 .reader-kicker,
 .reader-limit {
-  color: #817564;
+  color: var(--muted);
   font-size: 13px;
   line-height: 1.8;
 }
@@ -550,7 +550,7 @@ onBeforeUnmount(() => {
   white-space: pre-wrap;
 }
 .reader-limit {
-  border-top: 1px solid #ded9ce;
+  border-top: 1px solid var(--line);
   margin-top: 30px;
   padding-top: 20px;
 }
@@ -565,20 +565,20 @@ onBeforeUnmount(() => {
   max-width: 180px;
   min-height: 42px;
   padding: 8px 12px;
-  border: 1px solid #b8c8be;
+  border: 1px solid var(--line-2);
   border-radius: 6px;
-  background: #eff5f1;
-  color: #295345;
+  background: var(--brandsoft);
+  color: var(--brand);
   font: inherit;
   cursor: pointer;
 }
 .chapter-reader-nav button:hover:not(:disabled) {
-  background: #e0ede5;
+  background: #d1e0eb;
 }
 .chapter-reader-nav button:disabled {
-  border-color: #dedfd9;
-  background: #f4f4ef;
-  color: #747871;
+  border-color: var(--line);
+  background: var(--soft);
+  color: var(--muted);
   cursor: not-allowed;
 }
 .market-inquiry {
@@ -594,7 +594,7 @@ onBeforeUnmount(() => {
 }
 .market-inquiry :is(input, select, textarea) {
   padding: 12px;
-  border: 1px solid #ccc9bf;
+  border: 1px solid var(--line-2);
   border-radius: 4px;
   width: 100%;
   font: inherit;
@@ -602,10 +602,10 @@ onBeforeUnmount(() => {
 }
 .inquiry-work {
   font-size: 20px;
-  color: #2c4a52;
+  color: var(--brand);
 }
 .copyright-note {
-  background: #f5eedf;
+  background: var(--goldsoft);
   padding: 14px;
   line-height: 1.8;
 }
@@ -616,7 +616,7 @@ onBeforeUnmount(() => {
   padding: 12px 0;
 }
 .market-error {
-  color: #ae382e;
+  color: var(--red);
 }
 @media (max-width: 680px) {
   .market-detail {

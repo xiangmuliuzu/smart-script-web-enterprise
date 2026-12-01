@@ -344,12 +344,12 @@ watch([visible, tab], ([open, currentTab]) => { if (open && currentTab === 'feed
 
 <style scoped>
 .account-content {
-  --line: #dcd8ce;
-  --ink: #1b1a18;
-  --muted: #716b61;
-  --brand: #2c4a52;
-  --brand2: #4a6c74;
-  --brandsoft: #e4ecec;
+  --line: #dee5ea;
+  --ink: #171e26;
+  --muted: #626b73;
+  --brand: #244e6b;
+  --brand2: #52758d;
+  --brandsoft: #eaf2f8;
 }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 24px 0 10px; }
 .section-head:first-child { margin-top: 0; }
@@ -367,12 +367,12 @@ watch([visible, tab], ([open, currentTab]) => { if (open && currentTab === 'feed
 .profile-actions { display: flex; gap: 12px; }
 .account-note { margin: 0; padding: 10px 12px; border-radius: var(--r); background: var(--brandsoft); color: var(--brand); }
 .account-note[data-status="REJECTED"] { background: var(--redsoft); color: var(--red); }
-.account-note[data-status="APPROVED"] { background: #e6efe8; color: #2c4a36; }
+.account-note[data-status="APPROVED"] { background: var(--bluesoft); color: var(--blue); }
 .feedback-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .feedback-heading :deep(.tabs) { margin: 0; overflow-y: hidden; }
 .feedback-help { position: relative; flex: none; color: var(--muted); font-size: 13px; }
 .feedback-help button { padding: 0; border: 0; background: none; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
-.feedback-popover { display: none; position: absolute; z-index: 5; top: 100%; right: 0; width: min(320px, 80vw); padding: 12px 16px; background: #fff; border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 8px 24px #0002; line-height: 1.6; }
+.feedback-popover { display: none; position: absolute; z-index: 5; top: 100%; right: 0; width: min(320px, 80vw); padding: 12px 16px; background: #fff; border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 8px 24px rgb(31 58 81 / 12%); line-height: 1.6; }
 .feedback-popover p { margin: 6px 0; }
 .feedback-help:hover .feedback-popover, .feedback-help.open .feedback-popover, .feedback-help:focus-within .feedback-popover { display: block; }
 .feedback-list li > div { min-width: 0; }

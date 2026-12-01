@@ -159,21 +159,21 @@ async function syncQuote(amountFen) {
 </script>
 
 <style scoped>
-.template-panel { border-top: 1px solid #ebeef5; background: #fafbfc; display: flex; flex-direction: column; max-height: 260px }
+.template-panel { border-top: 1px solid var(--line); background: #f8fafc; display: flex; flex-direction: column; max-height: 260px }
 .template-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 12px 0 }
 .template-head b { font-size: 13px }
-.template-tabs { display: flex; gap: 16px; padding: 0 12px; border-bottom: 1px solid #ebeef5 }
-.template-tab { border: 0; background: transparent; padding: 8px 0; font-size: 13px; color: #5c5850; cursor: pointer; border-bottom: 2px solid transparent }
+.template-tabs { display: flex; gap: 16px; padding: 0 12px; border-bottom: 1px solid var(--line) }
+.template-tab { border: 0; background: transparent; padding: 8px 0; font-size: 13px; color: var(--ink-2); cursor: pointer; border-bottom: 2px solid transparent }
 .template-tab.active { color: var(--brand); font-weight: 600; border-bottom-color: var(--brand) }
 .template-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 12px }
 .template-empty { text-align: center; padding: 16px 0; font-size: 12px }
-.template-item { background: #fff; border: 1px solid #ebeef5; border-radius: 6px; margin-bottom: 6px; overflow: hidden }
+.template-item { background: #fff; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 6px; overflow: hidden }
 .template-item.expanded { border-color: var(--brand) }
-.template-text { padding: 9px 12px; font-size: 13px; line-height: 1.5; color: #303133; cursor: pointer; word-break: break-word }
-.template-item:not(.expanded) .template-text:hover { background: #f5f7fa }
+.template-text { padding: 9px 12px; font-size: 13px; line-height: 1.5; color: var(--ink); cursor: pointer; word-break: break-word }
+.template-item:not(.expanded) .template-text:hover { background: var(--soft) }
 .price-slot { color: var(--gold); font-weight: 500; padding: 0 4px; border-bottom: 1px solid var(--gold); margin: 0 2px }
 .price-row { display: flex; align-items: center; gap: 8px; padding: 0 12px 10px }
 .price-row .yen-sign { font-size: 16px; font-weight: 600; color: var(--gold) }
-.price-input { flex: 1; padding: 5px 10px; border: 1px solid #dcdfe6; border-radius: 4px; font-size: 14px; outline: none }
+.price-input { flex: 1; padding: 5px 10px; border: 1px solid var(--line-2); border-radius: 4px; font-size: 14px; outline: none }
 .price-input:focus { border-color: var(--brand) }
 </style>

@@ -317,7 +317,7 @@ onMounted(loadOrigin)
 .page-head { margin: 24px 0 20px }
 .page-title { margin: 0 0 6px; font-size: clamp(26px, 3vw, 34px); line-height: 1.3 }
 .page-note { margin: 0; color: var(--muted); font-size: 14px }
-.audit-remark { margin: 0 0 16px; padding: 10px 14px; border-radius: var(--r); border-left: 3px solid var(--red); background: var(--redsoft); color: #7b3a33; font-size: 13px; line-height: 1.7 }
+.audit-remark { margin: 0 0 16px; padding: 10px 14px; border-radius: var(--r); border-left: 3px solid var(--red); background: var(--redsoft); color: #76392e; font-size: 13px; line-height: 1.7 }
 .audit-remark b { display: block; color: var(--red); margin-bottom: 3px }
 .pub-form { display: flex; flex-direction: column; gap: 16px }
 .form-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 14px }
@@ -346,11 +346,11 @@ onMounted(loadOrigin)
 .type-card.active b { color: var(--brand) }
 .type-card input { margin: 0; accent-color: var(--brand) }
 .file-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px }
-.field-label { font-size: 12.5px; color: #606266 }
+.field-label { font-size: 12.5px; color: var(--ink-2) }
 .file-input { display: none }
-.file-name { font-size: 12.5px; color: #67c23a }
-.link-btn { border: none; background: none; color: #f56c6c; font-size: 12px; cursor: pointer; margin-left: 6px; padding: 0 }
-.file-error { margin: 6px 0 0; font-size: 12px; color: #f56c6c }
+.file-name { font-size: 12.5px; color: var(--blue) }
+.link-btn { border: none; background: none; color: var(--red); font-size: 12px; cursor: pointer; margin-left: 6px; padding: 0 }
+.file-error { margin: 6px 0 0; font-size: 12px; color: var(--red) }
 @media (max-width: 680px) {
   .type-grid { grid-template-columns: minmax(0, 1fr) }
   .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }

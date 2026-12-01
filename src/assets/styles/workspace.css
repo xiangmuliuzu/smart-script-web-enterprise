@@ -1,24 +1,44 @@
 /* 登录后的采购工作区沿用创作者端的纸色、字体与细线分区，登录页保留独立样式。 */
 .enterprise-portal {
-  --bg: #f6f4ef;
-  --surface: #f6f4ef;
-  --soft: #edeae2;
-  --ink: #1b1a18;
-  --muted: #716b61;
-  --line: #dcd8ce;
-  --brand: #2c4a52;
-  --brand2: #4a6c74;
-  --brandsoft: #e4ecec;
-  --gold: #8a6228;
-  --goldsoft: #f5eedf;
-  --red: #b03a2e;
-  --redsoft: #f5e6e3;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --soft: #f5f5f5;
+  --ink: #171e26;
+  --ink-2: #37434e;
+  --muted: #626b73;
+  --line: #dee5ea;
+  --line-2: #bdcad3;
+  --brand: #244e6b;
+  --brand2: #52758d;
+  --brandsoft: #eaf2f8;
+  --gold: #485e70;
+  --goldsoft: #f3f6f8;
+  --red: #93473a;
+  --redsoft: #fbefeb;
+  --blue: #285c7e;
+  --bluesoft: #edf5fb;
+  /* 创作者端同步桥接别名：platform-chat.css、ContractPanel 等共用组件按这套名字取色。 */
+  --paper: #ffffff;
+  --paper-2: #ffffff;
+  --paper-3: #f5f5f5;
+  --ink-3: #626b73;
+  --rule: #dee5ea;
+  --rule-2: #bdcad3;
+  --indigo: #244e6b;
+  --indigo-dim: #52758d;
+  --indigo-wash: #eaf2f8;
+  --cinnabar: #93473a;
+  --cinnabar-w: #fbefeb;
+  --bamboo: #285c7e;
+  --bamboo-w: #edf5fb;
+  --ochre: #485e70;
+  --ochre-w: #f3f6f8;
   --topbar-height: 56px;
-  --workspace-background: linear-gradient(145deg, var(--goldsoft) 0%, var(--bg) 52%, #fff 100%) fixed;
-  --el-color-primary: var(--brand);
-  --el-color-primary-light-9: var(--brandsoft);
-  --el-bg-color: var(--surface);
-  --el-border-color: var(--line);
+  --workspace-background: #ffffff;
+  --el-color-primary: #244e6b;
+  --el-color-primary-light-9: #eaf2f8;
+  --el-bg-color: #ffffff;
+  --el-border-color: #dee5ea;
   min-height: 100vh;
   color: var(--ink);
   font-size: 15px;
@@ -26,6 +46,7 @@
   letter-spacing: .01em;
   background: var(--workspace-background);
 }
+body { background: #fff; }
 .enterprise-portal :is(h1, h2, h3) { font-family: var(--serif); }
 .enterprise-portal :is(button, input, select, textarea) { font-family: var(--sans); }
 .enterprise-portal .topbar { height: var(--topbar-height); padding: 0 26px; gap: 20px; border-bottom: 0; background: transparent; }
@@ -34,31 +55,31 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: rgb(255 253 247 / .68);
+  background: rgb(255 255 255 / .78);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   mask-image: linear-gradient(#000 35%, transparent);
   pointer-events: none;
 }
 .enterprise-portal .topbar .brand { color: var(--ink); }
-.enterprise-portal .topbar .brand strong { font-size: 19px; font-weight: 600; }
+.enterprise-portal .topbar .brand strong { font-size: 19px; font-weight: 700; }
 .enterprise-portal .topbar .brand span { font-size: 13px; color: var(--muted); }
 .enterprise-portal .nav { align-self: auto; gap: 2px; }
-.enterprise-portal .nav button { padding: 7px 13px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: #5c5850; font-size: 16px; transition: color .15s, border-color .15s; }
+.enterprise-portal .nav button { padding: 7px 13px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--ink-2); font-size: 16px; transition: color .15s, border-color .15s; }
 .enterprise-portal .nav button:hover, .enterprise-portal .nav button[aria-current="page"] { color: var(--ink); }
-.enterprise-portal .nav button[aria-current="page"] { border-bottom-color: var(--brand); font-weight: 500; }
+.enterprise-portal .nav button[aria-current="page"] { border-bottom-color: var(--brand); font-weight: 700; }
 /* prototype.css 里有一条原型脚本遗留的隐藏规则 .topbar .nav button:nth-child(2),:nth-child(4){display:none}，
    会把新增的第二个顶级页签（任务广场）吃掉；这里用更高优先级把它放回来。
    当前 nav 只有 2 个页签，将来若加第 4 个顶级页签，需同样把 :nth-child(4) 放回来。 */
 .enterprise-portal .topbar .nav > button:nth-child(2) { display: inline-block; }
 .enterprise-portal .top-actions { gap: 20px; }
-.enterprise-portal .top-action { font-size: 14px; color: #5c5850; }
+.enterprise-portal .top-action { font-size: 14px; color: var(--ink-2); }
 .enterprise-portal .company-mark { width: 28px; height: 28px; background: var(--brand); color: #fff; }
 .enterprise-portal .avatar-btn { display: flex; align-items: center; gap: 8px; padding: 3px 7px; border: 0; border-radius: var(--r); background: none; color: var(--ink); font-size: 15px; cursor: pointer; }
 .enterprise-portal .avatar-btn:hover { background: var(--soft); }
 .enterprise-portal .account-name { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.portal-account-menu .account-who { display: grid; gap: 2px; padding: 8px 16px; border-bottom: 1px solid #dcd8ce; color: #1b1a18; }
-.portal-account-menu .account-who span { color: #716b61; font-size: 12px; }
+.portal-account-menu .account-who { display: grid; gap: 2px; padding: 8px 16px; border-bottom: 1px solid var(--line); color: var(--ink); }
+.portal-account-menu .account-who span { color: var(--muted); font-size: 12px; }
 .enterprise-portal .portal-main { padding: 38px 46px 100px; }
 .enterprise-portal .split { grid-template-columns: minmax(0, 4fr) minmax(258px, 1fr); gap: 28px; align-items: start; }
 .enterprise-portal .split > aside { min-width: 0; border-left: 1px solid var(--line); padding-left: 22px; }
@@ -67,8 +88,9 @@
 .enterprise-portal :is(.section-panel, .side-panel) { border: 0; border-radius: 0; background: transparent; }
 .enterprise-portal .purchase-panel { container: purchase-shelf / inline-size; min-width: 0; overflow: visible; }
 .enterprise-portal .purchase-panel > .section-head { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; padding: 0 0 14px; border-bottom: 0; }
-.enterprise-portal .purchase-panel > .section-head h2 { font-size: 28px; font-weight: 600; }
+.enterprise-portal .purchase-panel > .section-head h2 { font-size: 28px; font-weight: 700; }
 .enterprise-portal .purchase-panel > .section-head span { font-size: 14.5px; }
+.enterprise-portal .purchase-panel > .section-head > div > span { color: var(--brand2); font-weight: 600; }
 .enterprise-portal .purchase-filter {
   position: absolute;
   z-index: 8;
@@ -82,10 +104,10 @@
   border: 1px solid var(--line);
   border-radius: var(--card-radius);
   background: #fff;
-  box-shadow: 0 8px 20px rgb(45 37 21 / 12%);
+  box-shadow: 0 8px 20px rgb(31 58 81 / 12%);
 }
 .enterprise-portal .purchase-filter .field { margin: 0; min-width: 0; color: var(--muted); font-size: 13px; }
-.enterprise-portal .purchase-filter select { width: 100%; min-width: 0; height: 36px; padding: 5px 8px; background: #fff; border-radius: var(--r); border-color: #c9c4b8; font-size: 13px; }
+.enterprise-portal .purchase-filter select { width: 100%; min-width: 0; height: 36px; padding: 5px 8px; background: #fff; border-radius: var(--r); border-color: var(--line-2); font-size: 13px; }
 .enterprise-portal .purchase-filter > button { justify-self: end; height: 36px; }
 @container purchase-shelf (min-width: 1320px) {
   .enterprise-portal .purchase-panel > .section-head { grid-template-columns: fit-content(28%) minmax(0, 1fr) auto; align-items: center; }
@@ -111,7 +133,7 @@
   gap: 12px;
 }
 .enterprise-portal .purchase-card {
-  --purchase-card-surface: color-mix(in srgb, #fff 60%, var(--goldsoft));
+  --purchase-card-surface: #fff;
   display: grid;
   grid-template-columns: min(34%, calc((var(--work-card-height) - 26px) * .75)) minmax(0, 1fr);
   height: var(--work-card-height);
@@ -126,8 +148,8 @@
 }
 .enterprise-portal .purchase-card:hover {
   background: var(--purchase-card-surface);
-  border-color: var(--brand2);
-  box-shadow: 0 5px 18px rgba(27, 26, 24, .07);
+  border-color: #9ab1c1;
+  box-shadow: 0 6px 16px rgb(31 58 81 / 8%);
   transform: translateY(-1px);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -135,22 +157,22 @@
   .enterprise-portal .purchase-card:hover { transform: none; }
 }
 .enterprise-portal .purchase-card:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-.enterprise-portal .purchase-cover-area { position: relative; display: grid; place-items: center; aspect-ratio: 3 / 4; overflow: hidden; padding: 0; border: 0; border-radius: 8px; background: #e9e5da; }
+.enterprise-portal .purchase-cover-area { position: relative; display: grid; place-items: center; aspect-ratio: 3 / 4; overflow: hidden; padding: 0; border: 0; border-radius: 8px; background: #eaf2f8; }
 .enterprise-portal .purchase-cover-area img, .enterprise-portal .work-detail-cover img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }
 .enterprise-portal .purchase-status { position: absolute; right: 9px; top: 9px; left: auto; width: auto; max-width: calc(100% - 18px); padding: 3px 6px; border: 1px solid currentColor; border-radius: 2px; background: var(--bg); font-size: 13px; font-weight: 400; }
 .enterprise-portal .purchase-status.pending { background: var(--bg); }
 .enterprise-portal .purchase-summary { min-width: 0; padding: 0; }
 .enterprise-portal .purchase-summary :is(h3, p) { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; -webkit-line-clamp: 2; }
-.enterprise-portal .purchase-summary h3 { margin: 0 0 4px; font-size: 16px; font-weight: 600; line-height: 1.3; -webkit-line-clamp: 1; }
-.enterprise-portal .purchase-summary p { margin: 0; height: 2lh; min-height: 0; max-height: none; font-size: 13px; line-height: 1.3; color: #5c5850; }
+.enterprise-portal .purchase-summary h3 { margin: 0 0 4px; font-size: 17px; font-weight: 700; line-height: 1.3; -webkit-line-clamp: 1; }
+.enterprise-portal .purchase-summary p { margin: 0; height: 2lh; min-height: 0; max-height: none; font-size: 13px; line-height: 1.3; color: var(--ink-2); }
 .enterprise-portal .purchase-card-foot { display: grid; gap: 1px; margin-top: 4px; padding: 0; border: 0; font-size: 11px; line-height: 1.3; }
 .enterprise-portal .purchase-card-foot span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .enterprise-portal .purchase-card-foot strong { font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .enterprise-portal .tag { border-radius: 999px; }
 .enterprise-portal .btn { border-radius: var(--r); }
-.enterprise-portal .btn:hover { background: #24434a; }
+.enterprise-portal .btn:hover { background: #1c3e56; }
 .enterprise-portal .btn.ghost { background: transparent; }
-.enterprise-portal .btn.light { border-color: #c3d1cf; }
+.enterprise-portal .btn.light { border-color: #b7cbd9; }
 .enterprise-portal .btn:is(.ghost, .light):hover { background: var(--brandsoft); }
 
 /* 详情、交易、消息和账号延续同一套纸色面板及分隔线。 */
@@ -184,8 +206,8 @@
 .enterprise-portal .conversation-item[data-active="true"] { background: var(--bg); box-shadow: inset 2px 0 var(--brand); }
 .enterprise-portal :is(.conversation-filter select, .conversation-compose input) { background: var(--bg); border-radius: var(--r); }
 .enterprise-portal .conversation-bubble { background: var(--soft); border-radius: var(--r); }
-.enterprise-portal .conversation-message.me .conversation-bubble { background: var(--brandsoft); border-color: #c3d1cf; }
-.enterprise-portal .chapter-reader-content { color: #5c5850; }
+.enterprise-portal .conversation-message.me .conversation-bubble { background: var(--brandsoft); border-color: #b7cbd9; }
+.enterprise-portal .chapter-reader-content { color: var(--ink-2); }
 .enterprise-portal .chapter-reader-meta span { border-radius: 2px; }
 
 @media (max-width: 1180px) {
@@ -217,7 +239,7 @@
 .enterprise-portal .nav-group:last-of-type { border-right: 0; }
 .enterprise-portal .nav-icon {
   position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px;
-  background: none; border: 0; padding: 3px 9px; border-radius: 2px; color: #5c5850;
+  background: none; border: 0; padding: 3px 9px; border-radius: 2px; color: var(--ink-2);
   cursor: pointer; transition: background .15s, color .15s;
 }
 .enterprise-portal .nav-icon:hover { background: var(--soft); color: var(--brand); }
@@ -230,22 +252,23 @@
 /* ===== 线装台本封面：装订压痕 + 竖排题签 + 底纹大字 ===== */
 .enterprise-portal .script-cover {
   position: relative; overflow: hidden;
-  background: linear-gradient(155deg, #EAE5D9 0%, #DDD6C6 100%);
-  box-shadow: inset 10px 0 0 rgba(27, 26, 24, .03), inset 11px 0 0 rgba(27, 26, 24, .12);
+  background: linear-gradient(155deg, #f6fafc 0%, #e4edf3 100%);
+  box-shadow: inset 10px 0 0 rgb(36 78 107 / .03), inset 11px 0 0 rgb(36 78 107 / .14);
+  border: 1px solid var(--line);
 }
 .enterprise-portal .script-cover::before {
   content: ""; position: absolute; left: 11px; top: 0; bottom: 0; width: 1px;
-  background: repeating-linear-gradient(to bottom, transparent 0, transparent 22px, rgba(27, 26, 24, .28) 22px, rgba(27, 26, 24, .28) 30px);
+  background: repeating-linear-gradient(to bottom, transparent 0, transparent 22px, rgb(36 78 107 / .28) 22px, rgb(36 78 107 / .28) 30px);
 }
 .enterprise-portal .script-slip {
   position: relative; z-index: 1; padding: 12px 7px; max-height: 76%; max-width: calc(100% - 36px); overflow: hidden;
   writing-mode: vertical-rl; font-family: var(--serif); font-size: 14px; font-weight: 600; letter-spacing: .16em; line-height: 1.4;
-  color: var(--ink); background: #FCFBF8; border: 1px solid #C9C4B8; box-shadow: 0 2px 6px rgba(27, 26, 24, .06);
+  color: var(--ink); background: #fff; border: 1px solid var(--line-2); box-shadow: 0 2px 6px rgb(31 58 81 / 6%);
 }
-.enterprise-portal .script-slip::after { content: ""; position: absolute; inset: 2px; border: 1px solid rgba(176, 58, 46, .22); pointer-events: none; }
+.enterprise-portal .script-slip::after { content: ""; position: absolute; inset: 2px; border: 1px solid rgb(147 71 58 / .22); pointer-events: none; }
 .enterprise-portal .script-cover .bg-glyph {
   position: absolute; right: -8px; bottom: -14px; font-family: var(--serif); font-size: 64px; font-weight: 700;
-  color: rgba(27, 26, 24, .055); line-height: 1; pointer-events: none; user-select: none;
+  color: rgb(36 78 107 / .08); line-height: 1; pointer-events: none; user-select: none;
 }
 .enterprise-portal .purchase-cover-area.script-cover .script-slip { font-size: 13px; }
 .enterprise-portal .purchase-cover-area.script-cover::before { left: 11px; }
@@ -253,15 +276,15 @@
 .enterprise-portal .work-detail-cover.script-cover .bg-glyph { font-size: 38px; right: -4px; bottom: -6px; }
 .enterprise-portal .work-detail-cover.script-cover::before { left: 8px; }
 
-/* ===== 印泥状态章：双线内框 + 微倾角 + 宣纸毛玻璃底 ===== */
+/* ===== 印泥状态章：双线内框 + 微倾角 + 纸面毛玻璃底 ===== */
 .enterprise-portal .purchase-status {
   border: 1.5px solid currentColor; outline: 1px solid currentColor; outline-offset: -4px; border-radius: 1px;
-  background: rgba(252, 251, 248, .94); backdrop-filter: blur(4px); color: var(--brand);
+  background: rgb(255 255 255 / 96%); backdrop-filter: blur(4px); color: var(--brand);
   font-family: var(--serif); font-weight: 600; letter-spacing: .04em;
-  transform: rotate(-2.5deg); box-shadow: 0 2px 6px rgba(27, 26, 24, .08);
+  transform: rotate(-2.5deg); box-shadow: 0 2px 6px rgb(31 58 81 / 8%);
   z-index: 2;
 }
-.enterprise-portal .purchase-status.pending { background: rgba(252, 251, 248, .94); color: var(--gold); }
+.enterprise-portal .purchase-status.pending { background: rgb(255 255 255 / 96%); color: var(--gold); }
 
 /* ===== 采购进度：已完成黛青、交割中赭石、待签署朱砂 ===== */
 .enterprise-portal .work-progress li.current:before { border-color: var(--red); background: var(--redsoft); }
@@ -286,3 +309,26 @@
   .enterprise-portal .top-actions::-webkit-scrollbar { display: none; }
   .enterprise-portal .account-name { display: none; }
 }
+
+/* ===== 与创作者端工作台同一套纸面密度：标题加粗、卡片白底冷线、悬停浅靛蓝 ===== */
+.enterprise-portal .workspace-switch h2,
+.enterprise-portal .desk-workspace .aside-head h2,
+.enterprise-portal .desk-workspace .aside-block h3 { font-weight: 700; }
+.enterprise-portal .workspace-switch button[aria-pressed="true"] { color: var(--ink); font-weight: 700; }
+.enterprise-portal .workspace-switch button[aria-pressed="true"]::after { background: var(--brand); }
+.enterprise-portal .desk-workspace .aside-note { color: var(--brand2); font-weight: 600; }
+.enterprise-portal .desk-workspace .aside-block .count { color: var(--brand2); font-weight: 600; }
+.enterprise-portal .desk-workspace > .aside-block { background: #fff; border-color: var(--line); }
+.enterprise-portal .desk-workspace .todo-order-head b,
+.enterprise-portal .activity-list .aside-log > li { font-weight: 700; }
+.enterprise-portal .activity-list .aside-log time { font-weight: 400; }
+.enterprise-portal .desk-workspace .order-todo[data-tone] .todo-order-head em { border-color: var(--line-2); font-weight: 700; }
+.enterprise-portal .desk-workspace .order-todo[data-tone="cinnabar"] .todo-order-head em { border-color: #eccdc4; }
+.enterprise-portal .desk-workspace .order-todo[data-tone="ochre"] .todo-order-head em { border-color: #c5d9e8; color: var(--bamboo); background: var(--bamboo-w); }
+.enterprise-portal .desk-workspace .order-todo[data-tone="ochre"] .todo-progress span.current { border-top-color: var(--bamboo); color: var(--bamboo); }
+.enterprise-portal .desk-workspace .aside-log > li:hover {
+  background: #f0f6fb;
+  border-color: #bbd1e0;
+  box-shadow: 0 3px 9px rgb(31 58 81 / 6%);
+}
+.enterprise-portal .desk-workspace .todo-item:hover { border-color: #9ab1c1; background: #f0f6fb; }

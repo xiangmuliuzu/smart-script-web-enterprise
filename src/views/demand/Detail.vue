@@ -165,50 +165,50 @@ onMounted(load)
 .dd-title-wrap { flex: 1; min-width: 240px }
 .dd-head h2 { margin: 0 0 8px; font-size: 19px }
 .dd-tags { display: flex; gap: 6px; flex-wrap: wrap; align-items: center }
-.dd-status { padding: 1px 9px; border-radius: 10px; font-size: 12px; font-weight: 500; background: #f4f4f5; color: #909399 }
-.dd-status[data-tone="warn"] { background: #fdf6ec; color: #e6a23c }
-.dd-status[data-tone="info"] { background: #ecf5ff; color: #409eff }
-.dd-status[data-tone="ok"] { background: #f0f9eb; color: #67c23a }
-.dd-status[data-tone="danger"] { background: #fef0f0; color: #f56c6c }
-.chip-lite { border: 1px solid #c9c4b8; border-radius: 12px; padding: 1px 10px; font-size: 12px; color: #5c5850 }
+.dd-status { padding: 1px 9px; border-radius: 10px; font-size: 12px; font-weight: 500; background: #f5f5f5; color: var(--muted) }
+.dd-status[data-tone="warn"] { background: var(--goldsoft); color: var(--gold) }
+.dd-status[data-tone="info"] { background: var(--brandsoft); color: var(--brand) }
+.dd-status[data-tone="ok"] { background: var(--bluesoft); color: var(--blue) }
+.dd-status[data-tone="danger"] { background: var(--redsoft); color: var(--red) }
+.chip-lite { border: 1px solid var(--line-2); border-radius: 12px; padding: 1px 10px; font-size: 12px; color: var(--ink-2) }
 .chip-type { border-color: var(--brand); color: var(--brand); background: var(--brandsoft) }
 .chip-type[data-type="script_storyboard"] { border-color: var(--gold); color: var(--gold); background: var(--goldsoft) }
-.chip-type[data-type="storyboard"] { border-color: #4a7c59; color: #4a7c59; background: #e6efe8 }
+.chip-type[data-type="storyboard"] { border-color: var(--blue); color: var(--blue); background: var(--bluesoft) }
 .src-split { margin-left: 10px }
-.dd-warn { color: #f56c6c }
+.dd-warn { color: var(--red) }
 .dd-money { text-align: right }
 .dd-money b { display: block; font-size: 22px; color: var(--red) }
 .dd-money span { font-size: 12px; color: var(--muted) }
 /* 审核条：待审核赭石、驳回红，与卡片同色系 */
 .dd-audit { margin: 14px 0 0; padding: 10px 13px; border-radius: 6px; font-size: 12.5px; line-height: 1.7 }
-.dd-audit-wait { border-left: 3px solid var(--gold); background: var(--goldsoft); color: #6b4e19 }
-.dd-audit-reject { border-left: 3px solid var(--red); background: var(--redsoft); color: #7b3a33 }
+.dd-audit-wait { border-left: 3px solid var(--gold); background: var(--goldsoft); color: var(--gold) }
+.dd-audit-reject { border-left: 3px solid var(--red); background: var(--redsoft); color: #76392e }
 .dd-audit-reject b { display: block; color: var(--red); margin-bottom: 4px }
 .dd-audit-remark { margin: 0; white-space: pre-wrap }
-.dd-audit-tip { margin: 5px 0 0; color: #909399 }
-.dd-info { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 10px 18px; margin: 16px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--card-radius); background: #fcfbf8 }
+.dd-audit-tip { margin: 5px 0 0; color: var(--muted) }
+.dd-info { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 10px 18px; margin: 16px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--card-radius); background: #fff }
 .dd-info > div { display: flex; gap: 8px; font-size: 13px; min-width: 0 }
 .dd-info .dd-span-2 { grid-column: 1 / -1 }
 .dd-info dt { color: var(--muted); flex: none }
 .dd-info dd { margin: 0; min-width: 0; overflow-wrap: anywhere; color: var(--ink) }
-.dd-fail { margin: 12px 0 0; padding: 9px 12px; border-radius: 6px; background: #fef0f0; color: #f56c6c; font-size: 12.5px }
+.dd-fail { margin: 12px 0 0; padding: 9px 12px; border-radius: 6px; background: var(--redsoft); color: var(--red); font-size: 12.5px }
 .dd-block { margin-top: 18px }
 .block-head { display: flex; align-items: center; gap: 12px }
 .dd-block h3, .dd-section-title { margin: 0 0 8px; font-size: 15px }
 .dd-section-title { margin-top: 22px }
-.dd-requirement { margin: 0; white-space: pre-wrap; font-size: 13.5px; color: #5c5850; line-height: 1.8 }
+.dd-requirement { margin: 0; white-space: pre-wrap; font-size: 13.5px; color: var(--ink-2); line-height: 1.8 }
 .dd-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px }
-.note { margin: 8px 0 0; font-size: 12px; color: #909399; line-height: 1.6 }
+.note { margin: 8px 0 0; font-size: 12px; color: var(--muted); line-height: 1.6 }
 .work-view { display: flex; flex-direction: column; gap: 8px }
-.wv-title { margin: 0; font-size: 17px; color: #303133 }
+.wv-title { margin: 0; font-size: 17px; color: var(--ink) }
 .wv-chapters { list-style: none; margin: 6px 0 0; padding: 0 }
-.wv-chapter { border: 1px solid #ebeef5; border-radius: var(--r); margin-bottom: 8px; background: #fff }
-.wv-chapter-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 9px 12px; font-size: 13px; color: #303133 }
-.wv-words { font-size: 12px; color: #909399 }
-.wv-content { padding: 4px 14px 12px; border-top: 1px dashed #ebeef5; font-size: 14px; line-height: 1.9; color: #5c5850 }
+.wv-chapter { border: 1px solid var(--line); border-radius: var(--r); margin-bottom: 8px; background: #fff }
+.wv-chapter-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 9px 12px; font-size: 13px; color: var(--ink) }
+.wv-words { font-size: 12px; color: var(--muted) }
+.wv-content { padding: 4px 14px 12px; border-top: 1px dashed var(--line); font-size: 14px; line-height: 1.9; color: var(--ink-2) }
 .wv-content p { margin: 8px 0 0; white-space: pre-wrap }
-.sc-meta { margin: 6px 0 0; font-size: 12px; color: #909399 }
-.sc-link { display: inline-block; font-size: 12px; color: #409eff }
-.panel-note { margin: 0; padding: 9px 12px; border-radius: 6px; background: #f5f7fa; color: #909399; font-size: 12.5px }
-.history-toggle { border: 0; background: none; padding: 0; font-size: 12px; color: #409eff; cursor: pointer }
+.sc-meta { margin: 6px 0 0; font-size: 12px; color: var(--muted) }
+.sc-link { display: inline-block; font-size: 12px; color: var(--brand) }
+.panel-note { margin: 0; padding: 9px 12px; border-radius: 6px; background: var(--soft); color: var(--muted); font-size: 12.5px }
+.history-toggle { border: 0; background: none; padding: 0; font-size: 12px; color: var(--brand); cursor: pointer }
 </style>

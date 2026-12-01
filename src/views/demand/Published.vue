@@ -124,12 +124,12 @@ onMounted(() => {
 .demand-page { padding: 0 0 30px }
 .page-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; margin: 18px 0 }
 /* 提示条沿用全站赭石色系 note，与采购工作台同口径 */
-.page-note { margin: 0; flex: 1 1 460px; padding: 10px 14px; border-left: 3px solid var(--gold); border-radius: var(--r); background: var(--goldsoft); color: #6b4e19; font-size: 12.5px; line-height: 1.7 }
+.page-note { margin: 0; flex: 1 1 460px; padding: 10px 14px; border-left: 3px solid var(--gold); border-radius: var(--r); background: var(--goldsoft); color: var(--gold); font-size: 12.5px; line-height: 1.7 }
 .page-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto }
 .page-actions .btn { display: inline-flex; align-items: center; gap: 5px; text-decoration: none }
 .filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; margin: 18px 0 14px }
 .filters .field { flex: 1 1 180px; min-width: 0; margin: 0; gap: 4px; font-size: 13px; color: var(--muted) }
-.filters .field :is(input, select) { width: 100%; min-width: 0; height: 38px; padding: 7px 10px; border: 1px solid #c9c4b8; border-radius: var(--r); font-size: 13.5px; background: #fff; color: var(--ink) }
+.filters .field :is(input, select) { width: 100%; min-width: 0; height: 38px; padding: 7px 10px; border: 1px solid var(--line-2); border-radius: var(--r); font-size: 13.5px; background: #fff; color: var(--ink) }
 .filters .btn { height: 38px }
 .empty-text { font-size: 13px; color: var(--muted) }
 .pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 16px }

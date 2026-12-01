@@ -178,11 +178,11 @@ async function submit() {
 onMounted(refreshCaptcha)
 </script>
 <style scoped>
-.login { background: #f1ece3; }
-.login-form .btn.block { background: #1f2329; border-color: #1f2329; color: #fff; }
+.login { background: #f5f7f9; }
+.login-form .btn.block { background: var(--brand); border-color: var(--brand); color: #fff; }
 .login-form .btn.block:not(:disabled):hover,
 .login-form .btn.block:not(:disabled):focus-visible,
-.login-form .btn.block:not(:disabled):active { background: #000; border-color: #000; }
+.login-form .btn.block:not(:disabled):active { background: #1c3e56; border-color: #1c3e56; }
 .login-form {
   position: relative;
   width: min(100%, 344px);
@@ -221,13 +221,13 @@ onMounted(refreshCaptcha)
   position: relative;
   isolation: isolate;
   padding: 40px clamp(32px, 4vw, 64px);
-  background: #f1ece3;
-  color: #292723;
-  border-right: 1px solid #d8d0c4;
+  background: #f5f7f9;
+  color: var(--ink);
+  border-right: 1px solid var(--line);
 }
 .visual-copy { margin: 26px 0 auto; }
 .visual-copy h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.2; margin: 12px 0; }
-.visual-copy .eyebrow, .visual-copy p, .visual-foot { color: #716a60; }
+.visual-copy .eyebrow, .visual-copy p, .visual-foot { color: var(--muted); }
 .visual-copy p { font-size: 13px; line-height: 1.7; max-width: 32em; }
 .login-illustration {
   position: absolute;
@@ -248,11 +248,11 @@ onMounted(refreshCaptcha)
 .login-form :deep(.el-input__wrapper.is-focus) { box-shadow:0 0 0 1px var(--brand) inset; }
 .captcha-row { display:flex; gap:10px; width:100%; }
 .captcha-row .el-input { flex:1; }
-.captcha-img { width:120px; flex:none; padding:0; border:1px solid var(--line); border-radius:5px; background:#f5f7f7; cursor:pointer; font-size:12px; color:var(--muted); }
+.captcha-img { width:120px; flex:none; padding:0; border:1px solid var(--line); border-radius:5px; background:#f5f7f9; cursor:pointer; font-size:12px; color:var(--muted); }
 .captcha-img img { display:block; width:100%; height:100%; object-fit:contain; }
 .form-options { display:flex; align-items:center; justify-content:space-between; margin:10px 0 4px; }
 .error-message { margin-top:12px; }
-/* 右上角两端切换：轻量胶囊按钮，和登录页的米色底/墨黑文字同一套语言。 */
+/* 右上角两端切换：轻量胶囊按钮，和登录页的白纸/冷灰与品牌墨蓝同一套语言。 */
 .portal-switch {
   position: fixed;
   top: 20px;
@@ -263,10 +263,10 @@ onMounted(refreshCaptcha)
   gap: 6px;
   height: 36px;
   padding: 0 14px;
-  border: 1px solid #d8d0c4;
+  border: 1px solid var(--line-2);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.72);
-  color: #292723;
+  background: rgb(255 255 255 / .78);
+  color: var(--ink);
   font-family: inherit;
   font-size: 13px;
   line-height: 1;
@@ -275,14 +275,14 @@ onMounted(refreshCaptcha)
   transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
 }
 .portal-switch .el-icon { font-size: 13px; }
-.portal-switch:hover { background: #fff; border-color: #b9ae9d; }
+.portal-switch:hover { background: #fff; border-color: var(--brand2); }
 .portal-switch:active { transform: scale(0.97); }
-.portal-switch:focus-visible { outline: 2px solid #1f2329; outline-offset: 2px; }
+.portal-switch:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 @media (max-width: 900px) {
   .portal-switch { top: 14px; right: 16px; height: 32px; padding: 0 12px; font-size: 12.5px; }
 }
 </style>
 
 <style scoped>
-.login-home{position:absolute;left:28px;top:22px;z-index:4;border:1px solid #c9d3cc;background:#f7f7f0e8;border-radius:24px;padding:10px 18px;color:#2c4a52;font-size:15px;cursor:pointer}.login-visual>.brand{margin-top:36px}
+.login-home{position:absolute;left:28px;top:22px;z-index:4;border:1px solid var(--line-2);background:rgb(255 255 255 / .92);border-radius:24px;padding:10px 18px;color:var(--brand);font-size:15px;cursor:pointer}.login-home:hover{border-color:var(--brand2);background:#fff}.login-visual>.brand{margin-top:36px}
 </style>
