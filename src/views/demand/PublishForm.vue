@@ -7,12 +7,10 @@
         <h2 class="page-title">{{ isEdit ? '编辑任务' : '发布任务' }}</h2>
         <p class="page-note">
           <template v-if="isEdit">
-            <span>只有待审核、审核未通过的任务可以编辑；修改审核未通过的任务后会自动重新提交审核，原审核意见随之清空。</span>
-            <span>任务一旦审核通过（进入征集中）就不可再改，如需调整请联系平台客服。总集数必填，最后一轮验收自动生成并验收到总集数，金额自动取预算余额。</span>
+            待审核或审核未通过的任务可以编辑。审核未通过的任务保存后会重新送审，并清除原审核意见；已通过审核的任务如需调整，请联系平台客服。
           </template>
           <template v-else>
-            <span>提交后任务进入平台审核，审核通过才会出现在任务广场并对外可接单；审核未通过会带回审核意见，按意见改完可重新提交。</span>
-            <span>总集数必填；最后一轮验收自动生成，验收到总集数、金额自动取预算余额。</span>
+            任务通过平台审核后会在任务广场开放接单。审核未通过时，可按审核意见修改并重新提交。
           </template>
         </p>
       </div>
@@ -24,20 +22,20 @@
       </p>
 
       <form class="pub-form" @submit.prevent="submit">
-        <div class="block">
-          <div class="block-head"><b>任务类型 *</b></div>
+        <section class="block" aria-labelledby="task-type-title">
+          <h3 id="task-type-title">任务类型 *</h3>
           <p class="block-note">决定创作者每轮交付什么、走哪条审核链路；审核通过前可改。</p>
           <div class="type-grid">
             <label v-for="option in taskTypeOptions" :key="option.value" class="type-card" :class="{ active: form.taskType === option.value }">
               <input v-model="form.taskType" type="radio" name="task-type" :value="option.value" @change="onTypeChange">
               <b>{{ option.label }}</b>
-              <span>{{ TASK_TYPE_DELIVER_HINTS[option.value] }}</span>
+              <span class="type-hint">{{ TASK_TYPE_DELIVER_HINTS[option.value] }}</span>
             </label>
           </div>
-        </div>
+        </section>
 
-        <div v-if="form.taskType === 'storyboard'" class="block">
-          <div class="block-head"><b>源剧本 *</b></div>
+        <section v-if="form.taskType === 'storyboard'" class="block" aria-labelledby="source-script-title">
+          <h3 id="source-script-title">源剧本 *</h3>
           <p class="block-note">选择本人作品或上传剧本文件，至少提供一种；创作者在接单前可查看源剧本以评估工作量。</p>
           <label class="field span-2">关联本人作品
             <select v-model="form.sourceWorkId">
@@ -52,26 +50,29 @@
             <span v-if="form.sourceScriptName" class="file-name">{{ form.sourceScriptName }}<button class="link-btn" type="button" @click="clearScript">移除</button></span>
           </div>
           <p v-if="uploadError" class="file-error">{{ uploadError }}</p>
-        </div>
+        </section>
 
-        <div class="form-grid">
-          <label class="field span-2">任务标题 *<input v-model="form.title" maxlength="100" :placeholder="titlePlaceholder"></label>
-          <label class="field">题材 *
-            <select v-model.number="form.genreId">
-              <option v-for="option in genreOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
-            </select>
-          </label>
-          <label class="field">预算金额（元）*<input v-model.number="form.budgetYuan" type="number" min="1" step="0.01" placeholder="5000"></label>
-          <label class="field">截止日期 *<input v-model="form.deadline" type="date" :min="today"></label>
-          <label class="field">总集数 *<input v-model.number="form.totalEpisodes" type="number" min="1" placeholder="24"></label>
-          <label class="field">标签<input v-model="form.tags" placeholder="短剧,都市,竖屏（逗号分隔）"></label>
-          <label class="field">联系方式<input v-model="form.contactInfo" placeholder="手机号/微信，仅对接单者可见"></label>
-        </div>
-        <label class="field span-2">需求描述 *<textarea v-model="form.requirement" rows="5" :placeholder="requirementPlaceholder"></textarea></label>
+        <section class="block" aria-labelledby="task-info-title">
+          <h3 id="task-info-title">需求信息</h3>
+          <div class="form-grid">
+            <label class="field full-width">任务标题 *<input v-model="form.title" maxlength="100" :placeholder="titlePlaceholder"></label>
+            <label class="field">题材 *
+              <select v-model.number="form.genreId">
+                <option v-for="option in genreOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+              </select>
+            </label>
+            <label class="field">总集数 *<input v-model.number="form.totalEpisodes" type="number" min="1" placeholder="24"></label>
+            <label class="field">预算金额（元）*<input v-model.number="form.budgetYuan" type="number" min="1" step="0.01" placeholder="5000"></label>
+            <label class="field">截止日期 *<input v-model="form.deadline" type="date" :min="today"></label>
+            <label class="field full-width">需求描述 *<textarea v-model="form.requirement" rows="5" :placeholder="requirementPlaceholder"></textarea></label>
+            <label class="field span-2">标签<input v-model="form.tags" placeholder="短剧,都市,竖屏（逗号分隔）"></label>
+            <label class="field span-2">联系方式<input v-model="form.contactInfo" placeholder="手机号/微信，仅对接单者可见"></label>
+          </div>
+        </section>
 
-        <div class="block">
+        <section class="block" aria-labelledby="stages-title">
           <div class="block-head">
-            <b>验收轮次</b>
+            <h3 id="stages-title">验收轮次</h3>
             <button class="btn ghost small" type="button" @click="addStage">+ 添加一轮</button>
           </div>
           <p class="block-note">{{ stageBlockNote }}</p>
@@ -87,7 +88,7 @@
             <label class="field tiny">验收时限（小时）<input v-model.number="form.lastDurationHours" type="number" min="1" placeholder="72"></label>
           </div>
           <p v-else class="block-note">填写总集数后，这里会直接出现最后一轮验收。</p>
-        </div>
+        </section>
 
         <div class="form-foot">
           <button class="btn ghost" type="button" @click="goBack">取消</button>
@@ -312,41 +313,47 @@ async function submit() {
 onMounted(loadOrigin)
 </script>
 <style scoped>
-.demand-page { padding: 4px 0 24px; max-width: 900px }
-.page-head { margin-bottom: 14px }
-.page-title { margin: 0 0 6px; font-size: 18px }
-.page-note { margin: 0; padding: 9px 12px; border-radius: 6px; background: var(--goldsoft); border-left: 3px solid var(--gold); color: #6b4e19; font-size: 12.5px; line-height: 1.6 }
-.page-note span { display: block }
-.page-note span + span { margin-top: 3px }
-.audit-remark { margin: 0 0 14px; padding: 9px 12px; border-radius: 6px; border-left: 3px solid var(--red); background: var(--redsoft); color: #7b3a33; font-size: 12.5px; line-height: 1.7 }
+.demand-page { max-width: 1040px; margin-inline: auto; padding-bottom: 24px }
+.page-head { margin: 24px 0 20px }
+.page-title { margin: 0 0 6px; font-size: clamp(26px, 3vw, 34px); line-height: 1.3 }
+.page-note { margin: 0; color: var(--muted); font-size: 14px }
+.audit-remark { margin: 0 0 16px; padding: 10px 14px; border-radius: var(--r); border-left: 3px solid var(--red); background: var(--redsoft); color: #7b3a33; font-size: 13px; line-height: 1.7 }
 .audit-remark b { display: block; color: var(--red); margin-bottom: 3px }
-.pub-form { display: flex; flex-direction: column; gap: 14px }
-.form-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px }
-.field { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: #606266 }
+.pub-form { display: flex; flex-direction: column; gap: 16px }
+.form-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 14px }
+.field { display: flex; min-width: 0; flex-direction: column; gap: 5px; margin: 0; font-size: 13px; color: var(--muted) }
+.block > .field { margin-top: 14px }
 .field.span-2 { grid-column: span 2 }
-.pub-form > .field { display: flex; flex-direction: column }
-.field input, .field select, .field textarea { padding: 7px 10px; border: 1px solid #dcdfe6; border-radius: var(--r); font-size: 13px; background: #fff; font-family: inherit }
+.field.full-width { grid-column: 1 / -1 }
+.field :is(input, select, textarea) { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r); font-size: 14px; background: #fff; font-family: inherit }
+.field :is(input, select) { min-height: 40px }
 .field textarea { resize: vertical }
-.field.tiny { min-width: 110px; flex: none }
-.block { border: 1px solid #ebeef5; border-radius: var(--card-radius); padding: 12px 14px; background: #fff }
-.block-head { display: flex; align-items: center; gap: 12px }
-.block-head b { font-size: 13.5px }
-.block-note { margin: 6px 0 0; font-size: 12px; color: #909399; line-height: 1.6 }
-.stage-row { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding-bottom: 4px }
-.stage-no { font-size: 12.5px; color: #409eff; font-weight: 600; align-self: center; width: 58px }
-.last-stage { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding: 9px 12px; border: 1px dashed #b3d8ff; border-radius: var(--r); background: #f0f7ff }
-.lock-note { margin: 0; flex: 1; min-width: 240px; font-size: 12px; color: #409eff }
+.field.tiny { flex: 1 1 130px; max-width: 180px }
+.block { border: 1px solid var(--line); border-radius: var(--card-radius); padding: clamp(14px, 2.5vw, 24px); background: #fff }
+.block h3 { margin: 0; font-size: 17px }
+.block-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px }
+.block-note { margin: 6px 0 0; font-size: 13px; color: var(--muted); line-height: 1.6 }
+.stage-row { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 12px; padding: 10px 0; border-bottom: 1px solid var(--line) }
+.stage-no { font-size: 13px; color: var(--brand); font-weight: 600; align-self: center }
+.last-stage { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; margin-top: 14px; padding: 12px 14px; border-radius: var(--r); background: var(--brandsoft) }
+.lock-note { margin: 0; flex: 1 1 230px; font-size: 13px; color: var(--brand) }
 .form-foot { display: flex; justify-content: flex-end; gap: 8px }
-.type-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px }
-.type-card { display: flex; flex-direction: column; gap: 5px; padding: 10px 12px; border: 1px solid #dcdfe6; border-radius: var(--r); cursor: pointer; font-size: 12px; color: #909399; line-height: 1.55 }
-.type-card b { font-size: 13.5px; color: #303133 }
-.type-card.active { border-color: #409eff; background: #f0f7ff }
-.type-card.active b { color: #409eff }
-.type-card input { align-self: flex-start; margin: 0 }
+.type-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px }
+.type-card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; align-items: center; gap: 5px 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r); cursor: pointer; font-size: 13px; color: var(--muted); line-height: 1.6 }
+.type-card b { font-size: 14px; color: var(--ink) }
+.type-hint { grid-column: 2 }
+.type-card.active { border-color: var(--brand2); background: var(--brandsoft) }
+.type-card.active b { color: var(--brand) }
+.type-card input { margin: 0; accent-color: var(--brand) }
 .file-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px }
 .field-label { font-size: 12.5px; color: #606266 }
 .file-input { display: none }
 .file-name { font-size: 12.5px; color: #67c23a }
 .link-btn { border: none; background: none; color: #f56c6c; font-size: 12px; cursor: pointer; margin-left: 6px; padding: 0 }
 .file-error { margin: 6px 0 0; font-size: 12px; color: #f56c6c }
+@media (max-width: 680px) {
+  .type-grid { grid-template-columns: minmax(0, 1fr) }
+  .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
+  .stage-no { flex-basis: 100% }
+}
 </style>

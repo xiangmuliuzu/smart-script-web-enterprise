@@ -200,11 +200,15 @@ function browse() {
   if (!target || !container) return
   const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
   if (container.scrollHeight > container.clientHeight) {
-    container.scrollTo({ top: target.offsetTop - container.offsetTop, behavior })
+    container.scrollTo({ top: target.offsetTop - container.offsetTop - parseFloat(getComputedStyle(container).scrollPaddingTop), behavior })
   } else target.scrollIntoView({ behavior, block: 'start' })
 }
 function toTop() {
-  document.querySelector('.market-home')?.scrollTo({ top: 0, behavior: 'smooth' })
+  const container = homeScroll.value
+  if (!container) return
+  const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+  const scroller = container.scrollHeight > container.clientHeight ? container : window
+  scroller.scrollTo({ top: 0, behavior })
 }
 async function loadHot() {
   const run = ++hotRun
@@ -296,9 +300,10 @@ onBeforeUnmount(() => {
 </script>
 <style scoped>
 .market-home {
-  height: calc(100svh - 56px);
+  height: 100svh;
   overflow-y: auto;
   scroll-snap-type: y proximity;
+  scroll-padding-top: var(--topbar-height);
   scroll-behavior: smooth;
   background: #f8f7f1;
   color: #26483f;
@@ -308,11 +313,11 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 .market-hero {
-  min-height: calc(100svh - 56px);
+  min-height: 100svh;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: clamp(26px, 4vw, 70px);
-  padding: clamp(36px, 5vw, 80px) clamp(26px, 5vw, 90px) 30px;
+  padding: calc(var(--topbar-height) + clamp(36px, 5vw, 80px)) clamp(26px, 5vw, 90px) 30px;
   align-items: center;
   scroll-snap-align: start;
   background:
@@ -556,9 +561,8 @@ onBeforeUnmount(() => {
 }
 .market-catalog {
   scroll-snap-align: start;
-  min-height: calc(100svh - 56px);
+  min-height: calc(100svh - var(--topbar-height));
   padding: 55px clamp(26px, 5vw, 90px) 0;
-  scroll-margin-top: 56px;
 }
 .catalog-heading {
   display: flex;
@@ -823,12 +827,20 @@ onBeforeUnmount(() => {
     font-size: 16px;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 820px) {
   .market-home {
     height: auto;
     overflow: visible;
     scroll-snap-type: none;
   }
+  .market-hero {
+    padding-top: clamp(36px, 5vw, 80px);
+  }
+  .market-catalog {
+    scroll-margin-top: 120px;
+  }
+}
+@media (max-width: 760px) {
   .market-hero {
     grid-template-columns: 1fr;
     min-height: auto;

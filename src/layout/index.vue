@@ -342,6 +342,9 @@ provide(portalKey, { api, user, auth, handleError, refreshUnread, unread, openTr
 
 <style scoped>
 .portal-main.home-main{padding:0}.guest-login{font-size:15px;padding:11px 24px}.topbar .nav{flex-shrink:0}.topbar .nav button{white-space:nowrap}
+@media (min-width: 821px) {
+  .portal-main.home-main { margin-top: calc(-1 * var(--topbar-height)); }
+}
 .agent-market-detail :deep(.work-detail-columns) { grid-template-columns: minmax(0, 1fr); }
 .agent-market-detail :deep(.work-detail-columns > aside) { display: none; }
 </style>

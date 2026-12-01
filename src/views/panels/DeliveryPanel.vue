@@ -1,16 +1,18 @@
 <template>
   <div class="delivery-panel">
-    <div class="filter-bar">
-      <select v-model="statusFilter" class="filter-select" :disabled="pending" @change="reload">
-        <option value="">全部状态</option>
-        <option value="pending_upload">待卖方上传</option>
-        <option value="pending_confirm">等待买家收货</option>
-        <option value="completed">已完成</option>
-        <option value="cancelled">已取消</option>
-      </select>
-      <button class="btn sm quiet" type="button" :disabled="pending" @click="reload">查询</button>
-      <span class="cost count">共 {{ total }} 单</span>
-    </div>
+    <details class="list-filters">
+      <summary>筛选 <span class="cost count">共 {{ total }} 单</span></summary>
+      <div class="filter-bar">
+        <select v-model="statusFilter" class="filter-select" aria-label="交割状态" :disabled="pending" @change="reload">
+          <option value="">全部状态</option>
+          <option value="pending_upload">待卖方上传</option>
+          <option value="pending_confirm">等待买家收货</option>
+          <option value="completed">已完成</option>
+          <option value="cancelled">已取消</option>
+        </select>
+        <button class="btn sm quiet" type="button" :disabled="pending" @click="reload">查询</button>
+      </div>
+    </details>
 
     <LoadState
       :pending="pending"
@@ -20,26 +22,28 @@
       empty-text="暂无交割记录。需走完交易流程并完成付款后，才会在此生成交割单。"
     />
 
-    <div v-for="item in rows" :key="item.deliveryId" class="delivery-card">
-      <div class="delivery-body">
-        <div class="delivery-top">
-          <b>《{{ item.workTitle || ('作品#' + item.workId) }}》</b>
-          <span class="status-tag" :class="'tone-' + deliveryStatusTone(item.status)">{{ deliveryStatusLabel(item.status) }}</span>
-          <span class="mine-role cost">我是买方</span>
-        </div>
-        <p class="meta">交割单号：{{ item.deliveryNo || ('#' + item.deliveryId) }}</p>
-        <p class="meta">卖家：{{ item.sellerName || item.sellerId || '-' }}</p>
-        <p class="meta">授权类型：{{ deliveryLicenseLabel(item.licenseType) }} · 金额：{{ moneyYuan(item.amount) }}</p>
-        <p class="meta">创建时间：{{ dateText(item.createTime) }}</p>
-        <p v-if="deliveryStatusDescription(item.status)" class="status-desc">{{ deliveryStatusDescription(item.status) }}</p>
-        <div class="foot">
-          <span class="cost">订单号：{{ item.orderNo || item.orderId || '-' }}</span>
-          <button
-            class="btn sm"
-            :class="actionOf(item).primary ? 'brand' : 'quiet'"
-            type="button"
-            @click="openDetail(item.deliveryId)"
-          >{{ actionOf(item).label }}</button>
+    <div v-if="rows.length" class="copyright-grid">
+      <div v-for="item in rows" :key="item.deliveryId" class="delivery-card">
+        <div class="delivery-body">
+          <div class="delivery-top">
+            <b>《{{ item.workTitle || ('作品#' + item.workId) }}》</b>
+            <span class="status-tag" :class="'tone-' + deliveryStatusTone(item.status)">{{ deliveryStatusLabel(item.status) }}</span>
+            <span class="mine-role cost">我是买方</span>
+          </div>
+          <p class="meta">交割单号：{{ item.deliveryNo || ('#' + item.deliveryId) }}</p>
+          <p class="meta">卖家：{{ item.sellerName || item.sellerId || '-' }}</p>
+          <p class="meta">授权类型：{{ deliveryLicenseLabel(item.licenseType) }} · 金额：{{ moneyYuan(item.amount) }}</p>
+          <p class="meta">创建时间：{{ dateText(item.createTime) }}</p>
+          <p v-if="deliveryStatusDescription(item.status)" class="status-desc">{{ deliveryStatusDescription(item.status) }}</p>
+          <div class="foot">
+            <span class="cost">订单号：{{ item.orderNo || item.orderId || '-' }}</span>
+            <button
+              class="btn sm"
+              :class="actionOf(item).primary ? 'brand' : 'quiet'"
+              type="button"
+              @click="openDetail(item.deliveryId)"
+            >{{ actionOf(item).label }}</button>
+          </div>
         </div>
       </div>
     </div>
@@ -265,8 +269,8 @@ onMounted(load)
   box-sizing: border-box;
   height: 32px;
   padding: 0 10px;
-  border: 1px solid #dcdfe6;
-  border-radius: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
   font-size: 13px;
   line-height: 30px;
   background: #fff;
@@ -274,15 +278,14 @@ onMounted(load)
 }
 .count { margin-left: 4px; font-size: 12.5px; }
 .delivery-card {
-  border: 1px solid #ebeef5;
-  border-radius: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius);
   padding: 12px;
-  margin-bottom: 10px;
-  background: #fff;
+  background: color-mix(in srgb, #fff 60%, var(--goldsoft));
   transition: box-shadow .15s;
 }
 .delivery-card:hover { box-shadow: 0 1px 4px rgba(0,0,0,.06); }
-.delivery-body { display: flex; flex-direction: column; gap: 4px; }
+.delivery-body { display: flex; height: 100%; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
 .delivery-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .delivery-top b { font-size: 14px; }
 .mine-role { font-size: 12px; }
@@ -290,9 +293,10 @@ onMounted(load)
 .status-desc { margin: 4px 0 0; color: var(--muted, #999); font-size: 12px; line-height: 1.45; }
 .foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  margin-top: 6px;
+  margin-top: auto;
   padding-top: 6px;
   gap: 8px;
 }
@@ -340,7 +344,7 @@ onMounted(load)
   padding: 8px 0;
   margin-top: 4px;
 }
-.btn { border-radius: 4px; cursor: pointer; border: 1px solid transparent; }
+.btn { border-radius: var(--r); cursor: pointer; border: 1px solid transparent; }
 .btn.sm { padding: 4px 12px; font-size: 13px; }
 .btn.quiet { background: var(--soft, #f5f5f5); border-color: var(--line, #ebeef5); color: #5c5850; }
 .btn.ghost { background: #fff; border-color: #dcdfe6; color: #5c5850; text-decoration: none; }

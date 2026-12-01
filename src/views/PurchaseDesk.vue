@@ -40,12 +40,11 @@
           </form>
           <div class="purchase-view" data-active="true">
             <LoadState v-if="pending || error" :pending="pending" :error="error" :retry="load" />
-            <LoadState v-else-if="!cards.length" empty empty-text="暂无采购记录，询盘或订单生成后会出现在这里。" />
-            <LoadState v-else-if="!visibleCards.length" empty empty-text="没有找到符合当前筛选的作品">
-              <button v-if="filters.recency" class="btn ghost small" type="button" @click="filters.recency = 0">查看全部时间</button>
-            </LoadState>
             <WorkPager v-else v-model:page="page" :page-count="pageCount">
               <div class="purchase-grid">
+              <LoadState v-if="!visibleCards.length" class="grid-empty" empty :empty-text="cards.length ? '没有找到符合当前筛选的作品' : '暂无采购记录，询盘或订单生成后会出现在这里。'">
+                <button v-if="cards.length && filters.recency" class="btn ghost small" type="button" @click="filters.recency = 0">查看全部时间</button>
+              </LoadState>
               <article v-for="card in pageWorks" :key="card.key" class="purchase-card" role="button" tabindex="0"
                        :data-title="card.title" :data-genre="card.genre" :data-auth="card.auth" :data-status="card.status" :data-date="card.date"
                        @click="$emit('open-work', card)"
@@ -104,6 +103,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import LoadState from '../components/LoadState.vue'
 import WorkPager from '../components/WorkPager.vue'
+import { useWorkPageSize } from '../utils/workPageSize.js'
 import CopyrightPanel from './panels/CopyrightPanel.vue'
 import { usePortal } from '../utils/portal.js'
 import { avatarText, avatarUrl, dateText, inquiryProgressText, licenseLabel, money, state, inquiryStatus, orderStatus } from '../utils/enterprise.js'
@@ -128,7 +128,7 @@ const filterOpen = ref(false)
 const defaultFilters = { search: '', auth: 'all', status: 'all', genre: 'all', sort: 'newest', recency: defaultWorkRecency }
 const filters = reactive({ ...defaultFilters })
 const periodLabel = computed(() => workRecencyOptions.find(option => option.value === filters.recency)?.label)
-const pageSize = 9
+const pageSize = useWorkPageSize()
 const page = ref(1)
 
 const genres = computed(() => [...new Set(Object.values(works.value).map(w => w.genreName).filter(Boolean))])
@@ -190,9 +190,9 @@ const visibleCards = computed(() => {
   )
 })
 const purchasedCount = computed(() => visibleCards.value.filter(card => card.status === '已购买').length)
-const pageCount = computed(() => Math.max(1, Math.ceil(visibleCards.value.length / pageSize)))
-const pageWorks = computed(() => visibleCards.value.slice((page.value - 1) * pageSize, page.value * pageSize))
-watch(filters, () => { page.value = 1 })
+const pageCount = computed(() => Math.max(1, Math.ceil(visibleCards.value.length / pageSize.value)))
+const pageWorks = computed(() => visibleCards.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
+watch([filters, pageSize], () => { page.value = 1 })
 watch(pageCount, count => { page.value = Math.min(page.value, count) })
 
 async function loadTodo() {
@@ -249,6 +249,7 @@ defineExpose({ load, loadTodo })
 .section-head .more { flex: none; padding: 0; border: 0; background: none; color: var(--brand); font-size: 14.5px; cursor: pointer; }
 .section-head .more:hover { text-decoration: underline; }
 .work-pager { margin-top: 18px; }
+.grid-empty { grid-column: 1 / -1; align-self: start; }
 .purchase-panel, .desk-workspace { max-height: calc(100vh - 152px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #c9c4b8 transparent; }
 #purchase-section { overflow-y: auto; padding-right: 14px; }
 .desk-workspace { padding-right: 10px; }

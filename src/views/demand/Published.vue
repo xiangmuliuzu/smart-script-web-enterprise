@@ -7,10 +7,15 @@
         审核未通过会附带审核意见，改完重新提交即可回到待审核。
         逐轮验收、延时与停止征集都由平台运营在管理端操作，本端只提供进度查看与最终交付物查阅。
       </p>
-      <router-link class="btn" to="/demand/create">发布任务</router-link>
+      <div class="page-actions">
+        <button class="btn ghost" type="button" :aria-expanded="filterOpen" aria-controls="published-task-filters" @click="filterOpen = !filterOpen">
+          筛选 / 搜索 <span aria-hidden="true">{{ filterOpen ? '▴' : '▾' }}</span>
+        </button>
+        <router-link class="btn" to="/demand/create">发布任务</router-link>
+      </div>
     </div>
 
-    <form class="filters" @submit.prevent="applyFilters">
+    <form v-show="filterOpen" id="published-task-filters" class="filters" @submit.prevent="applyFilters">
       <label class="field">状态
         <select v-model="filters.status">
           <option value="">全部状态</option>
@@ -38,7 +43,9 @@
     </form>
 
     <LoadState :pending="pending" :error="error" :retry="load" />
-    <p v-if="!pending && !error && !list.length" class="empty-text">你还没有发布过任务，点右上角「发布任务」发起一个创作需求。</p>
+    <p v-if="!pending && !error && !list.length" class="empty-text">
+      {{ hasFilters ? '没有符合当前筛选条件的任务。' : '你还没有发布过任务，可以点击「发布任务」发起一个创作需求。' }}
+    </p>
     <DemandCard v-for="item in list" :key="item.demandId" :demand="item" @open="goDetail">
       <button class="btn ghost small" @click.stop="goDetail(item.demandId)">查看详情</button>
       <!-- 编辑重交只在审核阶段开放：审核通过（open）后单子归平台运营处理，后端也会 400 拒绝 -->
@@ -71,6 +78,8 @@ const total = ref(0)
 const pageNum = ref(1)
 const pending = ref(false)
 const error = ref('')
+const filterOpen = ref(false)
+const hasFilters = ref(false)
 const defaultFilters = { status: '', taskType: '', keyword: '', sort: 'created:desc' }
 const filters = reactive({ ...defaultFilters })
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)))
@@ -82,16 +91,19 @@ function goEdit(id) { router.push(`/demand/${id}/edit`) }
 async function load() {
   pending.value = true; error.value = ''
   const [sortBy, order] = filters.sort.split(':')
+  const { status, taskType } = filters
+  const keyword = filters.keyword.trim()
   try {
     // listMyDemands 内部固定 mine=published，返回审核态全量；这里绝不再按 open 过滤
     const result = await api.value.listMyDemands({
-      status: filters.status || undefined,
-      taskType: filters.taskType || undefined,
-      keyword: filters.keyword?.trim() || undefined,
+      status: status || undefined,
+      taskType: taskType || undefined,
+      keyword: keyword || undefined,
       sortBy, order,
       pageNum: pageNum.value, pageSize: PAGE_SIZE,
     })
     list.value = result.list; total.value = result.total
+    hasFilters.value = Boolean(status || taskType || keyword)
   } catch (failure) { error.value = failure.message || '任务加载失败'; await handleError(failure) }
   finally { pending.value = false }
 }
@@ -110,10 +122,11 @@ onMounted(() => {
 </script>
 <style scoped>
 .demand-page { padding: 0 0 30px }
-.page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin: 18px 0 4px }
+.page-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; margin: 18px 0 }
 /* 提示条沿用全站赭石色系 note，与采购工作台同口径 */
-.page-note { margin: 0; flex: 1; padding: 10px 14px; border-left: 3px solid var(--gold); background: var(--goldsoft); color: #6b4e19; font-size: 12.5px; line-height: 1.7 }
-.page-head .btn { flex: none }
+.page-note { margin: 0; flex: 1 1 460px; padding: 10px 14px; border-left: 3px solid var(--gold); border-radius: var(--r); background: var(--goldsoft); color: #6b4e19; font-size: 12.5px; line-height: 1.7 }
+.page-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto }
+.page-actions .btn { display: inline-flex; align-items: center; gap: 5px; text-decoration: none }
 .filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; margin: 18px 0 14px }
 .filters .field { flex: 1 1 180px; min-width: 0; margin: 0; gap: 4px; font-size: 13px; color: var(--muted) }
 .filters .field :is(input, select) { width: 100%; min-width: 0; height: 38px; padding: 7px 10px; border: 1px solid #c9c4b8; border-radius: var(--r); font-size: 13.5px; background: #fff; color: var(--ink) }

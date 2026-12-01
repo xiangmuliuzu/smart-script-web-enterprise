@@ -13,6 +13,7 @@
   --goldsoft: #f5eedf;
   --red: #b03a2e;
   --redsoft: #f5e6e3;
+  --topbar-height: 56px;
   --el-color-primary: var(--brand);
   --el-color-primary-light-9: var(--brandsoft);
   --el-bg-color: var(--surface);
@@ -22,21 +23,22 @@
   font-size: 15px;
   line-height: 1.7;
   letter-spacing: .01em;
-  background: var(--bg);
+  background: linear-gradient(180deg, #ebe3d4 0, var(--bg) 156px) var(--bg);
 }
-.enterprise-portal:has(#view-dashboard) {
+.enterprise-portal:has(#view-dashboard, .demand-page, .demand-detail) {
   background: linear-gradient(145deg, var(--goldsoft) 0%, var(--bg) 52%, #fff 100%) fixed;
 }
 .enterprise-portal :is(h1, h2, h3) { font-family: var(--serif); }
 .enterprise-portal :is(button, input, select, textarea) { font-family: var(--sans); }
-.enterprise-portal .topbar { height: 56px; padding: 0 26px; gap: 20px; border-bottom: 0; background: transparent; }
+.enterprise-portal .topbar { height: var(--topbar-height); padding: 0 26px; gap: 20px; border-bottom: 0; background: transparent; }
 .enterprise-portal .topbar::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: rgb(255 253 247 / .76);
-  backdrop-filter: blur(8px);
+  background: rgb(255 253 247 / .68);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   mask-image: linear-gradient(#000 35%, transparent);
   pointer-events: none;
 }
@@ -79,7 +81,7 @@
   --work-card-height: clamp(154px, calc((100dvh - 294px) / 3), 192px);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-auto-rows: 1fr;
+  grid-template-rows: repeat(3, var(--work-card-height));
   gap: 12px;
 }
 .enterprise-portal .purchase-card {

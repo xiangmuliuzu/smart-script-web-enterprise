@@ -4,35 +4,38 @@
     <div class="copyright-tab-body">
       <DeliveryPanel v-if="tab === 'delivery'" ref="deliveryRef" />
       <div v-else class="copyright-panel">
-        <div class="filter-bar">
-          <input v-model="keyword" class="filter-input" placeholder="搜索作品名 / 卖家 / 材料名称" @keyup.enter="reload">
-        </div>
+        <details class="list-filters">
+          <summary>筛选 / 搜索</summary>
+          <input v-model="keyword" class="filter-input" type="search" aria-label="搜索版权材料" placeholder="搜索作品名 / 卖家 / 材料名称" @keyup.enter="reload">
+        </details>
         <LoadState :pending="pending" :error="error" :retry="load" />
         <div v-if="!pending && !error && !rows.length" class="load-state">
           <p>暂无版权材料</p>
           <p class="cost empty-hint">仅展示确认收货后、且卖家交割时上传了版权证书的记录</p>
         </div>
-        <div v-for="item in rows" :key="item.fileId" class="copyright-card">
-          <div class="copyright-cover">
-            <img v-if="item.workCover" :src="coverUrl(item.workCover)" alt="" />
-            <span v-else class="glyph">{{ (item.workTitle || '版').slice(0, 1) }}</span>
-          </div>
-          <div class="copyright-body">
-            <div class="copyright-top">
-              <b>《{{ item.workTitle || '作品' }}》</b>
-              <span class="mine-role cost">我是买方</span>
+        <div v-if="rows.length" class="copyright-grid">
+          <div v-for="item in rows" :key="item.fileId" class="copyright-card">
+            <div class="copyright-cover">
+              <img v-if="item.workCover" :src="coverUrl(item.workCover)" alt="" />
+              <span v-else class="glyph">{{ (item.workTitle || '版').slice(0, 1) }}</span>
             </div>
-            <p class="copyright-meta">卖家：{{ item.sellerName || '-' }}</p>
-            <p class="copyright-meta">交割时间：{{ item.deliveryTime || '-' }}</p>
-            <p class="copyright-meta">
-              版权材料：
-              <button type="button" class="link-name" @click="openPreview(item)">{{ item.fileName || '未命名材料' }}</button>
-            </p>
-            <div class="copyright-foot">
-              <span class="cost">订单号：{{ item.orderNo || '#' + item.orderId }}</span>
-              <div class="foot-actions">
-                <button class="btn sm quiet" type="button" @click="openPreview(item)">查看详情</button>
-                <a class="btn sm ghost" :href="mediaUrl(item.fileUrl)" :download="item.fileName || 'copyright'" target="_blank" rel="noopener" @click="onDownloadClick(item, $event)">下载</a>
+            <div class="copyright-body">
+              <div class="copyright-top">
+                <b>《{{ item.workTitle || '作品' }}》</b>
+                <span class="mine-role cost">我是买方</span>
+              </div>
+              <p class="copyright-meta">卖家：{{ item.sellerName || '-' }}</p>
+              <p class="copyright-meta">交割时间：{{ item.deliveryTime || '-' }}</p>
+              <p class="copyright-meta">
+                版权材料：
+                <button type="button" class="link-name" @click="openPreview(item)">{{ item.fileName || '未命名材料' }}</button>
+              </p>
+              <div class="copyright-foot">
+                <span class="cost">订单号：{{ item.orderNo || '#' + item.orderId }}</span>
+                <div class="foot-actions">
+                  <button class="btn sm quiet" type="button" @click="openPreview(item)">查看详情</button>
+                  <a class="btn sm ghost" :href="mediaUrl(item.fileUrl)" :download="item.fileName || 'copyright'" target="_blank" rel="noopener" @click="onDownloadClick(item, $event)">下载</a>
+                </div>
               </div>
             </div>
           </div>
@@ -181,41 +184,33 @@ defineExpose({
 .copyright-shell { max-width: 100%; }
 .copyright-tab-body { padding-top: 12px; }
 .copyright-panel { max-width: 100%; }
-.filter-bar {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 12px;
-  flex-wrap: wrap;
-}
 .filter-input {
   box-sizing: border-box;
   height: 32px;
   padding: 0 10px;
-  border: 1px solid #dcdfe6;
-  border-radius: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
   font-size: 13px;
   line-height: 30px;
   background: #fff;
-  width: 260px;
+  width: min(100%, 300px);
 }
 .copyright-card {
   display: flex;
   gap: 12px;
-  border: 1px solid #ebeef5;
-  border-radius: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius);
   padding: 12px;
-  margin-bottom: 10px;
-  background: #fff;
+  background: color-mix(in srgb, #fff 60%, var(--goldsoft));
   transition: box-shadow .15s;
 }
 .copyright-card:hover { box-shadow: 0 1px 4px rgba(0,0,0,.06); }
 .copyright-cover {
-  width: 108px;
-  height: 146px;
+  width: clamp(60px, 29%, 108px);
+  aspect-ratio: 3 / 4;
   flex-shrink: 0;
   align-self: flex-start;
-  border-radius: 4px;
+  border-radius: var(--r);
   overflow: hidden;
   background: linear-gradient(160deg, #E9E5DA 0%, #DAD5C7 100%);
   display: grid;
@@ -224,7 +219,7 @@ defineExpose({
 }
 .copyright-cover img { width: 100%; height: 100%; object-fit: cover; }
 .copyright-cover .glyph { font-size: 32px; color: rgba(27,26,24,.18); font-weight: 600; }
-.copyright-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.copyright-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
 .copyright-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .copyright-top b { font-size: 14px; }
 .mine-role { font-size: 12px; }
@@ -241,6 +236,7 @@ defineExpose({
 }
 .copyright-foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   margin-top: auto;
@@ -248,7 +244,7 @@ defineExpose({
   gap: 8px;
 }
 .copyright-foot .cost { font-size: 12px; color: var(--muted); }
-.foot-actions { display: flex; gap: 8px; align-items: center; }
+.foot-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .foot-actions a { text-decoration: none; }
 .preview-wrap { min-height: 200px; display: flex; flex-direction: column; gap: 10px; }
 .preview-meta { font-size: 12.5px; color: #5c5850; }
@@ -279,7 +275,7 @@ defineExpose({
 }
 .load-state { padding: 24px 0; text-align: center; color: var(--muted); font-size: 13px; }
 .empty-hint { margin-top: 6px; font-size: 12px; }
-.btn { border-radius: 4px; cursor: pointer; }
+.btn { border-radius: var(--r); cursor: pointer; }
 .btn.sm { padding: 4px 12px; font-size: 13px; }
 .btn.quiet { background: var(--soft); border: 1px solid var(--line); color: #5c5850; }
 .btn.ghost { background: #fff; border: 1px solid #dcdfe6; color: #5c5850; }
