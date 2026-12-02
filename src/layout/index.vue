@@ -1,5 +1,5 @@
 <template>
-  <div class="enterprise-portal">
+  <div class="enterprise-portal" :class="{ 'rail-collapsed': railCollapsed }">
     <LoadState v-if="pending || error" :pending="pending" :error="error" :retry="load" loading-text="正在确认账号身份…" />
     <template v-else-if="api">
       <!-- 首页保持沉浸式落地页，不挂工作台顶栏与左侧目录。 -->
@@ -39,8 +39,8 @@
       <!-- 采购工作台常驻目录：仅在 /dashboard 显示；/demand 与首页都不挂侧栏。 -->
       <aside v-if="showRail" class="rail" aria-label="采购工作台目录">
         <div class="rail-panel">
-          <div class="rail-head"><b>采购目录</b><small>{{ auth.name }} · 采购者</small></div>
-          <nav class="rail-nav" aria-label="目录">
+          <div v-show="!railCollapsed" class="rail-head"><b>采购目录</b><small>{{ auth.name }} · 采购者</small></div>
+          <nav v-show="!railCollapsed" id="enterprise-workbench-nav" class="rail-nav" aria-label="目录">
             <div class="rail-group">
               <span>总览</span>
               <button type="button" class="rail-item" :aria-current="activeModule === 'desk' ? 'page' : undefined" @click="goModule('desk')">
@@ -60,10 +60,15 @@
               </button>
             </div>
           </nav>
-          <div class="rail-foot">
-            <b>剧云策 · 采购中心</b>
-            <p>先试读，后洽谈。</p>
-            <button type="button" class="rail-service" @click="openConversationPage()">联系平台客服</button>
+          <div class="rail-bottom">
+            <div v-show="!railCollapsed" class="rail-foot">
+              <b>剧云策 · 采购中心</b>
+              <p>先试读，后洽谈。</p>
+              <button type="button" class="rail-service" @click="openConversationPage()">联系平台客服</button>
+            </div>
+            <button class="back-icon-btn rail-toggle" type="button" aria-controls="enterprise-workbench-nav" :aria-expanded="!railCollapsed" :aria-label="railToggleLabel" :title="railToggleLabel" @click="railCollapsed = !railCollapsed">
+              <el-icon aria-hidden="true"><ArrowRight v-if="railCollapsed" /><ArrowLeft v-else /></el-icon>
+            </button>
           </div>
         </div>
       </aside>
@@ -100,7 +105,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { ArrowDown, Bell, ChatDotRound, Tickets } from '@element-plus/icons-vue'
+import { ArrowDown, ArrowLeft, ArrowRight, Bell, ChatDotRound, Tickets } from '@element-plus/icons-vue'
 import LoadState from '../components/LoadState.vue'
 import WorkDetailPage from '../components/WorkDetailPage.vue'
 import ChapterReader from '../components/ChapterReader.vue'
@@ -118,6 +123,8 @@ import { connectRealtime, disconnectRealtime, isRealtimeConnected, onRealtime } 
 import { avatarText, avatarUrl, realNameStatus, state } from '../utils/enterprise.js'
 
 const router = useRouter()
+const railCollapsed = ref(false)
+const railToggleLabel = computed(() => railCollapsed.value ? '展开侧目录' : '收起侧目录')
 const route = useRoute()
 const api = shallowRef(null)
 const user = ref(null)

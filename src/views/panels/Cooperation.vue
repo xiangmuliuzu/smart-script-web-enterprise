@@ -78,15 +78,19 @@
                     <div v-if="orderCardOf(msg)" class="order-sys-msg" @click="goToOrder(orderCardOf(msg).orderId)">订单已生成<span v-if="orderCardOf(msg).orderNo"> · {{ orderCardOf(msg).orderNo }}</span> · 点击查看</div>
                     <div v-else-if="isQuoteSysMsg(msg)" class="quote-sys-msg" :class="'qsys-' + parseQuoteSysMsg(msg.content).tag">{{ parseQuoteSysMsg(msg.content).label }}</div>
                     <div v-else-if="msg.recalled" class="recalled-msg">{{ Number(msg.senderId) === userId ? '你撤回了一条消息' : '对方撤回了一条消息' }}</div>
-                    <div v-else class="chat-bubble" :class="Number(msg.senderId) === userId ? 'me' : 'them'">
-                      <div v-if="Number(msg.senderId) !== userId" class="bubble-name cost">{{ msg.senderName || '用户' + msg.senderId }}</div>
-                      <div class="bubble-body">
-                        <div v-if="msg.quoteMessageId" class="bubble-quote">{{ msg.quoteRecalled ? '原消息已撤回' : (msg.quoteSender || '引用') + '：' + (msg.quoteText || '') }}</div>
-                        {{ msg.content }}
-                      </div>
-                      <div v-if="canQuote(msg) || canRecall(msg)" class="bubble-actions">
-                        <button v-if="canQuote(msg)" type="button" class="quote-btn" @click="startQuote(msg)">引用</button>
-                        <button v-if="canRecall(msg)" type="button" class="recall-btn" :disabled="recalling" @click="recallMessage(msg)">撤回</button>
+                    <div v-else class="trade-chat-message" :class="{ me: isMyMessage(msg) }">
+                      <el-avatar v-if="!msg.isSystem && msg.msgType !== 'SYSTEM'" class="trade-chat-avatar" :size="34"
+                                 :src="messageAvatar(msg)" :alt="messageName(msg) + '的头像'">{{ Array.from(messageName(msg))[0] }}</el-avatar>
+                      <div class="chat-bubble">
+                        <div v-if="!isMyMessage(msg)" class="bubble-name cost">{{ messageName(msg) }}</div>
+                        <div class="bubble-body">
+                          <div v-if="msg.quoteMessageId" class="bubble-quote">{{ msg.quoteRecalled ? '原消息已撤回' : (msg.quoteSender || '引用') + '：' + (msg.quoteText || '') }}</div>
+                          {{ msg.content }}
+                        </div>
+                        <div v-if="canQuote(msg) || canRecall(msg)" class="bubble-actions">
+                          <button v-if="canQuote(msg)" type="button" class="quote-btn" @click="startQuote(msg)">引用</button>
+                          <button v-if="canRecall(msg)" type="button" class="recall-btn" :disabled="recalling" @click="recallMessage(msg)">撤回</button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -141,12 +145,11 @@
               <p class="order-meta">金额：{{ moneyFromFen(o.amount) }} · 授权：{{ licenseLabel(o.licenseType) }}</p>
               <p v-if="o.cancelReason" class="order-meta">取消原因：{{ o.cancelReason }}</p>
               <div class="order-progress">
-                <div v-for="(step, i) in orderProgressSteps" :key="step.key" class="progress-step" :class="{ active: getProgressIndex(o) >= i, current: getProgressIndex(o) === i, terminated: getTerminal(o) && getProgressIndex(o) < i, skipped: i === 0 && !o.contractId }">
+                <div v-for="(step, i) in orderProgressSteps" :key="step.key" class="progress-step" :class="{ active: getProgressIndex(o) >= i, current: getProgressIndex(o) === i, terminated: isTerminalOrder(o) && getProgressIndex(o) < i, skipped: i === 0 && !o.contractId }">
                   <span class="progress-dot"></span>
                   <span class="progress-label">{{ step.label }}</span>
                 </div>
               </div>
-              <div v-if="o.status === 'refunded'" class="terminal-bar">订单已退款</div>
               <div class="order-foot">
                 <span class="cost">创建于 {{ dateText(o.createdAt) }}</span>
                 <fieldset class="foot-actions" :disabled="orderRefreshing">
@@ -407,6 +410,25 @@ async function selectSession(s) {
 
 // ── 交易会话聊天（报价议价在聊天中完成，对齐 APP 模式） ──
 const chatSessionId = ref(null)
+const activeSession = computed(() => sessions.value.find(session => session.sessionId === chatSessionId.value))
+const isMyMessage = message => Number(message.senderId) === userId.value
+
+function messagePeer(message) {
+  const session = activeSession.value
+  return session && String(session.peerId) === String(message.senderId) ? session : null
+}
+
+function messageName(message) {
+  if (isMyMessage(message)) return user.value?.nickname?.trim() || user.value?.userName?.trim() || '我'
+  return message.senderName?.trim() || messagePeer(message)?.peerName?.trim() || '对方'
+}
+
+function messageAvatar(message) {
+  const senderAvatar = avatarUrl(message.senderAvatar)
+  if (isMyMessage(message)) return avatarUrl(user.value?.avatar) || senderAvatar
+  return senderAvatar || avatarUrl(messagePeer(message)?.peerAvatar)
+}
+
 const chatMessages = ref([])
 const timeline = computed(() => chatTimeline(chatMessages.value))
 const chatLoading = ref(false)
@@ -859,7 +881,6 @@ function getProgressIndex(o) {
   if (!o?.status) return -1
   return orderProgressSteps.findIndex(st => st.key === o.status)
 }
-function getTerminal(o) { return ['cancelled', 'refunded'].includes(o?.status) }
 
 // ── Tab 切换自动加载 ──
 let inquirySearchTimer = null
@@ -961,7 +982,7 @@ watch(() => [props.modelValue, props.focusTab, props.focusId], applyFocus)
 <style scoped>
 /* ── 会话列表 ── */
 .session-layout { display: flex; gap: 0; flex: 1; min-height: 0; height: auto; border: 1px solid var(--line); border-radius: 6px; overflow: hidden }
-.session-list-panel { width: 220px; flex-shrink: 0; border-right: 1px solid var(--line); overflow-y: auto; background: #f5f5f5 }
+.session-list-panel { width: 220px; flex-shrink: 0; border-right: 1px solid var(--line); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; background: #f5f5f5 }
 .session-search { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; background: #f5f5f5; border-bottom: 1px solid var(--line) }
 .session-search-toggle { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--brand); }
 .session-search-toggle:hover { background: var(--brandsoft); }
@@ -977,7 +998,7 @@ watch(() => [props.modelValue, props.focusTab, props.focusId], applyFocus)
 .session-last { display: block; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 2px 0 0 }
 .session-chat-panel { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 0; overflow: hidden }
 .session-chat-panel .chat-messages {
-  flex: 1; margin: 0; border: none; border-radius: 0; height: auto;
+  flex: 1; margin: 0; border: none; border-radius: 0; height: auto; overscroll-behavior: contain;
   --artwork-wash: color-mix(in srgb, var(--surface) 38%, transparent);
   background-image: linear-gradient(var(--artwork-wash), var(--artwork-wash)), url('../../assets/images/trade-chat-background.png');
   background-position: center, right 12px bottom 12px;
@@ -1036,7 +1057,6 @@ watch(() => [props.modelValue, props.focusTab, props.focusId], applyFocus)
 .filter-select { padding: 4px 8px; border: 1px solid var(--line-2); border-radius: 4px; font-size: 13px; background: #fff }
 .filter-input { padding: 4px 8px; border: 1px solid var(--line-2); border-radius: 4px; font-size: 13px; background: #fff; width: 160px }
 
-.terminal-bar { background: var(--redsoft); color: var(--red); border-radius: 4px; padding: 8px 12px; font-size: 13px; margin-top: 8px }
 .progress-step.terminated .progress-dot { background: var(--line) }
 .progress-step.terminated .progress-label { color: var(--muted); text-decoration: line-through }
 .negotiation-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; padding: 8px 12px; background: var(--bluesoft); border-radius: 6px; margin: 8px; text-align: center }
@@ -1053,13 +1073,14 @@ watch(() => [props.modelValue, props.focusTab, props.focusId], applyFocus)
 .neg-deal { font-size: 12px; font-weight: 500; color: var(--blue); white-space: nowrap }
 .chat-messages { overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin: 8px; background: transparent; flex: 1; min-height: 0 }
 /* 外层容器：清掉全局 prototype.css 遗留的米色底色/内边距（.chat-bubble 全局规则），只保留内层 .bubble-body 彩色气泡 */
-.chat-bubble { display: flex; flex-direction: column; margin-bottom: 10px; max-width: 75%; padding: 0; background: transparent; border-radius: 0; line-height: normal; font-size: inherit }
-.chat-bubble.me { margin-left: auto; align-items: flex-end }
-.chat-bubble.them { margin-right: auto; align-items: flex-start }
-.bubble-name { font-size: 11px; color: var(--muted); margin-bottom: 2px }
-.bubble-body { display: inline-block; padding: 8px 12px; border-radius: 10px; font-size: 13px; line-height: 1.5; word-break: break-word }
-.chat-bubble.me .bubble-body { background: var(--brand); color: #fff; border-bottom-right-radius: 2px }
-.chat-bubble.them .bubble-body { background: #fff; color: var(--ink); border: 1px solid var(--line); border-bottom-left-radius: 2px }
+.trade-chat-message { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 10px }
+.trade-chat-message.me { flex-direction: row-reverse }
+.trade-chat-avatar { flex: none; background: var(--brandsoft); color: var(--brand); font-weight: 600 }
+.chat-bubble { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; max-width: 75%; padding: 0; background: transparent; border-radius: 0; line-height: normal; font-size: inherit }
+.trade-chat-message.me .chat-bubble { align-items: flex-end }
+.bubble-name { max-width: 100%; overflow-wrap: anywhere; font-size: 11px; color: var(--muted); margin-bottom: 2px }
+.bubble-body { display: inline-block; max-width: 100%; padding: 8px 12px; border-radius: 10px 10px 10px 2px; background: #fff; color: var(--ink); border: 1px solid var(--line); font-size: 13px; line-height: 1.5; word-break: break-word }
+.trade-chat-message.me .bubble-body { background: var(--brand); color: #fff; border: 0; border-radius: 10px 10px 2px 10px }
 .quote-sys-msg { text-align: center; padding: 6px 16px; margin: 6px auto; border-radius: 10px; font-size: 12px; max-width: 80%; line-height: 1.5 }
 /* 成交订单系统消息卡片：与报价气泡同款居中样式，可点击跳订单 */
 .order-sys-msg { text-align: center; cursor: pointer; padding: 6px 16px; margin: 6px auto; border-radius: 10px; font-size: 12px; max-width: 80%; line-height: 1.5; background: var(--bluesoft); border: 1px solid #b5cddc; color: var(--blue) }
@@ -1071,7 +1092,7 @@ watch(() => [props.modelValue, props.focusTab, props.focusId], applyFocus)
 .chat-bubble .quote-btn, .chat-bubble .recall-btn { border: 1px solid var(--line); background: #fff; color: var(--muted); border-radius: 2px; font-size: 11px; padding: 1px 8px; cursor: pointer }
 .chat-bubble .quote-btn:hover, .chat-bubble .recall-btn:hover { color: var(--brand); border-color: var(--brand) }
 .bubble-quote { border-left: 2px solid #8a959e; background: #f5f5f5; border-radius: 2px; padding: 2px 8px; margin: 2px 0 4px; font-size: 11px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.chat-bubble.me .bubble-quote { border-left-color: rgb(255 255 255 / 70%); background: rgb(255 255 255 / 15%); color: rgb(255 255 255 / 85%) }
+.trade-chat-message.me .bubble-quote { border-left-color: rgb(255 255 255 / 70%); background: rgb(255 255 255 / 15%); color: rgb(255 255 255 / 85%) }
 .chat-quote-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 4px 8px 0; padding: 4px 10px; border-left: 2px solid var(--indigo); background: #f5f5f5; border-radius: 2px; font-size: 12px; color: var(--ink-2) }
 .chat-quote-bar span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .chat-quote-bar button { border: 0; background: transparent; color: var(--muted); font-size: 14px; line-height: 1; cursor: pointer }

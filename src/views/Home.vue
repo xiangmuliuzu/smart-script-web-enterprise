@@ -80,8 +80,8 @@
             {{ catalogDescription }}
           </p>
         </div>
-        <button v-if="submittedKeyword || sort" class="reset-search" @click="resetSearch">
-          返回推荐作品 ↗</button
+        <button v-if="submittedKeyword || sort" type="button" class="back-icon-btn" aria-label="返回推荐作品" title="返回推荐作品" @click="resetSearch">
+          <el-icon aria-hidden="true"><Back /></el-icon></button
         ><span v-else class="catalog-label"
           >推荐作品 /
           {{ total }} 部</span
@@ -150,7 +150,7 @@
       <footer class="catalog-footer">
         <strong>剧云策</strong
         ><span>先试读，后洽谈。授权范围与价格，以双方确认的交易信息为准。</span
-        ><button @click="toTop">回到顶部 ↑</button>
+        ><button type="button" class="back-icon-btn" aria-label="回到顶部" title="回到顶部" @click="toTop"><el-icon aria-hidden="true"><Top /></el-icon></button>
       </footer>
     </section>
     <MarketWorkDialog
@@ -164,6 +164,7 @@
   </div>
 </template>
 <script setup>
+import { Back, Top } from '@element-plus/icons-vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import LoadState from '../components/LoadState.vue'
@@ -633,14 +634,6 @@ onBeforeUnmount(() => {
   color: var(--muted);
   padding-bottom: 20px;
 }
-.reset-search {
-  border: 0;
-  background: transparent;
-  color: var(--brand);
-  font-size: 15px;
-  white-space: nowrap;
-  padding: 16px 0;
-}
 .catalog-filter {
   display: flex;
   gap: 12px;
@@ -803,11 +796,6 @@ onBeforeUnmount(() => {
 }
 .catalog-footer button {
   margin-left: auto;
-  white-space: nowrap;
-  background: none;
-  border: 0;
-  color: var(--brand);
-  font-size: 13px;
 }
 .market-empty {
   text-align: center;

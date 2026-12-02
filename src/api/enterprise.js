@@ -22,10 +22,11 @@ export const counterOffer = body => data('/api/v1/trade/quote/counter-offer', { 
 export const acceptQuote = quoteId => data('/api/v1/trade/quote/' + id(quoteId) + '/accept', { method: 'PUT' })
 
 /* ---------------- 订单（amount 单位为分） ---------------- */
-export async function listOrders({ status, keyword, pageNum = 1, pageSize = 10 } = {}) {
-  const result = await data('/api/v1/trade/order/list?' + qs({ role: 'buyer', status, keyword, pageNum, pageSize }))
+export async function listOrders({ status, keyword, todoOnly, pageNum = 1, pageSize = 10 } = {}) {
+  const result = await data('/api/v1/trade/order/list?' + qs({ role: 'buyer', status, keyword, todoOnly, pageNum, pageSize }))
   return { total: Number(result?.total || 0), list: asList(result) }
 }
+export const listRecentActivity = ({ pageNum, pageSize }) => data('/api/v1/trade/order/activity?' + qs({ pageNum, pageSize }))
 // 按询盘回查关联订单（会话页「查看订单」跳转用），无订单时返回 null
 export const getOrderByInquiry = inquiryId => data('/api/v1/trade/order/by-inquiry/' + id(inquiryId))
 export const getOrder = orderId => data('/api/v1/trade/order/' + id(orderId))

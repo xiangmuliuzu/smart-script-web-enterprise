@@ -1,6 +1,6 @@
 <template>
   <div class="demand-detail">
-    <button class="btn ghost small back" type="button" @click="goBack">← 返回我发布的</button>
+    <button type="button" class="back-icon-btn back" aria-label="返回我发布的" title="返回我发布的" @click="goBack"><el-icon aria-hidden="true"><Back /></el-icon></button>
     <LoadState :pending="pending" :error="error" :retry="load" />
     <template v-if="!pending && !error && demand">
       <header class="dd-head">
@@ -102,6 +102,7 @@
   </div>
 </template>
 <script setup>
+import { Back } from '@element-plus/icons-vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { usePortal } from '../../utils/portal.js'

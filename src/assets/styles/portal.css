@@ -1,3 +1,12 @@
+.back-icon-btn {
+  display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; padding: 0;
+  border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface);
+  color: var(--brand); font-size: 18px; line-height: 1; text-decoration: none; cursor: pointer;
+}
+.back-icon-btn:hover:not(:disabled) { background: var(--brandsoft); }
+.back-icon-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.back-icon-btn:disabled { opacity: .5; cursor: not-allowed; }
+
 /* 把原型主题变量桥接到 Element Plus，并补齐 Enterprise 布局需要的少量工具类。
    变量同时挂在 :root 与 .enterprise-portal：浮层会 teleport 到 body，必须能从根节点读到同一套色。 */
 :root,

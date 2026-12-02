@@ -1,6 +1,6 @@
 <template>
   <section class="screen" id="screen-login" data-active="true">
-    <button type="button" class="login-home" @click="router.push('/')">← 返回首页</button>
+    <button type="button" class="back-icon-btn login-home" aria-label="返回首页" title="返回首页" @click="router.push('/')"><el-icon aria-hidden="true"><Back /></el-icon></button>
     <button type="button" class="portal-switch" @click="goOtherPortal">
       <span>切换至{{ portalSwitch.label }}</span>
       <el-icon><Right /></el-icon>
@@ -78,7 +78,7 @@ import { computed, reactive, ref, onMounted } from 'vue'
 import enterpriseIllustration from '../assets/images/login-enterprise-v2.webp'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Right } from '@element-plus/icons-vue'
+import { Back, Right } from '@element-plus/icons-vue'
 import { assertUser, getCaptcha, login, safeRedirect } from '../auth.js'
 import { portal, portalSwitch, portalSwitchHref } from '../portal.js'
 import AccountPanel from '../components/AccountPanel.vue'
@@ -284,5 +284,5 @@ onMounted(refreshCaptcha)
 </style>
 
 <style scoped>
-.login-home{position:absolute;left:28px;top:22px;z-index:4;border:1px solid var(--line-2);background:rgb(255 255 255 / .92);border-radius:24px;padding:10px 18px;color:var(--brand);font-size:15px;cursor:pointer}.login-home:hover{border-color:var(--brand2);background:#fff}.login-visual>.brand{margin-top:36px}
+.login-home{position:absolute;left:28px;top:22px;z-index:4}.login-visual>.brand{margin-top:36px}
 </style>

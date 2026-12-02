@@ -5,7 +5,7 @@
         <h1>作品详情</h1>
         <p>查看作品信息、采购进度、章节目录和合同信息</p>
       </div>
-      <button class="workspace-page-close" type="button" data-page-close @click="$emit('close')">返回工作台</button>
+      <button type="button" class="back-icon-btn" aria-label="返回工作台" title="返回工作台" data-page-close @click="$emit('close')"><el-icon aria-hidden="true"><Back /></el-icon></button>
     </header>
     <div class="workspace-page-body" data-page-body>
       <LoadState v-if="pending || error" :pending="pending" :error="error" :retry="load" />
@@ -100,7 +100,7 @@
         </div>
 
         <div class="work-detail-actions">
-          <button type="button" class="btn ghost" @click="$emit('close')">返回作品列表</button>
+          <button type="button" class="back-icon-btn" aria-label="返回作品列表" title="返回作品列表" @click="$emit('close')"><el-icon aria-hidden="true"><Back /></el-icon></button>
         </div>
       </template>
       <LoadState v-else empty empty-text="未找到该作品。" />
@@ -115,6 +115,7 @@
   </section>
 </template>
 <script setup>
+import { Back } from '@element-plus/icons-vue'
 import { computed, ref, watch } from 'vue'
 import LoadState from './LoadState.vue'
 import { usePortal } from '../utils/portal.js'
