@@ -21,7 +21,7 @@
       </aside>
       <section>
         <p class="market-eyebrow">STORY OVERVIEW</p>
-        <h2>{{ work.title }}</h2>
+        <h2>《{{ work.title }}》</h2>
         <p v-if="work.copyrightRegistrationStatus" class="detail-byline">
           版权登记状态：{{ work.copyrightRegistrationStatus === 'registered' ? '已登记' : '未登记' }}
         </p>
@@ -69,7 +69,7 @@
   <el-dialog
     v-model="storyboardReaderOpen"
     :title="selectedStoryboard?.chapterTitle || '分镜阅读'"
-    width="min(860px, 94vw)"
+    width="min(1080px, 94vw)"
     align-center
     append-to-body
     :close-on-click-modal="false"
@@ -85,7 +85,7 @@
   <el-dialog
     v-model="readerOpen"
     :title="selectedChapter?.chapterTitle || (hasFullAccess ? '章节阅读' : '章节试读')"
-    width="min(860px, 94vw)"
+    width="min(1080px, 94vw)"
     align-center
     append-to-body
     :close-on-click-modal="false"
@@ -534,7 +534,7 @@ onBeforeUnmount(() => {
 .market-storyboards button span small { color: var(--muted); }
 .storyboard-reader article { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 16px; }
 .market-reader {
-  max-height: 66vh;
+  max-height: 74vh;
   overflow: auto;
   padding: 10px clamp(8px, 4vw, 48px);
 }
@@ -545,7 +545,9 @@ onBeforeUnmount(() => {
   line-height: 1.8;
 }
 .market-reader article {
-  font: 18px/2.1 var(--serif);
+  max-width: 860px;
+  margin: 0 auto;
+  font: 19px/2.05 var(--serif);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }

@@ -54,7 +54,7 @@
               ><span class="book-number">{{
                 String(work.rankNo || index + 1).padStart(2, '0')
               }}</span></MarketCover
-            ><span class="hero-book-title">{{ work.title }}</span
+            ><span class="hero-book-title">《{{ work.title }}》</span
             ><small
               >热门榜第 {{ work.rankNo || index + 1 }} 名 ·
               {{ work.authorName || '平台创作者' }}</small
@@ -116,7 +116,7 @@
               {{ workGenre(work) }}<span v-if="work.episodeCount">{{ work.episodeCount }} 集</span>
             </p>
             <h3>
-              <button @click="open(work)">{{ work.title }}</button>
+              <button @click="open(work)">《{{ work.title }}》</button>
             </h3>
             <p class="work-author">{{ work.authorName || '平台创作者' }}</p>
             <p class="work-summary">{{ work.summary || '作者暂未填写简介，点击查看作品详情。' }}</p>

@@ -11,7 +11,8 @@
 import { ref, useId } from 'vue'
 import FilterToggle from './FilterToggle.vue'
 
-const open = ref(false)
+const props = defineProps({ defaultOpen: Boolean })
+const open = ref(props.defaultOpen)
 const fieldsId = useId()
 const toggleButton = ref(null)
 function close() {

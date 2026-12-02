@@ -87,7 +87,7 @@
                 <span class="purchase-status" :class="{ pending: card.status === '购买中' }">{{ card.status }}</span>
               </div>
               <div class="purchase-summary">
-                <h3>{{ card.title }}</h3>
+                <h3>《{{ card.title }}》</h3>
                 <p>{{ card.summary }}</p>
                 <div class="purchase-card-foot">
                   <span v-if="card.workType">{{ card.workType }}</span>

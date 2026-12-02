@@ -58,7 +58,7 @@
       <template v-if="detail && !detailPending && !detailError">
         <div class="detail-hero">
           <div class="detail-heading">
-            <h3>{{ detail.workTitle || ('作品#' + detail.workId) }}</h3>
+            <h3>《{{ detail.workTitle || ('作品#' + detail.workId) }}》</h3>
             <span class="status-tag" :class="'tone-' + deliveryStatusTone(detail.status)">{{ deliveryStatusLabel(detail.status) }}</span>
           </div>
           <p class="cost">{{ detail.deliveryNo || ('交割#' + detail.deliveryId) }}</p>

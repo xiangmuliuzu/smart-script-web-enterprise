@@ -6,7 +6,7 @@
         <h1>{{ props.board === 'hot' ? '热门榜上的好故事' : '全部作品' }}</h1>
         <p class="market-lead">按类型筛选作品，先试读，再与作者沟通用途、价格和授权范围。</p>
       </div>
-      <HeaderFilters class="market-hero-filters">
+      <HeaderFilters class="market-hero-filters" default-open>
         <form class="market-toolbar" role="search" @submit.prevent>
           <div class="type-chips" role="group" aria-label="按类型筛选作品">
             <button type="button" class="type-chip" :class="{ active: genre === '' }" :aria-pressed="genre === ''" @click="genre = ''">全部类型<i class="n">{{ boardWorks.length }}</i></button>
@@ -45,7 +45,7 @@
             </button>
             <div class="podium-body">
               <p class="podium-rank">第 {{ work.rankNo || index + 1 }} 名</p>
-              <h3><button type="button" @click="openWork(work)">{{ work.title }}</button></h3>
+              <h3><button type="button" @click="openWork(work)">《{{ work.title }}》</button></h3>
               <p class="podium-meta">{{ work.authorName || '平台创作者' }} · {{ workGenre(work) }}</p>
               <p class="podium-sum">{{ work.summary || '作者暂未填写简介，点击查看作品详情与试读章节。' }}</p>
               <div class="podium-foot">
@@ -75,7 +75,7 @@
             <span class="mw-genre">{{ workGenre(work) }}</span>
           </button>
           <div class="mw-body">
-            <h3><button type="button" @click="openWork(work)">{{ work.title }}</button></h3>
+            <h3><button type="button" @click="openWork(work)">《{{ work.title }}》</button></h3>
             <p class="mw-meta">{{ work.authorName || '平台创作者' }}<template v-if="work.episodeCount"> · {{ work.episodeCount }} 集</template></p>
             <p class="mw-sum">{{ work.summary || '作者暂未填写简介，点击查看作品详情与试读章节。' }}</p>
             <div class="mw-foot">
@@ -107,7 +107,7 @@
             <span class="mw-genre">{{ workGenre(work) }}</span>
           </button>
           <div class="mw-body">
-            <h3><button type="button" @click="openWork(work)">{{ work.title }}</button></h3>
+            <h3><button type="button" @click="openWork(work)">《{{ work.title }}》</button></h3>
             <p class="mw-meta">{{ work.authorName || '平台创作者' }}<template v-if="work.episodeCount"> · {{ work.episodeCount }} 集</template></p>
             <p class="mw-sum">{{ work.summary || '作者暂未填写简介，点击查看作品详情与试读章节。' }}</p>
             <div class="mw-foot">

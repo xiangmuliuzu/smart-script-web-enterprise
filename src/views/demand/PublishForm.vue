@@ -40,7 +40,7 @@
           <label class="field span-2">关联本人作品
             <select v-model="form.sourceWorkId">
               <option :value="null">不关联作品</option>
-              <option v-for="work in works" :key="work.workId" :value="work.workId">{{ work.title }}{{ work.status === 'on_shelf' ? '（已上架）' : '' }}</option>
+              <option v-for="work in works" :key="work.workId" :value="work.workId">《{{ work.title }}》{{ work.status === 'on_shelf' ? '（已上架）' : '' }}</option>
             </select>
           </label>
           <div class="file-row">

@@ -9,7 +9,7 @@
         <thead>
           <tr>
             <th scope="col">对比维度</th>
-            <th v-for="work in payload.works" :key="work.workId" scope="col">{{ work.title }}</th>
+            <th v-for="work in payload.works" :key="work.workId" scope="col">《{{ work.title }}》</th>
           </tr>
         </thead>
         <tbody>
@@ -29,7 +29,7 @@
     <div v-else class="grid">
       <article v-for="work in payload.works" :key="work.workId" class="work">
         <div class="work-heading">
-          <h4>{{ work.title }}</h4>
+          <h4>《{{ work.title }}》</h4>
           <span class="copyright" :data-registered="work.copyrightRegistrationStatus === 'registered'">{{ copyright(work) }}</span>
         </div>
         <p class="facts">{{ work.authorName || '作者待确认' }} · {{ episodes(work) }} · {{ yuan(work.price) }}</p>

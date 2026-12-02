@@ -13,7 +13,7 @@
         <div class="work-detail-top">
           <div class="work-detail-cover" :class="{ 'script-cover': !(cover && !coverBroken) }"><img v-if="cover && !coverBroken" :src="cover" alt="作品封面" @error="coverBroken = true"><template v-else><span class="script-slip">{{ work.title }}</span><span class="bg-glyph" aria-hidden="true">{{ avatarText(work.title) }}</span></template></div>
           <div class="work-detail-heading">
-            <h2>{{ work.title }}</h2>
+            <h2>《{{ work.title }}》</h2>
             <div class="work-detail-meta">
               作者 {{ work.authorName || '待确认' }} · {{ genreText(work) }} · {{ episodeText(work) }}<br>
               {{ licenseLabel(purchase?.licenseType) }} · 交易日期 {{ dayText(purchase?.date) }}
@@ -105,9 +105,9 @@
       </template>
       <LoadState v-else empty empty-text="未找到该作品。" />
     </div>
-    <el-dialog v-model="storyboardReaderOpen" :title="selectedStoryboard?.chapterTitle || '分镜阅读'" width="min(860px, 92vw)" align-center append-to-body :close-on-click-modal="false" destroy-on-close>
+    <el-dialog v-model="storyboardReaderOpen" :title="selectedStoryboard?.chapterTitle || '分镜阅读'" width="min(1080px, 94vw)" align-center append-to-body :close-on-click-modal="false" destroy-on-close>
       <div class="storyboard-reader">
-        <p class="reader-kicker">{{ work?.title }} · {{ selectedStoryboard?.trialEnabled === true ? '分镜试读' : '分镜阅读' }}</p>
+        <p class="reader-kicker">《{{ work?.title }}》 · {{ selectedStoryboard?.trialEnabled === true ? '分镜试读' : '分镜阅读' }}</p>
         <pre>{{ selectedStoryboard?.content || '该分镜暂无可展示内容。' }}</pre>
         <p v-if="selectedStoryboard?.trialEnabled === true" class="reader-limit">以上为开放试读的分镜内容。</p>
       </div>
