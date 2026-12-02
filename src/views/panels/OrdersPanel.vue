@@ -6,9 +6,10 @@
         <h1>订单</h1>
         <p class="page-note">订单、合同、印章与询盘统一在这里管理，按交易阶段推进。</p>
       </div>
-      <div class="head-actions">
+      <div class="head-actions" :class="{ 'with-seal-action': tab === 'seal' }">
         <HeaderFilters :key="tab"><div ref="filterTarget" /></HeaderFilters>
         <button type="button" class="btn ghost" @click="$emit('go-module', 'market')">从交易广场发起询盘</button>
+        <div v-if="tab === 'seal'" ref="sealActionTarget" />
       </div>
     </header>
 
@@ -16,7 +17,7 @@
 
     <div class="od-pane">
       <!-- 印章：独立的印章台账，保留全部上传/审核/启停逻辑 -->
-      <SealPanel v-if="tab === 'seal'" :filter-target="filterTarget" />
+      <SealPanel v-if="tab === 'seal'" :filter-target="filterTarget" :action-target="sealActionTarget" />
       <!-- 订单 / 合同 / 询盘：与顶栏会话抽屉共用 Cooperation 的全部买方视角操作，聚焦参数由 URL 带入 -->
       <Cooperation v-else embedded :model-value="true" :initial-tab="tab" :focus-tab="focusTab" :focus-id="focusId" :filter-target="filterTarget"
                    @clear-focus="$emit('clear-focus')" @update:tab="syncTab" />
@@ -33,6 +34,7 @@ import Cooperation from './Cooperation.vue'
 const props = defineProps({ initialTab: { type: String, default: 'order' }, focusId: { type: [String, Number], default: '' } })
 const emit = defineEmits(['go-module', 'clear-focus', 'switch-tab', 'inquiry-created'])
 const filterTarget = ref(null)
+const sealActionTarget = ref(null)
 // 页签顺序对齐原型：订单 / 合同 / 印章 / 询盘；询盘是交易链路里最靠后的动作。
 const tabs = [
   { value: 'order', label: '订单' },
@@ -58,6 +60,7 @@ function syncTab(value) {
 .page-head h1 { margin: 0; font: 600 clamp(26px, 2.6vw, 34px)/1.25 var(--serif); letter-spacing: .02em; }
 .page-note { margin: 9px 0 0; max-width: 640px; color: var(--ink-2); font-size: 13.5px; line-height: 1.8; }
 .head-actions { display: flex; align-items: flex-end; justify-content: flex-end; flex-wrap: wrap; gap: 8px; min-width: 0; max-width: 100%; margin-left: auto; }
+.orders-module .page-head > .head-actions.with-seal-action { display: flex; --filter-side-space: 44px; }
 .head-actions :deep(.filter-bar) { margin: 0; }
 .od-pane { padding-top: 20px; min-width: 0; }
 @media (max-width: 880px) {
