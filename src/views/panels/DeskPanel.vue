@@ -104,7 +104,7 @@
   </section>
 </template>
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import HeaderFilters from '../../components/HeaderFilters.vue'
 import LoadState from '../../components/LoadState.vue'
 import WorkPager from '../../components/WorkPager.vue'
@@ -217,24 +217,26 @@ const pageWorks = computed(() => visibleCards.value.slice((page.value - 1) * pag
 watch([filters, pageSize], () => { page.value = 1 })
 watch(pageCount, count => { page.value = Math.min(page.value, count) })
 
-async function loadPurchaseRecords(list) {
+let loadVersion = 0
+async function loadPurchaseRecords(list, version) {
   const size = 100
   const first = await list({ pageNum: 1, pageSize: size })
+  if (version !== loadVersion) return []
   const remaining = Math.max(0, Math.ceil(first.total / size) - 1)
   const rest = await Promise.all(Array.from({ length: remaining }, (_, index) => list({ pageNum: index + 2, pageSize: size })))
   return [first, ...rest].flatMap(result => result.list)
 }
-let loadVersion = 0
 async function load() {
   const version = ++loadVersion
   pending.value = true
   error.value = ''
   try {
     const [orderRows, inquiryRows, workResult] = await Promise.all([
-      loadPurchaseRecords(api.value.listOrders),
-      loadPurchaseRecords(api.value.listInquiries),
+      loadPurchaseRecords(api.value.listOrders, version),
+      loadPurchaseRecords(api.value.listInquiries, version),
       api.value.listWorks({ pageSize: 50 }).catch(() => ({ list: [] }))
     ])
+    if (version !== loadVersion) return
     // 报价按询盘逐个取最新一条，避免列表接口没有批量入口。
     const quotesResult = await Promise.all(inquiryRows.map(i => api.value.latestQuote(i.inquiryId).catch(() => null)))
     if (version !== loadVersion) return
@@ -248,6 +250,7 @@ async function load() {
   } finally { if (version === loadVersion) pending.value = false }
 }
 onMounted(load)
+onBeforeUnmount(() => { ++loadVersion })
 defineExpose({ load })
 </script>
 <style scoped>

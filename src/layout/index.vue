@@ -97,7 +97,7 @@
   </div>
 </template>
 <script setup>
-import { computed, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { ArrowDown, Bell, ChatDotRound, Tickets } from '@element-plus/icons-vue'
@@ -111,6 +111,8 @@ import SourcingAgentBubble from '../components/agent/SourcingAgentBubble.vue'
 import { getInfo, getToken, clearSession, isAuthFailure, logout } from '../auth.js'
 import { requireLogin } from '../utils/market.js'
 import { portalKey } from '../utils/portal.js'
+import { createOrderFirstPage } from '../utils/orderFirstPage.js'
+import { useWorkPageSize } from '../utils/workPageSize.js'
 import { friendlyErrorMessage } from '../utils/friendly-error.js'
 import { connectRealtime, disconnectRealtime, isRealtimeConnected, onRealtime } from '../utils/realtime-socket.js'
 import { avatarText, avatarUrl, realNameStatus, state } from '../utils/enterprise.js'
@@ -120,6 +122,8 @@ const route = useRoute()
 const api = shallowRef(null)
 const user = ref(null)
 const pending = ref(true)
+const orderFirstPage = createOrderFirstPage(params => api.value.listOrders(params), getToken)
+const orderPageSize = useWorkPageSize(2)
 const error = ref('')
 const realName = ref(null)
 // 头像地址失效（历史开发机地址、已删除文件）时回落到汉字圆标，避免破图图标与 alt 文案溢出圆形。
@@ -167,6 +171,12 @@ const activeModule = computed(() => {
   if (!showRail.value) return ''
   const module = String(route.query.module || 'desk')
   return ['desk', 'market', 'copyright', 'orders'].includes(module) ? module : 'desk'
+})
+const canWarmOrders = computed(() => !pending.value && user.value && showRail.value && activeModule.value !== 'orders')
+watch([canWarmOrders, orderPageSize], ([ready, size], _, onCleanup) => {
+  if (!ready) return
+  const timer = setTimeout(() => orderFirstPage.warm({ role: 'buyer', pageNum: 1, pageSize: size }), 350)
+  onCleanup(() => clearTimeout(timer))
 })
 function badge(value) { return value > 99 ? '99+' : value }
 // 未登录时按目标页签给出对应文案，别拿「采购工作台」去问要不要发布任务。
@@ -282,6 +292,7 @@ function onInquiryCreated(result) {
 }
 async function load() {
   const current = ++generation
+  orderFirstPage.clear()
   pending.value = true
   error.value = ''
   try {
@@ -291,7 +302,6 @@ async function load() {
     if (current !== generation) return
     user.value = result.user
     refreshUnread()
-    refreshRailOrders()
     // 实名认证状态于顶栏提醒，失败时按未确认显示。
     api.value.getRealName().then(value => { if (current === generation) realName.value = value }).catch(() => {})
   } catch (failure) {
@@ -303,9 +313,12 @@ async function load() {
     }
     error.value = failure.message || '无法连接服务，请稍后重试'
   } finally { if (current === generation) pending.value = false }
+  await nextTick()
+  if (current === generation) refreshRailOrders()
 }
 async function leave() {
   ++generation
+  orderFirstPage.clear()
   try { await logout() } catch { ElMessage.warning('服务端退出未成功，已清理本地登录状态') }
   user.value = null; closeAll()
   await router.replace('/')
@@ -352,7 +365,7 @@ onBeforeUnmount(() => {
   clearInterval(unreadTimer)
   disconnectRealtime()
 })
-provide(portalKey, { api, user, auth, handleError, refreshUnread, unread, openTrade, goModule, openCopyright, openSeal })
+provide(portalKey, { api, user, auth, handleError, refreshUnread, unread, openTrade, goModule, openCopyright, openSeal, orderFirstPage })
 </script>
 <style scoped>
 .portal-main.home-main { padding: 0; }

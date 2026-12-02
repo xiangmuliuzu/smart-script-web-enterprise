@@ -123,12 +123,13 @@
           <select v-model="orderStatus" class="filter-select" @change="orderPageNum = 1; loadOrders()"><option value="">全部状态</option><option value="confirmed">待签署</option><option value="paying">付款中</option><option value="delivering">交割中</option><option value="completed">已完成</option></select>
           <input v-model="orderKeyword" class="filter-input" placeholder="搜索订单号/作品/对方" @keyup.enter="orderPageNum = 1; loadOrders()">
         </div></Teleport>
-        <TradeRecordPager :page="orderPageNum" :page-size="pageSize" :total="orderTotal" label="订单"
+        <p v-if="orderRefreshing" class="order-refresh-note" role="status">正在更新订单…</p>
+        <TradeRecordPager :page="orderPageNum" :page-size="pageSize" :total="orderTotal" label="订单" fit-content
                           :pending="orderPending" :error="orderError" :retry="loadOrders" empty-text="暂无订单"
-                          @update:page="orderPageNum = $event; loadOrders()">
+                          @update:page="goToOrderPage">
           <div v-for="o in orders" :key="o.orderId" class="order-card" :class="{ 'flash-focus': String(o.orderId) === String(highlightOrderId) }" :data-focus="'order-' + o.orderId">
             <div class="order-cover">
-              <img v-if="o.workCover" :src="coverUrl(o.workCover)" alt="" />
+              <img v-if="o.workCover" :src="coverUrl(o.workCover)" alt="" loading="lazy" decoding="async" />
               <span v-else class="glyph">{{ (o.workTitle || '订').slice(0, 1) }}</span>
             </div>
             <div class="order-body">
@@ -145,15 +146,15 @@
                   <span class="progress-label">{{ step.label }}</span>
                 </div>
               </div>
-              <div v-if="getTerminal(o)" class="terminal-bar">{{ getTerminalLabel(o) }}</div>
+              <div v-if="o.status === 'refunded'" class="terminal-bar">订单已退款</div>
               <div class="order-foot">
                 <span class="cost">创建于 {{ dateText(o.createdAt) }}</span>
-                <div class="foot-actions">
+                <fieldset class="foot-actions" :disabled="orderRefreshing">
                   <button v-if="!isTerminalOrder(o) && o.contractId" class="btn sm quiet" @click="openOrderContract(o)">查看合同</button>
                   <button v-if="isBuyerOfOrder(o) && (o.status === 'confirmed' || o.status === 'paying')" class="btn sm ghost" @click="doCancelOrder(o)">取消订单</button>
                   <button v-if="isBuyerOfOrder(o) && o.status === 'paying'" class="btn sm" @click="doPayOrder(o)">付款</button>
                   <button v-if="isBuyerOfOrder(o) && o.status === 'delivering'" class="btn sm" @click="doCompleteOrder(o)">确认收货</button>
-                </div>
+                </fieldset>
               </div>
             </div>
           </div>
@@ -205,7 +206,7 @@ import { avatarUrl, contractHtml, contractMoney, mediaUrl, dateText, asList, dow
 
 const props = defineProps({ modelValue: Boolean, initialTab: String, initialSessionId: [String, Number], focusTab: String, focusId: [String, Number], filterTarget: Object, embedded: Boolean })
 const emit = defineEmits(['update:modelValue', 'clear-focus', 'update:tab'])
-const { api, user, handleError, openTrade, refreshUnread } = usePortal()
+const { api, user, handleError, openTrade, refreshUnread, orderFirstPage } = usePortal()
 const visible = computed({ get: () => props.modelValue, set: v => emit('update:modelValue', v) })
 const tab = ref(props.initialTab || 'inquiry')
 const panelTitle = computed(() => ({ inquiry: '询盘', session: '会话', order: '订单', contract: '合同' })[tab.value] || '询盘')
@@ -630,6 +631,7 @@ async function doAcceptLatestQuote() {
 // ── 订单 ──
 const orders = ref([])
 const orderPending = ref(false)
+const orderRefreshing = ref(false)
 const orderError = ref('')
 const orderRole = ref('buyer')
 const orderStatus = ref('')
@@ -638,15 +640,52 @@ const orderPageNum = ref(1)
 const orderTotal = ref(0)
 
 let orderRequest = 0
-async function loadOrders() {
+let nextOrderPage = null
+
+function goToOrderPage(page) {
+  orderPageNum.value = page
+  return loadOrders({ reusePrefetch: true })
+}
+
+function openOrders() {
+  orderPageNum.value = 1
+  return loadOrders({ showPreview: true })
+}
+
+function prefetchNextOrderPage(params, lastPage, request) {
+  if (params.pageNum >= lastPage) return
+  const next = { ...params, pageNum: params.pageNum + 1 }
+  setTimeout(() => {
+    if (request !== orderRequest || disposed || (!props.embedded && !visible.value) || tab.value !== 'order') return
+    const page = { key: JSON.stringify(next), expiresAt: Date.now() + 20_000 }
+    page.pending = api.value.listOrders(next).then(result => (page.result = result), () => null)
+    nextOrderPage = page
+  }, 0)
+}
+
+async function loadOrders({ reusePrefetch = false, showPreview = false } = {}) {
   const request = ++orderRequest
+  const prefetched = reusePrefetch ? nextOrderPage : null
+  nextOrderPage = null
   orderPending.value = true
+  orderRefreshing.value = false
   orderError.value = ''
   try {
     const params = { role: orderRole.value, pageNum: orderPageNum.value, pageSize: pageSize.value }
     if (orderStatus.value) params.status = orderStatus.value
     if (orderKeyword.value.trim()) params.keyword = orderKeyword.value.trim()
-    const result = await api.value.listOrders(params)
+    const firstPage = params.pageNum === 1 && !params.status && !params.keyword && !applyingFocus.value
+    const preview = firstPage && showPreview ? orderFirstPage.peek(params) : null
+    if (preview && asList(preview).length) {
+      orders.value = asList(preview)
+      orderTotal.value = Number(preview.total) || 0
+      orderRefreshing.value = true
+      orderPending.value = false
+    }
+    const cached = prefetched?.key === JSON.stringify(params) && prefetched.expiresAt > Date.now()
+      ? prefetched.result ?? await prefetched.pending : null
+    if (request !== orderRequest || disposed) return
+    const result = cached ?? await (firstPage ? orderFirstPage.load(params, showPreview) : api.value.listOrders(params))
     if (request !== orderRequest || disposed) return
     const total = Number(result?.total) || 0
     orderTotal.value = total
@@ -656,12 +695,16 @@ async function loadOrders() {
       return loadOrders()
     }
     orders.value = asList(result)
+    if (!applyingFocus.value) prefetchNextOrderPage(params, lastPage, request)
   } catch (e) {
     if (request !== orderRequest || disposed) return
     orderError.value = e.message
     await handleError(e)
   } finally {
-    if (request === orderRequest) orderPending.value = false
+    if (request === orderRequest) {
+      orderPending.value = false
+      orderRefreshing.value = false
+    }
   }
 }
 
@@ -817,11 +860,6 @@ function getProgressIndex(o) {
   return orderProgressSteps.findIndex(st => st.key === o.status)
 }
 function getTerminal(o) { return ['cancelled', 'refunded'].includes(o?.status) }
-function getTerminalLabel(o) {
-  if (o.status === 'cancelled') return '订单已取消' + (o.cancelReason ? '：' + o.cancelReason : '')
-  if (o.status === 'refunded') return '订单已退款'
-  return ''
-}
 
 // ── Tab 切换自动加载 ──
 let inquirySearchTimer = null
@@ -841,7 +879,7 @@ watch(tab, v => {
   if (v === 'inquiry') loadInquiries()
   else if (v === 'session') loadTradeSessions()
   else if (v === 'contract') nextTick(() => contractPanelRef.value?.refresh())
-  else if (v === 'order') loadOrders()
+  else if (v === 'order') openOrders()
 })
 watch(() => props.initialTab, v => { if (v) tab.value = v })
 // 整页模式下由订单模块的页签驱动 Tab；切换后通知上层同步 URL。
@@ -851,7 +889,7 @@ let realtimeOff = []
 onMounted(() => {
   // 整页模块以 initialTab 挂载（如 ?module=orders&tab=contract），首屏按当前 Tab 加载。
   if (props.focusId) applyFocus()
-  else if (tab.value === 'order') loadOrders()
+  else if (tab.value === 'order') openOrders()
   else if (tab.value === 'contract') nextTick(() => contractPanelRef.value?.refresh())
   else if (tab.value === 'session') loadInitialSession()
   else loadInquiries()
@@ -969,7 +1007,8 @@ watch(() => [props.modelValue, props.focusTab, props.focusId], applyFocus)
 .order-body .order-progress { margin: 8px 0 0 }
 .order-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 6px; gap: 8px }
 .order-foot .cost { font-size: 12px; color: var(--muted) }
-.foot-actions { display: flex; flex-wrap: wrap; margin-inline-start: auto; gap: 8px; align-items: center }
+.order-refresh-note { margin: 0 0 8px; color: var(--muted); font-size: 12px; text-align: right }
+.foot-actions { display: flex; flex-wrap: wrap; min-width: 0; margin: 0; margin-inline-start: auto; padding: 0; border: 0; gap: 8px; align-items: center }
 .foot-actions a { text-decoration: none }
 
 /* ── 订单合同预览弹窗 ── */
