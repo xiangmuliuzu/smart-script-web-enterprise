@@ -49,12 +49,14 @@ export const listContractTemplates = async contractId => asList(await data('/api
 // 正文条款编辑（进入签署即锁定）。
 export const updateContractContent = (contractId, payload) => data('/api/v1/trade/contracts/' + id(contractId) + '/content', { method: 'PUT', body: payload })
 // 上传 PDF 替换模板（multipart：file）与从上传件切回平台模板（body：{ templateId }）；均在进入签署后锁定。
-export const uploadContractSourcePdf = (contractId, file) => {
+// expectedVersion：调用方所见内容版本，对方已改时后端拒绝（if-match 防护）。
+export const uploadContractSourcePdf = (contractId, file, expectedVersion) => {
   const form = new FormData()
   form.append('file', file, file.name || 'contract.pdf')
+  if (expectedVersion != null) form.append('expectedVersion', String(expectedVersion))
   return data('/api/v1/trade/contracts/' + id(contractId) + '/source-pdf', { method: 'POST', body: form })
 }
-export const switchContractToTemplate = (contractId, templateId) => data('/api/v1/trade/contracts/' + id(contractId) + '/source-pdf/off', { method: 'PUT', body: { templateId } })
+export const switchContractToTemplate = (contractId, templateId, expectedVersion) => data('/api/v1/trade/contracts/' + id(contractId) + '/source-pdf/off', { method: 'PUT', body: { templateId, ...(expectedVersion != null ? { expectedVersion: String(expectedVersion) } : {}) } })
 
 /* ---------------- 版权交割（企业端恒为买方：列表/详情/确认收货；无卖方上传） ---------------- */
 const deliveryBase = '/api/v1/trade/delivery'
