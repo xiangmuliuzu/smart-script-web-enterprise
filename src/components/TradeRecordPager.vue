@@ -1,7 +1,7 @@
 <template>
   <WorkPager v-if="total" class="trade-record-pager" :class="{ 'trade-record-pager-compact': compact }" :page="page" :page-count="Math.ceil(total / pageSize)"
              :label="label" :disabled="pending" @update:page="$emit('update:page', $event)">
-    <div class="trade-record-grid">
+    <div class="trade-record-grid" :class="{ 'trade-record-grid-fit': fitContent }">
       <LoadState v-if="pending || error" class="trade-record-status" :pending="pending" :error="error" :retry="retry" />
       <slot v-else />
     </div>
@@ -15,7 +15,7 @@
 import LoadState from './LoadState.vue'
 import WorkPager from './WorkPager.vue'
 
-defineProps({ page: Number, pageSize: Number, total: Number, label: String, pending: Boolean, error: String, retry: Function, emptyText: String, compact: Boolean })
+defineProps({ page: Number, pageSize: Number, total: Number, label: String, pending: Boolean, error: String, retry: Function, emptyText: String, compact: Boolean, fitContent: Boolean })
 defineEmits(['update:page'])
 </script>
 
@@ -28,11 +28,14 @@ defineEmits(['update:page'])
   grid-template-rows: repeat(3, var(--work-pager-row-height));
   gap: var(--work-pager-row-gap);
 }
+.trade-record-grid-fit { grid-template-rows: repeat(3, minmax(var(--work-pager-row-height), max-content)); }
 .trade-record-status { grid-column: 1 / -1; }
 .trade-record-grid :slotted(:is(.order-card, .contract-card, .seal-card)) {
   margin: 0;
   min-width: 0;
   min-height: 0;
+}
+.trade-record-grid:not(.trade-record-grid-fit) :slotted(:is(.order-card, .contract-card, .seal-card)) {
   overflow: auto;
 }
 @media (max-width: 720px) {
