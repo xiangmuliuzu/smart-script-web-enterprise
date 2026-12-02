@@ -9,13 +9,14 @@
       </select>
       <input v-model="keyword" class="filter-input" placeholder="搜索印章名称 / 编号" @keyup.enter="noop">
     </div></Teleport>
-    <div class="seal-actions">
-      <button class="btn sm brand" type="button" :disabled="busy" @click="openCreate">上传印章</button>
-    </div>
+    <Teleport :to="actionTarget || 'body'" :disabled="!actionTarget">
+      <div class="seal-actions" :class="{ 'seal-actions-header': actionTarget }">
+        <button class="btn sm brand" type="button" :disabled="busy" @click="openCreate">上传印章</button>
+      </div>
+    </Teleport>
 
     <TradeRecordPager v-model:page="pageNum" :page-size="pageSize" :total="filteredSeals.length" label="印章" compact
                       :pending="pending" :error="loadError" :retry="load" :empty-text="seals.length ? '没有符合筛选条件的印章' : '暂无印章'">
-    <template #empty><button v-if="!seals.length" class="btn sm brand" type="button" :disabled="busy" @click="openCreate">上传印章</button></template>
     <div
       v-for="item in pageSeals"
       :key="item.sealId"
@@ -168,7 +169,7 @@ import {
 } from '../../utils/seal.js'
 
 const { api, handleError } = usePortal()
-defineProps({ filterTarget: Object })
+defineProps({ filterTarget: Object, actionTarget: Object })
 const seals = ref([])
 const pending = ref(false)
 const loadError = ref('')
@@ -555,6 +556,8 @@ onUnmounted(clearLocalPreview)
 /* 对齐合同栏：右侧抽屉内容区 + 统一筛选项高度；主色用头像同色 --brand */
 .seal-panel { max-width: 100%; }
 .seal-actions { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+.seal-actions-header { margin-bottom: 0; }
+.seal-actions-header .btn.sm { height: var(--page-action-height, 34px); white-space: nowrap; }
 
 .filter-bar {
   display: flex;
