@@ -4,6 +4,7 @@
       <select v-model="status" class="filter-select" @change="reload"><option value="">全部状态</option><option value="pending">待签署</option><option value="partial_signed">部分签署</option><option value="completed">已完成</option></select>
       <input v-model="keyword" class="filter-input" placeholder="搜索合同号/订单号/作品/对方" @keyup.enter="reload">
     </div></Teleport>
+    <button v-if="focusedContract" class="btn ghost small" type="button" @click="clearFocus">显示全部合同</button>
     <TradeRecordPager :page="pageNum" :page-size="pageSize" :total="total" label="合同" :pending="pending" :error="error"
                       :retry="load" empty-text="暂无合同" @update:page="pageNum = $event; load()">
       <div v-for="c in contracts" :key="c.contractId" class="contract-card" :class="{ 'flash-focus': String(c.contractId) === String(highlightId) }" :data-focus="'contract-' + c.contractId">
@@ -201,13 +202,14 @@ function canSign(c) {
   return isBuyerOf(c) ? !isSigned(c.buyerSignStatus) : !isSigned(c.sellerSignStatus)
 }
 
+const focusedContract = ref(null)
 let listRequest = 0
 async function load() {
   const request = ++listRequest
   pending.value = true
   error.value = ''
   try {
-    const result = await api.value.listContracts({ status: status.value, keyword: keyword.value.trim(), pageNum: pageNum.value, pageSize: pageSize.value })
+    const result = await api.value.listContracts({ status: status.value, keyword: keyword.value.trim(), contractId: focusedContract.value, pageNum: pageNum.value, pageSize: pageSize.value })
     if (request !== listRequest) return
     total.value = Number(result?.total) || 0
     const lastPage = Math.max(1, Math.ceil(total.value / pageSize.value))
@@ -224,8 +226,9 @@ async function load() {
     if (request === listRequest) pending.value = false
   }
 }
-function reload() { pageNum.value = 1; load() }
+function reload() { pageNum.value = 1; focusedContract.value = null; load() }
 function refresh() { load() }
+function clearFocus() { reload() }
 
 // 关键词防抖：停顿 300ms 自动回到第 1 页重查
 let keywordTimer = null
@@ -398,24 +401,14 @@ function openSignById(contract) {
   if (!contract) return
   openSign(contract)
 }
-/** 供通知跳转：清筛选，计算合同行所在页后高亮。 */
+/** 供通知跳转：精确找到对应合同，返回原列表可用「显示全部合同」。 */
 async function focusContract(contractId) {
   status.value = ''; keyword.value = ''; pageNum.value = 1
+  focusedContract.value = String(contractId)
   await nextTick()
   clearTimeout(keywordTimer)
   await load()
-  let hit = contracts.value.find(x => String(x.contractId) === String(contractId))
-  if (!hit) {
-    try {
-      const broad = asList(await api.value.listContracts({ pageNum: 1, pageSize: 100 }))
-      const index = broad.findIndex(x => String(x.contractId) === String(contractId))
-      if (index >= 0) {
-        pageNum.value = Math.floor(index / pageSize.value) + 1
-        await load()
-        hit = contracts.value.find(x => String(x.contractId) === String(contractId))
-      }
-    } catch { /* 忽略，落入未找到提示 */ }
-  }
+  const hit = contracts.value.find(x => String(x.contractId) === String(contractId))
   if (hit) {
     highlightId.value = String(contractId)
     await nextTick()

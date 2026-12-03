@@ -223,6 +223,7 @@ const inquiryOpen = ref(false),
 const form = reactive({ licenseType: 'non_exclusive', intendedUse: '', budget: '', message: '' })
 let loadRun = 0,
   readRun = 0,
+  storyboardReadRun = 0,
   copyrightRun = 0
 function canReadChapter(chapter) {
   return Boolean(chapter?.chapterId) && chapter.readable !== false
@@ -336,22 +337,26 @@ async function readChapter(chapter) {
     if (run === readRun) reading.value = false
   }
 }
-function readStoryboard(storyboard) {
+async function readStoryboard(storyboard) {
   if (!storyboard?.storyboardId || storyboard.readable !== true) return
+  const run = ++storyboardReadRun
   selectedStoryboard.value = storyboard
   storyboardReadError.value = ''
   storyboardContent.value = ''
   storyboardReaderOpen.value = true
   storyboardReading.value = true
   try {
-    const text = String(storyboard.content || '')
+    const detail = await api.value.getStoryboard(props.workId, storyboard.storyboardId)
+    if (run !== storyboardReadRun || !storyboardReaderOpen.value) return
+    if (detail?.readable !== true) throw new Error('该分镜当前无法阅读')
+    const text = String(detail.content || '')
     storyboardContent.value = text
       ? text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>')
       : '该分镜暂无可展示内容。'
   } catch (failure) {
-    storyboardReadError.value = failure.message || '分镜试读加载失败'
+    if (run === storyboardReadRun) storyboardReadError.value = failure.message || '分镜试读加载失败'
   } finally {
-    storyboardReading.value = false
+    if (run === storyboardReadRun) storyboardReading.value = false
   }
 }
 async function loadCopyright() {

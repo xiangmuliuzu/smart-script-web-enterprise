@@ -108,7 +108,8 @@
     <el-dialog v-model="storyboardReaderOpen" :title="selectedStoryboard?.chapterTitle || '分镜阅读'" width="min(1080px, 94vw)" align-center append-to-body :close-on-click-modal="false" destroy-on-close>
       <div class="storyboard-reader">
         <p class="reader-kicker">《{{ work?.title }}》 · {{ selectedStoryboard?.trialEnabled === true ? '分镜试读' : '分镜阅读' }}</p>
-        <pre>{{ selectedStoryboard?.content || '该分镜暂无可展示内容。' }}</pre>
+        <LoadState v-if="storyboardReading || storyboardReadError" :pending="storyboardReading" :error="storyboardReadError" />
+        <pre v-else>{{ selectedStoryboard?.content || '该分镜暂无可展示内容。' }}</pre>
         <p v-if="selectedStoryboard?.trialEnabled === true" class="reader-limit">以上为开放试读的分镜内容。</p>
       </div>
     </el-dialog>
@@ -138,6 +139,9 @@ let chapterRun = 0
 const storyboards = ref([])
 const storyboardReaderOpen = ref(false)
 const selectedStoryboard = ref(null)
+const storyboardReading = ref(false)
+const storyboardReadError = ref('')
+let storyboardReadRun = 0
 const order = computed(() => props.purchase?.order || null)
 const purchased = computed(() => props.status === '已购买')
 const progress = [
@@ -189,10 +193,23 @@ async function load() {
     if (run === detailRun && !handleError(failure, { silent: true })) error.value = failure.message || '加载作品详情失败'
   } finally { if (run === detailRun) pending.value = false }
 }
-function previewStoryboard(storyboard) {
-  if (storyboard?.readable !== true) return
+async function previewStoryboard(storyboard) {
+  if (!storyboard?.storyboardId || storyboard.readable !== true) return
+  const run = ++storyboardReadRun
   selectedStoryboard.value = storyboard
   storyboardReaderOpen.value = true
+  storyboardReading.value = true
+  storyboardReadError.value = ''
+  try {
+    const detail = await api.value.getStoryboard(props.workId, storyboard.storyboardId)
+    if (run !== storyboardReadRun || !storyboardReaderOpen.value) return
+    if (detail?.readable !== true) throw new Error('该分镜当前无法阅读')
+    selectedStoryboard.value = detail
+  } catch (failure) {
+    if (run === storyboardReadRun) storyboardReadError.value = failure.message || '分镜读取失败'
+  } finally {
+    if (run === storyboardReadRun) storyboardReading.value = false
+  }
 }
 watch(() => [props.open, props.workId], ([open]) => {
   storyboardReaderOpen.value = false

@@ -280,12 +280,12 @@ async function refreshUnread() {
   } catch { /* 未读数失败不打断主流程 */ }
   try { unread.trade = await api.value.chatUnreadCount('TRADE') } catch { /* 交易会话未读失败时保持旧值 */ }
 }
-// 目录上的订单数：进行中订单（待签署 / 付款中 / 交割中）的真实汇总。
+// 与消息中的待办使用同一个进行中订单口径，只取总数所需的一页。
 async function refreshRailOrders() {
   if (!user.value || !api.value) return
   try {
-    const totals = await Promise.all(['confirmed', 'paying', 'delivering'].map(status => api.value.listOrders({ status, pageNum: 1, pageSize: 1 }).then(result => Number(result?.total || 0))))
-    railOrders.value = totals.reduce((sum, total) => sum + total, 0)
+    const result = await api.value.listOrders({ todoOnly: true, pageNum: 1, pageSize: 1 })
+    railOrders.value = Number(result?.total) || 0
   } catch { /* 数量拿不到就不显示角标 */ }
 }
 function handleError(failure, { silent = false } = {}) {

@@ -27,6 +27,7 @@ export async function listOrders({ status, keyword, todoOnly, pageNum = 1, pageS
   return { total: Number(result?.total || 0), list: asList(result) }
 }
 export const listRecentActivity = ({ pageNum, pageSize }) => data('/api/v1/trade/order/activity?' + qs({ pageNum, pageSize }))
+export const listPurchases = params => data('/api/v1/trade/order/purchases?' + qs(params))
 // 按询盘回查关联订单（会话页「查看订单」跳转用），无订单时返回 null
 export const getOrderByInquiry = inquiryId => data('/api/v1/trade/order/by-inquiry/' + id(inquiryId))
 export const getOrder = orderId => data('/api/v1/trade/order/' + id(orderId))
@@ -111,7 +112,10 @@ export async function listWorks({ keyword, categoryId, sort, recommendStatus, sh
 export const getWork = workId => data('/api/v1/content/works/' + id(workId))
 export const listChapters = workId => data('/api/v1/content/works/' + id(workId) + '/chapters')
 // 分镜目录与章节同级：后端只返回审核通过的分镜，readable=false 时不含正文。
-export const listStoryboards = workId => data('/api/v1/content/works/' + id(workId) + '/storyboards')
+export const listStoryboards = workId => data('/api/v1/content/works/' + id(workId) + '/storyboards?includeContent=false')
+export const getStoryboard = async (workId, storyboardId) =>
+  asList(await data('/api/v1/content/works/' + id(workId) + '/storyboards?' + qs({ storyboardId })))
+    .find(item => String(item.storyboardId) === String(storyboardId))
 // 章节正文路径不嵌套在作品下；403 也会带 data（content 为空、readable=false）。
 export const getChapter = chapterId => data('/api/v1/content/chapters/' + id(chapterId))
 

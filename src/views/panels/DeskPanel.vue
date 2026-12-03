@@ -71,11 +71,11 @@
         </HeaderFilters>
       </div>
       <div class="purchase-view" data-active="true">
-        <LoadState v-if="pending || error" :pending="pending" :error="error" :retry="load" />
-        <WorkPager v-else v-model:page="page" :page-count="pageCount">
-          <div class="purchase-grid">
-            <LoadState v-if="!visibleCards.length" class="grid-empty" empty :empty-text="cards.length ? '没有找到符合当前筛选的作品' : '暂无采购记录，询盘或订单生成后会出现在这里。'">
-              <button v-if="cards.length && filters.recency" class="btn ghost small" type="button" @click="filters.recency = 0">查看全部时间</button>
+        <WorkPager v-model:page="page" :page-count="pageCount">
+          <LoadState v-if="pending || error" :pending="pending" :error="error" :retry="load" />
+          <div v-else class="purchase-grid">
+            <LoadState v-if="!pageWorks.length" class="grid-empty" empty :empty-text="purchasedCount || buyingCount ? '没有找到符合当前筛选的作品' : '暂无采购记录，询盘或订单生成后会出现在这里。'">
+              <button v-if="(purchasedCount || buyingCount) && filters.recency" class="btn ghost small" type="button" @click="filters.recency = 0">查看全部时间</button>
             </LoadState>
             <article v-for="card in pageWorks" :key="card.key" class="purchase-card" role="button" tabindex="0"
                      :data-title="card.title" :data-genre="card.genre" :data-auth="card.auth" :data-status="card.status" :data-date="card.date"
@@ -111,22 +111,18 @@ import WorkPager from '../../components/WorkPager.vue'
 import { useWorkPageSize } from '../../utils/workPageSize.js'
 import { usePortal } from '../../utils/portal.js'
 import { avatarText, avatarUrl, dateText, inquiryProgressText, licenseLabel, money } from '../../utils/enterprise.js'
-import { defaultWorkRecency, workRecencyFilter, workRecencyOptions } from '../../utils/workRecency.js'
+import { defaultWorkRecency, workRecencyRange, workRecencyOptions } from '../../utils/workRecency.js'
 
 defineEmits(['open-work', 'open-messages', 'go-module'])
 const { api, user, handleError } = usePortal()
 const pending = ref(true)
 const error = ref('')
-const orders = ref([])
-const inquiries = ref([])
-const quotes = ref([])
-const works = ref({})
 const brokenCovers = reactive({})
-// 绿标统计：已购 / 购买中来自采购卡片，待处理询盘与进行中订单来自真实交易列表。
-const purchasedCount = computed(() => cards.value.filter(card => card.status === '已购买').length)
-const buyingCount = computed(() => cards.value.filter(card => card.status === '购买中').length)
-const pendingInquiries = computed(() => inquiries.value.filter(i => i.status === 'pending').length)
-const activeOrders = computed(() => orders.value.filter(o => ['confirmed', 'paying', 'escrow_pending', 'delivering'].includes(o.status)).length)
+const counts = ref({})
+const purchasedCount = computed(() => counts.value.purchased ?? 0)
+const buyingCount = computed(() => counts.value.buying ?? 0)
+const pendingInquiries = computed(() => counts.value.pendingInquiries ?? 0)
+const activeOrders = computed(() => counts.value.activeOrders ?? 0)
 const displayName = computed(() => user.value?.nickname || user.value?.userName || '采购者')
 // 按请求时段给问候语，避免固定「下午好」与实际时间不符。
 const greeting = computed(() => {
@@ -143,7 +139,7 @@ const filters = reactive({ search: '', ...defaultFilters })
 const periodLabel = computed(() => workRecencyOptions.find(option => option.value === filters.recency)?.label)
 const pageSize = useWorkPageSize()
 const page = ref(1)
-const genres = computed(() => [...new Set(Object.values(works.value).map(w => w.genreName).filter(Boolean))])
+const genres = ref([])
 // 统计条点击直达：已购买/购买中直接落到对应筛选，不切页面。
 function applyStatus(status) {
   filters.status = status
@@ -155,102 +151,65 @@ function resetFilters() {
   page.value = 1
 }
 
-// 卡片只写入能从接口确证的字段；缺失的按占位显示，不用演示数据补。
-function buildCards() {
-  const cards = []
-  const orderedInquiries = new Set()
-  for (const order of orders.value) {
-    if (['cancelled', 'refunded'].includes(order.status)) continue
-    if (order.inquiryId != null) orderedInquiries.add(String(order.inquiryId))
-    const work = works.value[order.workId] || {}
-    const amount = money(order.amount)
-    cards.push({
-      key: 'order-' + order.orderId, workId: order.workId, title: order.workTitle || '作品 #' + order.workId,
-      mark: avatarText(order.workTitle), cover: avatarUrl(order.workCover || work.cover),
-      genre: work.genreName || '题材待确认', auth: order.licenseType ? (order.licenseType === 'exclusive' ? '独家' : '非独家') : '未指定',
-      status: order.status === 'completed' ? '已购买' : '购买中', date: (order.createdAt || '').slice(0, 10), source: 'order', id: order.orderId,
-      lastEditedAt: order.workLastEditedAt,
-      licenseType: order.licenseType, amount: order.amount, order, orderStatus: order.status,
-      hasQuote: quotes.value.some(q => String(q.inquiryId) === String(order.inquiryId)),
-      workType: [work.genreName, licenseLabel(order.licenseType)].filter(Boolean).join(' · '),
-      summary: work.summary || '已生成采购订单，可在订单中查看状态与交付进度。',
-      dateLabel: '交易日期：' + (order.createdAt || '').slice(0, 10),
-      foot: amount
-    })
+function purchaseCard(row) {
+  const isOrder = row.source === 'order'
+  const date = dateText(row.createdAt).slice(0, 10)
+  const title = row.title || '作品 #' + row.workId
+  return {
+    key: `${row.source}-${row.id}`, id: row.id, source: row.source, workId: row.workId, title,
+    mark: avatarText(title), cover: avatarUrl(row.cover), genre: row.genre || '题材待确认',
+    auth: row.licenseType ? (row.licenseType === 'exclusive' ? '独家' : '非独家') : '未指定',
+    status: isOrder && row.status === 'completed' ? '已购买' : '购买中', date,
+    lastEditedAt: row.lastEditedAt, licenseType: row.licenseType, amount: row.amount,
+    order: isOrder ? { orderId: row.id, orderNo: row.orderNo, status: row.status } : null,
+    orderStatus: isOrder ? row.status : undefined, hasQuote: !isOrder && row.amount != null,
+    workType: [row.genre, licenseLabel(row.licenseType)].filter(Boolean).join(' · '),
+    summary: row.summary || row.message || (isOrder ? '已生成采购订单，可在订单中查看状态与交付进度。' : '已提交合作询盘，正在与作者确认采购条件。'),
+    dateLabel: (isOrder ? '交易日期：' : '交易发起日期：') + date,
+    foot: isOrder || row.amount != null ? money(row.amount) : inquiryProgressText(row.status)
   }
-  for (const inquiry of inquiries.value) {
-    if (orderedInquiries.has(String(inquiry.inquiryId)) || ['closed', 'rejected'].includes(inquiry.status)) continue
-    const work = works.value[inquiry.workId] || {}
-    const quote = quotes.value.find(q => String(q.inquiryId) === String(inquiry.inquiryId) && q.status !== 'rejected')
-    cards.push({
-      key: 'inquiry-' + inquiry.inquiryId, workId: inquiry.workId, title: inquiry.workTitle || '作品 #' + inquiry.workId,
-      mark: avatarText(inquiry.workTitle), cover: avatarUrl(inquiry.workCover || work.cover),
-      genre: work.genreName || '题材待确认', auth: inquiry.licenseType ? (inquiry.licenseType === 'exclusive' ? '独家' : '非独家') : '未指定',
-      status: '购买中', date: (inquiry.createdAt || '').slice(0, 10), source: 'inquiry', id: inquiry.inquiryId,
-      lastEditedAt: inquiry.workLastEditedAt,
-      licenseType: inquiry.licenseType, amount: quote?.price, hasQuote: !!quote,
-      workType: [work.genreName, licenseLabel(inquiry.licenseType)].filter(Boolean).join(' · '),
-      summary: work.summary || inquiry.message || '已提交合作询盘，正在与作者确认采购条件。',
-      dateLabel: '交易发起日期：' + (inquiry.createdAt || '').slice(0, 10),
-      foot: quote ? money(quote.price) : inquiryProgressText(inquiry.status)
-    })
-  }
-  return cards
 }
-const cards = ref([])
-const visibleCards = computed(() => {
-  const query = filters.search.trim().toLowerCase()
-  const inPeriod = workRecencyFilter(filters.recency)
-  const filtered = cards.value.filter(card =>
-    inPeriod(card.lastEditedAt) &&
-    (!query || card.title.toLowerCase().includes(query)) &&
-    (filters.auth === 'all' || card.auth === filters.auth) &&
-    (filters.status === 'all' || card.status === filters.status) &&
-    (filters.genre === 'all' || card.genre === filters.genre))
-  const dateDirection = filters.sort === 'oldest' ? 1 : -1
-  return filtered.sort((a, b) =>
-    Number(a.status === '已购买') - Number(b.status === '已购买') || dateDirection * a.date.localeCompare(b.date)
-  )
-})
-const pageCount = computed(() => Math.max(1, Math.ceil(visibleCards.value.length / pageSize.value)))
-const pageWorks = computed(() => visibleCards.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
-watch([filters, pageSize], () => { page.value = 1 })
-watch(pageCount, count => { page.value = Math.min(page.value, count) })
+const total = ref(0)
+const pageWorks = ref([])
+const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)))
 
 let loadVersion = 0
-async function loadPurchaseRecords(list, version) {
-  const size = 100
-  const first = await list({ pageNum: 1, pageSize: size })
-  if (version !== loadVersion) return []
-  const remaining = Math.max(0, Math.ceil(first.total / size) - 1)
-  const rest = await Promise.all(Array.from({ length: remaining }, (_, index) => list({ pageNum: index + 2, pageSize: size })))
-  return [first, ...rest].flatMap(result => result.list)
-}
 async function load() {
   const version = ++loadVersion
   pending.value = true
   error.value = ''
   try {
-    const [orderRows, inquiryRows, workResult] = await Promise.all([
-      loadPurchaseRecords(api.value.listOrders, version),
-      loadPurchaseRecords(api.value.listInquiries, version),
-      api.value.listWorks({ pageSize: 50 }).catch(() => ({ list: [] }))
-    ])
+    const result = await api.value.listPurchases({
+      pageNum: page.value, pageSize: pageSize.value, keyword: filters.search.trim(),
+      license: { 独家: 'exclusive', 非独家: 'nonExclusive' }[filters.auth],
+      purchaseStatus: { 已购买: 'completed', 购买中: 'active' }[filters.status],
+      category: filters.genre === 'all' ? undefined : filters.genre, sort: filters.sort,
+      ...workRecencyRange(filters.recency)
+    })
     if (version !== loadVersion) return
-    // 报价按询盘逐个取最新一条，避免列表接口没有批量入口。
-    const quotesResult = await Promise.all(inquiryRows.map(i => api.value.latestQuote(i.inquiryId).catch(() => null)))
-    if (version !== loadVersion) return
-    orders.value = orderRows
-    inquiries.value = inquiryRows
-    works.value = Object.fromEntries(workResult.list.map(work => [work.workId, work]))
-    quotes.value = quotesResult.filter(Boolean)
-    cards.value = buildCards()
+    total.value = Number(result.total) || 0
+    counts.value = result.counts || {}
+    genres.value = result.genres || []
+    if (page.value > pageCount.value) { page.value = pageCount.value; return }
+    pageWorks.value = (result.rows || []).map(purchaseCard)
   } catch (failure) {
     if (version === loadVersion && !handleError(failure, { silent: true })) error.value = failure.message || '加载采购数据失败'
   } finally { if (version === loadVersion) pending.value = false }
 }
+let filterTimer
+watch([filters, pageSize], () => {
+  ++loadVersion
+  clearTimeout(filterTimer)
+  pending.value = true
+  filterTimer = setTimeout(() => {
+    filterTimer = undefined
+    if (page.value === 1) load()
+    else page.value = 1
+  }, 200)
+})
+watch(page, () => { if (!filterTimer) load() })
 onMounted(load)
-onBeforeUnmount(() => { ++loadVersion })
+onBeforeUnmount(() => { ++loadVersion; clearTimeout(filterTimer) })
 defineExpose({ load })
 </script>
 <style scoped>
