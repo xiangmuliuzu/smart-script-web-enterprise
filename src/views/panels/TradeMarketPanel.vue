@@ -9,8 +9,8 @@
       <HeaderFilters class="market-hero-filters" default-open>
         <form class="market-toolbar" role="search" @submit.prevent>
           <div class="type-chips" role="group" aria-label="按类型筛选作品">
-            <button type="button" class="type-chip" :class="{ active: genre === '' }" :aria-pressed="genre === ''" @click="genre = ''">全部类型<i class="n">{{ boardWorks.length }}</i></button>
-            <button v-for="item in genres" :key="item.name" type="button" class="type-chip" :class="{ active: genre === item.name }" :aria-pressed="genre === item.name" @click="genre = item.name">{{ item.name }}<i class="n">{{ item.count }}</i></button>
+            <button type="button" class="type-chip" :class="{ active: genre === '' }" :aria-pressed="genre === ''" @click="genre = ''">全部类型</button>
+            <button v-for="item in genres" :key="item" type="button" class="type-chip" :class="{ active: genre === item }" :aria-pressed="genre === item" @click="genre = item">{{ item }}</button>
           </div>
           <label class="market-search">
             <span aria-hidden="true">⌕</span>
@@ -21,8 +21,8 @@
     </header>
 
     <nav class="market-boards" aria-label="作品范围">
-      <button type="button" class="market-board" :class="{ active: props.board === 'hot' }" @click="switchBoard('hot')">热门榜<i>{{ hot.length }}</i></button>
-      <button type="button" class="market-board" :class="{ active: props.board === 'all' }" @click="switchBoard('all')">全部作品<i>{{ total }}</i></button>
+      <button type="button" class="market-board" :class="{ active: props.board === 'hot' }" @click="switchBoard('hot')">热门榜</button>
+      <button type="button" class="market-board" :class="{ active: props.board === 'all' }" @click="switchBoard('all')">全部作品</button>
     </nav>
 
     <LoadState v-if="pending || error" :pending="pending" :error="error" :retry="load" loading-text="正在加载作品…" />
@@ -167,14 +167,8 @@ function heatText(work) {
   return count >= 10000 ? (count / 10000).toFixed(1) + ' 万' : String(count)
 }
 const boardWorks = computed(() => props.board === 'hot' ? hot.value : allWorks.value)
-const genres = computed(() => {
-  const counts = new Map()
-  for (const work of boardWorks.value) {
-    const name = genreOf(work)
-    if (name) counts.set(name, (counts.get(name) || 0) + 1)
-  }
-  return [...counts.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count)
-})
+// 交易广场按类型筛选，只展示类型名，不展示各类型的作品数量。
+const genres = computed(() => [...new Set(boardWorks.value.map(genreOf).filter(Boolean))])
 const filteredWorks = computed(() => {
   const query = keyword.value.trim().toLowerCase()
   return boardWorks.value.filter(work =>
@@ -258,14 +252,11 @@ onMounted(load)
 .market-board:hover { color: var(--ink); }
 .market-board.active { color: var(--ink); font-weight: 600; }
 .market-board.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--brand); }
-.market-board i { margin-left: 5px; color: var(--muted); font-size: 11.5px; font-style: normal; }
-.market-board.active i { color: var(--brand); }
 .market-toolbar { display: grid; gap: 8px; width: min(420px, 65vw); max-width: 100%; }
 .type-chips { display: flex; gap: 4px; justify-content: flex-end; flex-wrap: wrap; }
 .type-chip { padding: 7px 12px; border: 1px solid transparent; border-radius: 999px; background: none; color: var(--ink-2); font-size: 13px; cursor: pointer; transition: background .16s, color .16s, border-color .16s; }
 .type-chip:hover { background: var(--soft); color: var(--ink); }
 .type-chip.active { border-color: var(--brand); background: var(--brand); color: #fff; }
-.type-chip .n { margin-left: 5px; font-size: 11px; font-style: normal; opacity: .62; }
 .market-search { display: flex; align-items: center; min-height: var(--page-action-height, 34px); padding: 0 10px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); }
 .market-search span { color: var(--muted); font-size: 15px; }
 .market-search input { flex: 1; min-width: 0; padding: 5px; border: 0; outline: 0; background: none; color: var(--ink); font-size: 13px; }
