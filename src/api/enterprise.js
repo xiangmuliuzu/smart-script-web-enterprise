@@ -28,6 +28,8 @@ export async function listOrders({ status, keyword, todoOnly, pageNum = 1, pageS
 }
 export const listRecentActivity = ({ pageNum, pageSize }) => data('/api/v1/trade/order/activity?' + qs({ pageNum, pageSize }))
 export const listPurchases = params => data('/api/v1/trade/order/purchases?' + qs(params))
+// 按标价直购：服务端按所选授权档取价（客户端不传金额），返回 {orderId, orderNo, status, licenseType, workId, amount(分)}。
+export const createDirectOrder = (workId, licenseType) => data('/api/v1/trade/order/direct', { method: 'POST', body: { workId, licenseType } })
 // 按询盘回查关联订单（会话页「查看订单」跳转用），无订单时返回 null
 export const getOrderByInquiry = inquiryId => data('/api/v1/trade/order/by-inquiry/' + id(inquiryId))
 export const getOrder = orderId => data('/api/v1/trade/order/' + id(orderId))

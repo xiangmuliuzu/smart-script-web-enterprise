@@ -4,7 +4,15 @@ import {
   budgetToFen,
   inquiryPayload,
   marketWorksQuery,
-  recommendedWorks
+  recommendedWorks,
+  tierPrices,
+  hasTierPricing,
+  minTierPrice,
+  workPriceText,
+  canBuyNow,
+  directBuyAmount,
+  tierBudgetText,
+  formatYuan
 } from '../src/utils/market.js'
 import {
   listWorks,
@@ -13,7 +21,8 @@ import {
   listChapters,
   getChapter,
   createInquiry,
-  getWorkCopyrightStatus
+  getWorkCopyrightStatus,
+  createDirectOrder
 } from '../src/api/enterprise.js'
 import { safeRedirect } from '../src/auth.js'
 import { storyboardReadLabel } from '../src/utils/enterprise.js'
@@ -140,8 +149,7 @@ test('recommendation display caps the original featured pool at twenty without m
   assert.equal(source[0].workId, 1)
   assert.equal(recommendedWorks(source.slice(0, 4)).length, 4)
 })
-test('hero uses the public popularity ranking, separately from featured recommendations', async () => {
-  token = ''
+test('hero uses the public popularity ranking, separately from featured recommendations', async () => {  token = ''
   let called = ''
   globalThis.fetch = async (url) => {
     called = url
@@ -159,4 +167,93 @@ test('hero uses the public popularity ranking, separately from featured recommen
   assert.equal(url.pathname, '/dev-api/api/v1/content/rankings')
   assert.equal(url.searchParams.get('type'), 'view')
   assert.equal(url.searchParams.get('limit'), '3')
+})
+
+test('tier pricing helpers mirror the App lowest-price and buy-now gates', () => {
+  const tiered = {
+    authorId: 106,
+    price: 499,
+    priceNonExclusive: 499,
+    priceExclusive: 899,
+    priceAdaptation: 1599,
+    tradeEnabled: '1',
+    isFree: '0'
+  }
+  assert.deepEqual(
+    tierPrices(tiered).map((t) => [t.key, t.price]),
+    [
+      ['non_exclusive', 499],
+      ['exclusive', 899],
+      ['adaptation', 1599]
+    ]
+  )
+  assert.equal(hasTierPricing(tiered), true)
+  assert.equal(minTierPrice(tiered), 499)
+  assert.equal(workPriceText(tiered), '¥499 起')
+  assert.equal(workPriceText({ ...tiered, priceNonExclusive: 499.5 }), '¥499.50 起')
+  assert.equal(formatYuan(899), '899')
+  assert.equal(formatYuan(899.5), '899.50')
+  assert.equal(canBuyNow(tiered, 9092), true)
+  assert.equal(canBuyNow(tiered, 106), false, '作者不能直购自己的作品')
+  assert.equal(canBuyNow({ ...tiered, tradeEnabled: '0' }, 9092), false)
+  assert.equal(canBuyNow({ ...tiered, isFree: '1' }, 9092), false)
+  assert.equal(directBuyAmount(tiered), 499, '三档作品直购金额取最低价')
+  assert.equal(tierBudgetText(tiered, 'adaptation'), '1599.00')
+  assert.equal(tierBudgetText(tiered, 'unknown'), '')
+})
+
+test('无版权单一标价作品：不显示「起」，可按标价直售', () => {
+  const legacy = { authorId: 106, price: 1999, tradeEnabled: '1', isFree: '0' }
+  assert.equal(hasTierPricing(legacy), false)
+  assert.equal(workPriceText(legacy), '¥1999')
+  assert.equal(directBuyAmount(legacy), 1999)
+  assert.equal(canBuyNow(legacy, 9092), true, '无版权作品按单一标价直接售卖')
+  assert.equal(canBuyNow(legacy, 106), false, '作者不能直购自己的作品')
+  assert.equal(canBuyNow({ ...legacy, price: 0 }, 9092), false, '无标价不开直购')
+  assert.equal(canBuyNow({ ...legacy, tradeEnabled: '0' }, 9092), false)
+  assert.equal(workPriceText({ ...legacy, price: 0 }), '议价')
+  assert.equal(workPriceText({ ...legacy, isFree: '1' }), '免费')
+  assert.equal(tierBudgetText(legacy, 'non_exclusive'), '')
+})
+
+test('直购请求：单一标价作品不传授权类型（licenseType 为 null）', async () => {
+  token = 'test-session'
+  const calls = []
+  globalThis.fetch = async (url, options) => {
+    calls.push({ url, options })
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        code: 200,
+        data: { orderId: 889, orderNo: 'ORD889', status: 'paying', licenseType: null, amount: 199900 }
+      })
+    }
+  }
+  const order = await createDirectOrder(37, null)
+  assert.equal(order.status, 'paying')
+  assert.deepEqual(JSON.parse(calls[0].options.body), { workId: 37, licenseType: null })
+})
+
+test('direct purchase posts only workId and licenseType to the App order endpoint', async () => {
+  token = 'test-session'
+  const calls = []
+  globalThis.fetch = async (url, options) => {
+    calls.push({ url, options })
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        code: 200,
+        data: { orderId: 888, orderNo: 'ORD888', status: 'confirmed', licenseType: 'exclusive', amount: 89900 }
+      })
+    }
+  }
+  const order = await createDirectOrder(34, 'exclusive')
+  assert.equal(order.orderId, 888)
+  assert.equal(order.amount, 89900)
+  assert.match(calls[0].url, /\/api\/v1\/trade\/order\/direct$/)
+  assert.equal(calls[0].options.method, 'POST')
+  assert.deepEqual(JSON.parse(calls[0].options.body), { workId: 34, licenseType: 'exclusive' })
+  assert.equal(calls[0].options.headers.Authorization, 'Bearer test-session')
 })

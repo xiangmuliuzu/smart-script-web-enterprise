@@ -64,3 +64,59 @@ export function recommendedWorks(works, { sort } = {}) {
     selected.sort((a, b) => String(b.createTime || '').localeCompare(String(a.createTime || '')))
   return selected
 }
+
+/* ---------------- 三档授权定价（与 App BookItem 同口径） ---------------- */
+export const LICENSE_TIERS = [
+  { key: 'non_exclusive', label: '非独家授权', field: 'priceNonExclusive' },
+  { key: 'exclusive', label: '独家授权', field: 'priceExclusive' },
+  { key: 'adaptation', label: '改编授权', field: 'priceAdaptation' }
+]
+// 元金额展示：整数去掉 .00，小数保留两位。
+export function formatYuan(value) {
+  const n = Number(value)
+  if (!Number.isFinite(n)) return ''
+  return Number.isInteger(n) ? String(n) : n.toFixed(2)
+}
+export function tierPrices(work) {
+  return LICENSE_TIERS.map((tier) => {
+    const raw = work?.[tier.field]
+    return { key: tier.key, label: tier.label, price: raw == null || raw === '' ? null : Number(raw) }
+  })
+}
+export function hasTierPricing(work) {
+  return tierPrices(work).every((tier) => tier.price != null)
+}
+export function minTierPrice(work) {
+  if (!hasTierPricing(work)) return null
+  return Math.min(...tierPrices(work).map((tier) => tier.price))
+}
+// 详情页价格文案：免费 / 「¥x 起」（三档最低价）/ 单一价 / 议价。
+export function workPriceText(work) {
+  if (!work) return ''
+  if (String(work.isFree) === '1') return '免费'
+  const min = minTierPrice(work)
+  if (min != null) return min > 0 ? `¥${formatYuan(min)} 起` : '议价'
+  const price = Number(work.price || 0)
+  return price > 0 ? `¥${formatYuan(price)}` : '议价'
+}
+// 直购开放条件：作者开启交易、非免费、标价有效且不是本人作品。
+// 三档齐全（已确权作品）按档取价；无三档时按单一标价直售（无版权作品）。
+export function canBuyNow(work, currentUserId) {
+  if (!work) return false
+  if (String(work.tradeEnabled) !== '1') return false
+  if (String(work.isFree) === '1') return false
+  if (!(directBuyAmount(work) > 0)) return false
+  if (work.authorId != null && currentUserId != null && String(work.authorId) === String(currentUserId)) return false
+  return true
+}
+// 直购展示金额：三档最低价，或单一标价。
+export function directBuyAmount(work) {
+  if (!work) return 0
+  const min = minTierPrice(work)
+  return min != null ? min : Number(work.price || 0)
+}
+// 询盘预算按所选授权档预填（元，两位小数文本）；无档价时返回空串。
+export function tierBudgetText(work, licenseType) {
+  const tier = tierPrices(work).find((item) => item.key === licenseType)
+  return tier?.price != null && tier.price > 0 ? tier.price.toFixed(2) : ''
+}

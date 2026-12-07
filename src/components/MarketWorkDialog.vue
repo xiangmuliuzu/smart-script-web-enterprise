@@ -16,8 +16,19 @@
         <p>
           {{ work.episodeCount || 0 }} 集 · {{ Number(work.wordCount || 0).toLocaleString() }} 字
         </p>
+        <p v-if="priceText" class="detail-price">{{ priceText }}</p>
+        <ul v-if="hasTiers" class="detail-tiers">
+          <li v-for="tier in tiers" :key="tier.key">
+            <span>{{ tier.label }}</span>
+            <b>{{ tier.price == null ? '议价' : '¥' + formatYuan(tier.price) }}</b>
+          </li>
+        </ul>
         <button class="btn market-buy" @click="startInquiry">发起询盘 / 洽谈购买 ↗</button
         ><small>先试读，再与作者确认价格与合作范围。</small>
+        <template v-if="buyNowVisible">
+          <button class="btn gold market-direct" @click="startDirectBuy">按标价立即购买 ↗</button
+          ><small>按所选授权档标价直接下单，无需等待作者报价。</small>
+        </template>
       </aside>
       <section>
         <p class="market-eyebrow">STORY OVERVIEW</p>
@@ -136,9 +147,9 @@
     <form v-else class="market-inquiry" @submit.prevent="submit">
       <label v-if="copyrighted"
         >授权类型 *<select v-model="form.licenseType" :disabled="submitting">
-          <option value="non_exclusive">非独家授权</option>
-          <option value="exclusive">独家授权</option>
-          <option value="adaptation">改编授权</option>
+          <option v-for="tier in tiers" :key="tier.key" :value="tier.key">
+            {{ tier.label }}{{ tier.price != null && tier.price > 0 ? `（标价 ¥${formatYuan(tier.price)}）` : '' }}
+          </option>
         </select></label
       >
       <p v-else class="copyright-note">
@@ -160,6 +171,7 @@
           inputmode="decimal"
           placeholder="如 1000.00，不确定可留空"
           :disabled="submitting"
+          @input="budgetTouched = true"
       /></label>
       <label
         >给作者留言（可选）<textarea
@@ -180,6 +192,43 @@
       </div>
     </form>
   </el-dialog>
+  <el-dialog
+    v-model="buyOpen"
+    title="按标价立即购买"
+    width="min(560px, 94vw)"
+    align-center
+    append-to-body
+    :close-on-click-modal="false"
+    :close-on-press-escape="!purchasing"
+    :show-close="!purchasing"
+  >
+    <p class="inquiry-work">《{{ work?.title }}》</p>
+    <p class="buy-note">
+      {{ hasTiers
+        ? '订单金额由服务端按所选授权档标价确定；已确权作品下单后自动生成合同，进入待签署。'
+        : '该作品按单一标价直接售卖，订单金额由服务端确定，下单后直接进入付款。' }}
+    </p>
+    <form class="market-buy-form" @submit.prevent="submitDirectBuy">
+      <template v-if="hasTiers">
+        <label v-for="tier in buyTiers" :key="tier.key" class="buy-tier">
+          <input v-model="buyLicense" type="radio" name="buy-license" :value="tier.key" :disabled="purchasing" />
+          <span>{{ tier.label }}</span>
+          <b>¥{{ formatYuan(tier.price) }}</b>
+        </label>
+      </template>
+      <p v-else class="buy-tier">
+        <span>单一标价直售</span>
+        <b>¥{{ formatYuan(directBuyAmount(work)) }}</b>
+      </p>
+      <p v-if="buyError" role="alert" class="market-error">{{ buyError }}</p>
+      <div class="inquiry-actions">
+        <button type="button" class="btn ghost" :disabled="purchasing" @click="buyOpen = false">取消</button
+        ><button class="btn gold" :disabled="purchasing || (hasTiers && !buyLicense)">
+          {{ purchasing ? '正在下单…' : `立即购买 ¥${formatYuan(selectedBuyPrice)}` }}
+        </button>
+      </div>
+    </form>
+  </el-dialog>
 </template>
 <script setup>
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
@@ -190,7 +239,7 @@ import MarketCover from './MarketCover.vue'
 import LoadState from './LoadState.vue'
 import { usePortal } from '../utils/portal.js'
 import { asList, storyboardReadLabel } from '../utils/enterprise.js'
-import { requireLogin, inquiryPayload, workGenre } from '../utils/market.js'
+import { requireLogin, inquiryPayload, workGenre, tierPrices, hasTierPricing, workPriceText, canBuyNow, directBuyAmount, tierBudgetText, formatYuan } from '../utils/market.js'
 const props = defineProps({ workId: [Number, String], initialAction: String })
 const emit = defineEmits(['close', 'created'])
 const { api, user } = usePortal()
@@ -221,6 +270,26 @@ const inquiryOpen = ref(false),
   submitting = ref(false),
   submitError = ref('')
 const form = reactive({ licenseType: 'non_exclusive', intendedUse: '', budget: '', message: '' })
+// 预算按所选授权档标价预填；作者手动改过后不再覆盖。
+let budgetTouched = false
+watch(() => form.licenseType, (key) => {
+  if (!budgetTouched) form.budget = tierBudgetText(work.value, key)
+})
+const buyOpen = ref(false),
+  buyLicense = ref('non_exclusive'),
+  purchasing = ref(false),
+  buyError = ref('')
+const tiers = computed(() => tierPrices(work.value))
+const hasTiers = computed(() => hasTierPricing(work.value))
+const priceText = computed(() => workPriceText(work.value))
+const buyNowVisible = computed(() => canBuyNow(work.value, user.value?.userId))
+// 直购仅列有效标价（>0）的授权档，与后端按档取价须大于 0 同口径；无三档＝单一标价直售。
+const buyTiers = computed(() => (hasTiers.value ? tiers.value.filter((tier) => tier.price != null && tier.price > 0) : []))
+const selectedBuyPrice = computed(() =>
+  hasTiers.value
+    ? buyTiers.value.find((tier) => tier.key === buyLicense.value)?.price ?? 0
+    : directBuyAmount(work.value)
+)
 let loadRun = 0,
   readRun = 0,
   storyboardReadRun = 0,
@@ -379,10 +448,38 @@ async function startInquiry() {
     ElMessage.info('不能对自己的作品发起询盘')
     return
   }
-  Object.assign(form, { licenseType: 'non_exclusive', intendedUse: '', budget: '', message: '' })
+  budgetTouched = false
+  Object.assign(form, { licenseType: 'non_exclusive', intendedUse: '', budget: tierBudgetText(work.value, 'non_exclusive'), message: '' })
   submitError.value = ''
   inquiryOpen.value = true
   await loadCopyright()
+}
+async function startDirectBuy() {
+  const redirect = '/?workId=' + encodeURIComponent(props.workId) + '&action=buy'
+  if (!(await requireLogin(router, '按标价购买', redirect))) return
+  if (work.value?.authorId != null && String(work.value.authorId) === String(user.value?.userId)) {
+    ElMessage.info('不能直接购买自己的作品')
+    return
+  }
+  buyLicense.value = buyTiers.value.some((tier) => tier.key === 'non_exclusive') ? 'non_exclusive' : buyTiers.value[0]?.key || ''
+  buyError.value = ''
+  buyOpen.value = true
+}
+async function submitDirectBuy() {
+  if (purchasing.value || (hasTiers.value && !buyLicense.value)) return
+  purchasing.value = true
+  buyError.value = ''
+  try {
+    const order = await api.value.createDirectOrder(props.workId, hasTiers.value ? buyLicense.value : null)
+    buyOpen.value = false
+    ElMessage.success('下单成功，' + (order?.status === 'confirmed' ? '合同已生成，请签署后付款' : '请在订单中完成付款'))
+    emit('created', { orderId: order?.orderId, orderNo: order?.orderNo, direct: true })
+    router.push({ path: '/dashboard', query: { module: 'orders', tab: 'order', focusId: String(order?.orderId ?? '') } })
+  } catch (failure) {
+    buyError.value = failure.message || '下单失败，请稍后重试'
+  } finally {
+    purchasing.value = false
+  }
 }
 function closeInquiry(done) {
   if (!submitting.value) done()
@@ -447,6 +544,66 @@ onBeforeUnmount(() => {
   margin-top: 15px;
   padding: 14px 8px;
   font-weight: 600;
+}
+.market-direct {
+  width: 100%;
+  margin-top: 12px;
+  padding: 14px 8px;
+  font-weight: 600;
+}
+.detail-price {
+  margin: 10px 0 0;
+  color: var(--brand);
+  font: 600 22px/1.3 var(--serif);
+}
+.detail-tiers {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.detail-tiers li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+}
+.detail-tiers li b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.buy-note {
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.8;
+  margin: 10px 0 4px;
+}
+.market-buy-form {
+  display: grid;
+  gap: 4px;
+}
+.buy-tier {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  margin: 8px 0;
+  font-size: 15px;
+  cursor: pointer;
+}
+.buy-tier:has(input:checked) {
+  border-color: var(--brand);
+  background: var(--brandsoft);
+}
+.buy-tier span {
+  flex: 1;
+}
+.buy-tier b {
+  color: var(--brand);
 }
 .detail-byline {
   line-height: 1.8;
