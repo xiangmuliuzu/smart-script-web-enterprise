@@ -55,18 +55,18 @@
         <section class="block" aria-labelledby="task-info-title">
           <h3 id="task-info-title">需求信息</h3>
           <div class="form-grid">
-            <label class="field full-width">任务标题 *<input v-model="form.title" maxlength="100" :placeholder="titlePlaceholder"></label>
+            <label class="field full-width">任务标题 *<input v-model="form.title" maxlength="100"></label>
             <label class="field">题材 *
               <select v-model.number="form.genreId">
                 <option v-for="option in genreOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
               </select>
             </label>
-            <label class="field">总集数 *<input v-model.number="form.totalEpisodes" type="number" min="1" placeholder="24"></label>
-            <label class="field">预算金额（元）*<input v-model.number="form.budgetYuan" type="number" min="1" step="0.01" placeholder="5000"></label>
+            <label class="field">总集数 *<input v-model.number="form.totalEpisodes" type="number" min="1"></label>
+            <label class="field">预算金额（元）*<input v-model.number="form.budgetYuan" type="number" min="1" step="0.01"></label>
             <label class="field">截止日期 *<input v-model="form.deadline" type="date" :min="today"></label>
-            <label class="field full-width">需求描述 *<textarea v-model="form.requirement" rows="5" :placeholder="requirementPlaceholder"></textarea></label>
-            <label class="field span-2">标签<input v-model="form.tags" placeholder="短剧,都市,竖屏（逗号分隔）"></label>
-            <label class="field span-2">联系方式<input v-model="form.contactInfo" placeholder="手机号/微信，仅对接单者可见"></label>
+            <label class="field full-width">需求描述 *<textarea v-model="form.requirement" rows="5"></textarea></label>
+            <label class="field span-2">标签<input v-model="form.tags"></label>
+            <label class="field span-2">联系方式<input v-model="form.contactInfo"></label>
           </div>
         </section>
 
@@ -78,14 +78,14 @@
           <p class="block-note">{{ stageBlockNote }}</p>
           <div v-for="(stage, index) in form.stages" :key="index" class="stage-row">
             <span class="stage-no">第 {{ index + 1 }} 轮</span>
-            <label class="field tiny">验收到第（集）<input v-model.number="stage.episodeTo" type="number" min="1" placeholder="8"></label>
-            <label class="field tiny">金额（元）<input v-model.number="stage.amountYuan" type="number" min="0" step="0.01" placeholder="1000"></label>
-            <label class="field tiny">时限（小时）<input v-model.number="stage.durationHours" type="number" min="1" placeholder="168"></label>
+            <label class="field tiny">验收到第（集）<input v-model.number="stage.episodeTo" type="number" min="1"></label>
+            <label class="field tiny">金额（元）<input v-model.number="stage.amountYuan" type="number" min="0" step="0.01"></label>
+            <label class="field tiny">时限（小时）<input v-model.number="stage.durationHours" type="number" min="1"></label>
             <button class="btn ghost small" type="button" @click="form.stages.splice(index, 1)">删除</button>
           </div>
           <div v-if="Number(form.totalEpisodes) > 0" class="last-stage">
             <p class="lock-note">最后一轮自动生成（集数与金额不可改）：验收到第 {{ form.totalEpisodes }} 集（=总集数） · 金额 {{ money(lastStageAmountFen) }}（=预算 − 已填写轮次之和）</p>
-            <label class="field tiny">验收时限（小时）<input v-model.number="form.lastDurationHours" type="number" min="1" placeholder="72"></label>
+            <label class="field tiny">验收时限（小时）<input v-model.number="form.lastDurationHours" type="number" min="1"></label>
           </div>
           <p v-else class="block-note">填写总集数后，这里会直接出现最后一轮验收。</p>
         </section>
@@ -164,17 +164,7 @@ function clearScript() {
   form.sourceScriptName = ''
   uploadError.value = ''
 }
-// 三类任务的文案分化：标题示例、需求描述引导、轮次说明均随任务类型变化
-const titlePlaceholder = computed(() => ({
-  script: '例如：24 集都市甜宠短剧编剧招募',
-  script_storyboard: '例如：24 集悬疑短剧 · 剧本+分镜一体招募',
-  storyboard: '例如：既有剧本《迷雾之城》24 集分镜制作'
-}[form.taskType]))
-const requirementPlaceholder = computed(() => ({
-  script: '题材定位、人物小传要求、交付格式、每集字数与时长…',
-  script_storyboard: '剧本要求 + 分镜规格（每集镜头数、分镜表格式、标注粒度、交付格式）…',
-  storyboard: '分镜规格（每集镜头数、分镜表格式、标注粒度、交付格式）、对源剧本的处理要求…'
-}[form.taskType]))
+// 轮次说明随任务类型变化
 const stageBlockNote = computed(() => {
   const base = '中间轮次可选；最后一轮验收会自动生成（验收到总集数，金额 = 预算余额），不添加中间轮次也可直接提交审核。每轮时限统一按小时填写，展示时自动折算为天。'
   if (form.taskType === 'storyboard') return `按源剧本集数分轮交付分镜。${base}`
