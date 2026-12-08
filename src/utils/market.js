@@ -125,8 +125,8 @@ export function workPriceText(work) {
 // 三档齐全（已确权作品）按档取价；无三档时按单一标价直售（无版权作品）。
 export function canBuyNow(work, currentUserId) {
   if (!work) return false
-  if (String(work.tradeEnabled) !== '1') return false
-  if (String(work.isFree) === '1') return false
+  // 交易入口统一口径：书城能看到、且不是自己的作品，就能询盘也能直购。
+  // trade_enabled 与 is_free 不再拦截（与 App 同规则）；未配标价仍不开按钮，点了服务端会拒。
   if (!(directBuyAmount(work) > 0)) return false
   if (work.authorId != null && currentUserId != null && String(work.authorId) === String(currentUserId)) return false
   return true
