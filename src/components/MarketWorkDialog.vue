@@ -254,12 +254,16 @@
   >
     <p class="inquiry-work">《{{ work?.title }}》</p>
     <p class="buy-note">
-      {{ hasTiers
-        ? '订单金额由服务端按所选授权档标价确定；已确权作品下单后自动生成合同，进入待签署。'
-        : '该作品按单一标价直接售卖，订单金额由服务端确定，下单后直接进入付款。' }}
+      {{
+        buyHasTiers
+          ? '订单金额由服务端按所选授权档标价确定；已确权作品下单后自动生成合同，进入待签署。'
+          : copyrighted === false
+            ? '该作品尚未登记版权，无需选择合作方式，按作者标价直接下单，下单后直接进入付款。'
+            : '该作品按单一标价直接售卖，订单金额由服务端确定，下单后直接进入付款。'
+      }}
     </p>
     <form class="market-buy-form" @submit.prevent="submitDirectBuy">
-      <template v-if="hasTiers">
+      <template v-if="buyHasTiers">
         <label v-for="tier in buyTiers" :key="tier.key" class="buy-tier">
           <input v-model="buyLicense" type="radio" name="buy-license" :value="tier.key" :disabled="purchasing" />
           <span>{{ tier.label }}</span>
@@ -267,13 +271,13 @@
         </label>
       </template>
       <p v-else class="buy-tier">
-        <span>单一标价直售</span>
-        <b>¥{{ formatYuan(directBuyAmount(work)) }}</b>
+        <span>{{ copyrighted === false ? '作者标价直售' : '单一标价直售' }}</span>
+        <b>¥{{ formatYuan(selectedBuyPrice) }}</b>
       </p>
       <p v-if="buyError" role="alert" class="market-error">{{ buyError }}</p>
       <div class="inquiry-actions">
         <button type="button" class="btn ghost" :disabled="purchasing" @click="buyOpen = false">取消</button
-        ><button class="btn gold" :disabled="purchasing || (hasTiers && !buyLicense)">
+        ><button class="btn gold" :disabled="purchasing || (buyHasTiers && !buyLicense)">
           {{ purchasing ? '正在下单…' : `立即购买 ¥${formatYuan(selectedBuyPrice)}` }}
         </button>
       </div>
@@ -351,12 +355,15 @@ const hasTiers = computed(() => hasTierPricing(work.value))
 const priceText = computed(() => workPriceText(work.value))
 const buyNowVisible = computed(() => canBuyNow(work.value, user.value?.userId))
 // 直购仅列有效标价（>0）的授权档，与后端按档取价须大于 0 同口径；无三档＝单一标价直售。
-const buyTiers = computed(() => (hasTiers.value ? tiers.value.filter((tier) => tier.price != null && tier.price > 0) : []))
-const selectedBuyPrice = computed(() =>
-  hasTiers.value
-    ? buyTiers.value.find((tier) => tier.key === buyLicense.value)?.price ?? 0
-    : directBuyAmount(work.value)
+// 未登记版权的作品没有授权可卖，服务端忽略授权类型按 sys_work.price 建单，因此同样不列档位。
+const buyHasTiers = computed(() => hasTiers.value && copyrighted.value === true)
+const buyTiers = computed(() =>
+  buyHasTiers.value ? tiers.value.filter((tier) => tier.price != null && tier.price > 0) : []
 )
+const selectedBuyPrice = computed(() => {
+  if (!buyHasTiers.value) return copyrighted.value === false ? Number(work.value?.price || 0) : directBuyAmount(work.value)
+  return buyTiers.value.find((tier) => tier.key === buyLicense.value)?.price ?? 0
+})
 let loadRun = 0,
   readRun = 0,
   storyboardReadRun = 0,
@@ -578,13 +585,15 @@ async function startDirectBuy() {
   buyLicense.value = buyTiers.value.some((tier) => tier.key === 'non_exclusive') ? 'non_exclusive' : buyTiers.value[0]?.key || ''
   buyError.value = ''
   buyOpen.value = true
+  // 直购弹窗同样要按确权状态决定要不要选合作方式，这里补一次查询
+  await loadCopyright()
 }
 async function submitDirectBuy() {
-  if (purchasing.value || (hasTiers.value && !buyLicense.value)) return
+  if (purchasing.value || (buyHasTiers.value && !buyLicense.value)) return
   purchasing.value = true
   buyError.value = ''
   try {
-    const order = await api.value.createDirectOrder(props.workId, hasTiers.value ? buyLicense.value : null)
+    const order = await api.value.createDirectOrder(props.workId, buyHasTiers.value ? buyLicense.value : null)
     buyOpen.value = false
     ElMessage.success('下单成功，' + (order?.status === 'confirmed' ? '合同已生成，请签署后付款' : '请在订单中完成付款'))
     emit('created', { orderId: order?.orderId, orderNo: order?.orderNo, direct: true })
