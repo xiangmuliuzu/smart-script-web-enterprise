@@ -63,6 +63,23 @@
                 <button type="button" class="btn light small" :disabled="storyboard.readable !== true" @click="previewStoryboard(storyboard)">{{ storyboardReadLabel(storyboard) }}</button>
               </div>
               <p v-if="!storyboards.length" class="rights-note">暂无可浏览的分镜。</p>
+              <div class="work-detail-subheading"><h3>作品视频</h3></div>
+              <LoadState v-if="videosPending || videosError" :pending="videosPending" :error="videosError" :retry="loadVideos" />
+              <template v-else>
+                <div v-for="video in videos" :key="video.videoId" class="work-video-row">
+                  <div class="work-video-cover" aria-hidden="true">
+                    <img v-if="videoCovers[video.videoId]" :src="videoCovers[video.videoId]" alt="" @error="markCoverBroken(video)">
+                    <el-icon v-else class="work-video-placeholder"><VideoPlay /></el-icon>
+                    <span v-if="videoCovers[video.videoId]" class="work-video-play"><el-icon><VideoPlay /></el-icon></span>
+                  </div>
+                  <div class="work-video-info">
+                    <span>{{ video.title || '视频 ' + (video.videoNo || '') }}</span>
+                    <small>{{ videoMeta(video) }}</small>
+                  </div>
+                  <button type="button" class="btn light small" @click="openVideo(video)">播放</button>
+                </div>
+                <p v-if="!videos.length" class="rights-note">作品暂未公开视频。</p>
+              </template>
             </div>
           </section>
 
@@ -113,14 +130,36 @@
         <p v-if="selectedStoryboard?.trialEnabled === true" class="reader-limit">以上为开放试读的分镜内容。</p>
       </div>
     </el-dialog>
+    <el-dialog v-model="videoPlayerOpen" :title="selectedVideo?.title || '作品视频'" width="min(880px, 94vw)" align-center append-to-body :close-on-click-modal="false" destroy-on-close @closed="selectedVideo = null">
+      <div class="video-player-wrap">
+        <video
+          :key="videoKey"
+          class="video-player"
+          :src="videoSrc"
+          controls
+          autoplay
+          playsinline
+          @canplay="videoBuffering = false"
+          @playing="videoBuffering = false"
+          @waiting="videoBuffering = true"
+          @error="videoError = true; videoBuffering = false"
+        ></video>
+        <div v-if="videoBuffering" class="video-player-mask"><span class="video-player-spinner" aria-hidden="true"></span><span>视频加载中…</span></div>
+        <div v-else-if="videoError" class="video-player-mask video-player-error"><span>视频加载失败，请稍后重试</span><button type="button" class="btn light small" @click="reloadVideo">重新加载</button></div>
+      </div>
+      <div v-if="selectedVideo" class="video-player-meta">
+        <span>{{ videoMeta(selectedVideo) }}</span>
+        <span v-if="selectedVideo.summary">{{ selectedVideo.summary }}</span>
+      </div>
+    </el-dialog>
   </section>
 </template>
 <script setup>
-import { Back } from '@element-plus/icons-vue'
+import { Back, VideoPlay } from '@element-plus/icons-vue'
 import { computed, ref, watch } from 'vue'
 import LoadState from './LoadState.vue'
 import { usePortal } from '../utils/portal.js'
-import { avatarText, avatarUrl, dayText, episodeText, genreText, licenseLabel, money, orderStatus, progressIndex as stepIndex, state, storyboardReadLabel } from '../utils/enterprise.js'
+import { avatarText, avatarUrl, dayText, episodeText, genreText, licenseLabel, mediaUrl, money, orderStatus, progressIndex as stepIndex, state, storyboardReadLabel } from '../utils/enterprise.js'
 
 const props = defineProps({ open: Boolean, workId: { type: [Number, String], default: null }, purchase: { type: Object, default: null }, status: { type: String, default: '购买中' } })
 defineEmits(['close', 'preview', 'contact', 'open-contract'])
@@ -142,6 +181,24 @@ const selectedStoryboard = ref(null)
 const storyboardReading = ref(false)
 const storyboardReadError = ref('')
 let storyboardReadRun = 0
+const videos = ref([])
+const videosPending = ref(false)
+const videosError = ref('')
+let videoRun = 0
+const brokenCoverIds = ref(new Set())
+const videoCovers = computed(() => {
+  const map = {}
+  for (const video of videos.value) {
+    map[video.videoId] = brokenCoverIds.value.has(video.videoId) ? '' : mediaUrl(video.coverUrl)
+  }
+  return map
+})
+const videoPlayerOpen = ref(false)
+const selectedVideo = ref(null)
+const videoBuffering = ref(false)
+const videoError = ref(false)
+const videoKey = ref(0)
+const videoSrc = computed(() => (selectedVideo.value ? mediaUrl(selectedVideo.value.videoUrl) : ''))
 const order = computed(() => props.purchase?.order || null)
 const purchased = computed(() => props.status === '已购买')
 const progress = [
@@ -170,13 +227,54 @@ async function loadChapters() {
     if (run === chapterRun) chaptersPending.value = false
   }
 }
+const videoDuration = seconds => {
+  const total = Number(seconds) || 0
+  if (total <= 0) return ''
+  const two = value => String(value).padStart(2, '0')
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = Math.floor(total % 60)
+  return h > 0 ? `${h}:${two(m)}:${two(s)}` : `${two(m)}:${two(s)}`
+}
+const videoMeta = video => [video?.chapterTitle, videoDuration(video?.durationSeconds)].filter(Boolean).join(' · ')
+const markCoverBroken = video => { brokenCoverIds.value = new Set([...brokenCoverIds.value, video.videoId]) }
+async function loadVideos() {
+  const run = ++videoRun
+  videosPending.value = true
+  videosError.value = ''
+  videos.value = []
+  try {
+    const result = await api.value.listWorkVideos(props.workId)
+    if (run !== videoRun) return
+    videos.value = Array.isArray(result) ? result : (result?.list || [])
+  } catch (failure) {
+    if (run === videoRun && !handleError(failure, { silent: true })) videosError.value = failure.message || '作品视频加载失败'
+  } finally {
+    if (run === videoRun) videosPending.value = false
+  }
+}
+function openVideo(video) {
+  selectedVideo.value = video
+  videoBuffering.value = true
+  videoError.value = false
+  videoKey.value++
+  videoPlayerOpen.value = true
+}
+function reloadVideo() {
+  videoError.value = false
+  videoBuffering.value = true
+  videoKey.value++
+}
 async function load() {
   const run = ++detailRun
   chapterRun++
+  videoRun++
   const workId = props.workId
   work.value = null
   chapters.value = []
   storyboards.value = []
+  videos.value = []
+  brokenCoverIds.value = new Set()
   if (!workId) return
   pending.value = true
   error.value = ''
@@ -187,7 +285,7 @@ async function load() {
     work.value = result
     const storyboardRequest = api.value.listStoryboards(workId).catch(() => [])
     pending.value = false
-    const [storyboardResult] = await Promise.all([storyboardRequest, loadChapters()])
+    const [storyboardResult] = await Promise.all([storyboardRequest, loadChapters(), loadVideos()])
     if (run === detailRun) storyboards.value = Array.isArray(storyboardResult) ? storyboardResult : (storyboardResult?.list || storyboardResult?.rows || [])
   } catch (failure) {
     if (run === detailRun && !handleError(failure, { silent: true })) error.value = failure.message || '加载作品详情失败'
@@ -213,8 +311,9 @@ async function previewStoryboard(storyboard) {
 }
 watch(() => [props.open, props.workId], ([open]) => {
   storyboardReaderOpen.value = false
+  videoPlayerOpen.value = false
   if (open) load()
-  else { detailRun++; chapterRun++ }
+  else { detailRun++; chapterRun++; videoRun++ }
 }, { immediate: true })
 defineExpose({ chapters, work, hasFullAccess })
 </script>
@@ -229,4 +328,20 @@ defineExpose({ chapters, work, hasFullAccess })
 .storyboard-reader pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 16px/1.9 ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--ink); }
 .reader-kicker, .reader-limit { color: var(--muted); font-size: 13px; line-height: 1.8; }
 .reader-limit { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 14px; }
+.work-video-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+.work-video-row + .work-video-row { border-top: 1px solid var(--line); }
+.work-video-cover { position: relative; flex: 0 0 88px; height: 50px; border-radius: 6px; overflow: hidden; background: var(--line); display: grid; place-items: center; }
+.work-video-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.work-video-placeholder { color: var(--muted); font-size: 18px; }
+.work-video-play { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, .28); color: #fff; font-size: 16px; }
+.work-video-info { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.work-video-info span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.work-video-info small { color: var(--muted); font-size: 12px; }
+.video-player-wrap { position: relative; background: #000; border-radius: 8px; overflow: hidden; }
+.video-player { display: block; width: 100%; max-height: 60vh; background: #000; }
+.video-player-mask { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; background: rgba(0, 0, 0, .45); color: #fff; font-size: 13px; pointer-events: none; }
+.video-player-error { pointer-events: auto; }
+.video-player-spinner { width: 26px; height: 26px; border: 2px solid rgba(255, 255, 255, .32); border-top-color: #fff; border-radius: 50%; animation: video-spin .9s linear infinite; }
+@keyframes video-spin { to { transform: rotate(360deg); } }
+.video-player-meta { display: grid; gap: 4px; margin-top: 12px; color: var(--muted); font-size: 13px; }
 </style>

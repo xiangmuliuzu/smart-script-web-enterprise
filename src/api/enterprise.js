@@ -115,6 +115,8 @@ export const getWork = workId => data('/api/v1/content/works/' + id(workId))
 export const listChapters = workId => data('/api/v1/content/works/' + id(workId) + '/chapters')
 // 分镜目录与章节同级：后端只返回审核通过的分镜，readable=false 时不含正文。
 export const listStoryboards = workId => data('/api/v1/content/works/' + id(workId) + '/storyboards?includeContent=false')
+// 作品对外公开的成片视频（审核通过/已发布），游客也可读。
+export const listWorkVideos = async workId => asList(await data('/api/v1/content/works/' + id(workId) + '/videos'))
 export const getStoryboard = async (workId, storyboardId) =>
   asList(await data('/api/v1/content/works/' + id(workId) + '/storyboards?' + qs({ storyboardId })))
     .find(item => String(item.storyboardId) === String(storyboardId))

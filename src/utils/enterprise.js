@@ -17,7 +17,12 @@ export const money = fen => '¥' + (Number(fen || 0) / 100).toLocaleString('zh-C
 
 export const licenseLabels = { exclusive: '独家授权', non_exclusive: '非独家授权', adaptation: '改编授权' }
 // 无版权作品的询盘/订单不带授权类型：null 统一显示「未指定」（与 APP 端 LicenseType.label 同口径）
-export const licenseLabel = value => licenseLabels[value] || value || '未指定'
+// 作者自定义档位（key 以 c 开头）存的是生成 key，展示为「自定义授权」。
+export const licenseLabel = (value) => {
+  if (!value) return '未指定'
+  if (licenseLabels[value]) return licenseLabels[value]
+  return String(value).startsWith('c') ? '自定义授权' : value
+}
 
 export const inquiryStatus = {
   pending: { label: '待回复', tone: 'gray' },

@@ -29,12 +29,16 @@ export function budgetToFen(text) {
 export function inquiryPayload(workId, form, copyrighted) {
   const intendedUse = String(form.intendedUse || '').trim()
   if (!intendedUse) throw new Error('请填写预期用途')
-  if (copyrighted && !['exclusive', 'non_exclusive', 'adaptation'].includes(form.licenseType))
-    throw new Error('请选择授权类型')
+  const licenseType = String(form.licenseType || '').trim()
+  // 内置三档 + 作者自定义档位（后端生成 key，以 c 开头）。
+  const validLicense =
+    ['exclusive', 'non_exclusive', 'adaptation'].includes(licenseType) ||
+    /^c[0-9A-Za-z_-]{1,30}$/.test(licenseType)
+  if (copyrighted && !validLicense) throw new Error('请选择授权类型')
   return {
     workId,
     intendedUse,
-    licenseType: copyrighted ? form.licenseType : null,
+    licenseType: copyrighted ? licenseType : null,
     budget: budgetToFen(form.budget),
     message: String(form.message || '').trim() || null
   }
@@ -78,24 +82,42 @@ export function formatYuan(value) {
   return Number.isInteger(n) ? String(n) : n.toFixed(2)
 }
 export function tierPrices(work) {
+  // 作者自定义档位优先；旧数据回落到三档内置字段。
+  const custom = Array.isArray(work?.licensePrices) ? work.licensePrices : []
+  const parsed = custom
+    .map((tier) => ({
+      key: tier.licenseKey,
+      label: tier.licenseName || tier.licenseKey,
+      price: tier.price == null || tier.price === '' ? null : Number(tier.price)
+    }))
+    .filter((tier) => tier.key)
+  if (parsed.length) return parsed
   return LICENSE_TIERS.map((tier) => {
     const raw = work?.[tier.field]
     return { key: tier.key, label: tier.label, price: raw == null || raw === '' ? null : Number(raw) }
   })
 }
 export function hasTierPricing(work) {
+  if (Array.isArray(work?.licensePrices) && work.licensePrices.length) return true
   return tierPrices(work).every((tier) => tier.price != null)
 }
 export function minTierPrice(work) {
-  if (!hasTierPricing(work)) return null
-  return Math.min(...tierPrices(work).map((tier) => tier.price))
+  const prices = tierPrices(work)
+    .map((tier) => tier.price)
+    .filter((price) => price != null)
+  if (!prices.length) return null
+  return Math.min(...prices)
 }
-// 详情页价格文案：免费 / 「¥x 起」（三档最低价）/ 单一价 / 议价。
+// 详情页价格文案：免费 / 「¥x 起」（多档最低价）/ 单一价 / 议价。
 export function workPriceText(work) {
   if (!work) return ''
   if (String(work.isFree) === '1') return '免费'
   const min = minTierPrice(work)
-  if (min != null) return min > 0 ? `¥${formatYuan(min)} 起` : '议价'
+  if (min != null) {
+    if (min <= 0) return '议价'
+    const multi = tierPrices(work).filter((tier) => tier.price != null).length > 1
+    return multi ? `¥${formatYuan(min)} 起` : `¥${formatYuan(min)}`
+  }
   const price = Number(work.price || 0)
   return price > 0 ? `¥${formatYuan(price)}` : '议价'
 }
