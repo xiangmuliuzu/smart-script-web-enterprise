@@ -89,7 +89,7 @@
       <template v-if="user">
         <WorkDetailPage ref="detail" :open="!!activeCard" :work-id="activeCard?.workId" :purchase="activeCard" :status="activeCard?.status || '购买中'"
                         :class="{ 'agent-market-detail': activeCard?.status === '市场作品' }"
-                        @close="activeCard = null" @preview="previewChapter" @contact="contactAuthor" @open-contract="openTrade('contract')" />
+                        @close="activeCard = null" @preview="previewChapter" @contact="contactAuthor" />
         <ChapterReader :open="!!reader" :index="reader?.index || 0" :total="readerChapters.length" :chapter-id="reader?.chapterId"
                        :title="reader?.title || ''" :work-title="activeCard?.title || ''" :author="detail?.work?.authorName || ''" :full-access="detail?.hasFullAccess"
                        @close="reader = null" @step="stepChapter" />

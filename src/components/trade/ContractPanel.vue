@@ -39,16 +39,7 @@
       </div>
     </TradeRecordPager>
 
-    <PortalLayer v-model="previewVisible" :title="previewTitle" modal big>
-      <div v-loading="previewLoading" class="preview-wrap">
-        <p v-if="previewMissing" class="preview-warning">{{ previewMissing }} 张签章/合同图片在服务器上已经取不到（历史文件未随存储迁移，不是链接过期），其余内容照常显示。</p>
-        <div v-if="previewSource === 'uploaded' && previewPages.length" class="preview-pages">
-          <img v-for="(p, i) in previewPages" :key="i" class="preview-page" :src="mediaUrl(p)" alt="" />
-        </div>
-        <iframe v-else-if="previewContent" class="contract-frame" :srcdoc="previewContent" sandbox="allow-same-origin"></iframe>
-        <div v-else class="load-state"><p>{{ previewLoading ? '合同加载中…' : '合同内容不可用' }}</p></div>
-      </div>
-    </PortalLayer>
+    <ContractPreviewDialog v-model="previewVisible" :order-id="previewOrderId" :contract-no="previewContractNo" />
 
     <ContractSignDialog v-model="signVisible" :contract="signingContract" :user-id="userId" @signed="onSigned" @content-stale="refresh" />
 
@@ -100,8 +91,9 @@ import TradeRecordPager from '../TradeRecordPager.vue'
 import { useWorkPageSize } from '../../utils/workPageSize.js'
 import ContractSignDialog from './ContractSignDialog.vue'
 import ContractEditor from './ContractEditor.vue'
+import ContractPreviewDialog from './ContractPreviewDialog.vue'
 import { usePortal } from '../../utils/portal.js'
-import { contractMoney, licenseLabel, mediaUrl, avatarUrl, contractHtml, asList, downloadProfileFile, countUnreachableContractImages } from '../../utils/enterprise.js'
+import { contractMoney, licenseLabel, avatarUrl, asList, downloadProfileFile } from '../../utils/enterprise.js'
 import { contractDocumentText } from '../../utils/contractDocument.js'
 import { onRealtime } from '../../utils/realtime-socket.js'
 
@@ -119,15 +111,10 @@ const total = ref(0)
 const highlightId = ref(null)
 
 const previewVisible = ref(false)
-const previewLoading = ref(false)
-const previewContent = ref('')
-const previewTitle = ref('合同预览')
+const previewOrderId = ref(null)
+const previewContractNo = ref('')
 const signVisible = ref(false)
 const signingContract = ref(null)
-
-const previewSource = ref('template')
-const previewPages = ref([])
-const previewMissing = ref(0)
 const uploadInputRef = ref(null)
 const uploadTargetId = ref(0)
 const uploading = ref(false)
@@ -234,25 +221,10 @@ function clearFocus() { reload() }
 let keywordTimer = null
 watch(keyword, () => { clearTimeout(keywordTimer); keywordTimer = setTimeout(reload, 300) })
 
-async function openPreview(c) {
-  previewTitle.value = `合同预览 · ${c.contractNo || '#' + c.contractId}`
-  previewContent.value = ''
-  previewSource.value = 'template'
-  previewPages.value = []
-  previewMissing.value = 0
+function openPreview(c) {
+  previewOrderId.value = c.orderId
+  previewContractNo.value = c.contractNo || ''
   previewVisible.value = true
-  previewLoading.value = true
-  try {
-    const detail = await api.value.getContractByOrder(c.orderId)
-    previewSource.value = detail?.sourceType || 'template'
-    previewPages.value = Array.isArray(detail?.pageImageUrls) ? detail.pageImageUrls : []
-    previewContent.value = contractHtml(detail?.content)
-    previewMissing.value = await countUnreachableContractImages(detail?.content, previewPages.value)
-  } catch (e) {
-    await handleError(e)
-  } finally {
-    previewLoading.value = false
-  }
 }
 
 function openSign(c) {
@@ -440,11 +412,6 @@ async function focusContract(contractId) {
 .contract-foot .cost { font-size: 12px; color: var(--muted) }
 .foot-actions { display: flex; flex-wrap: wrap; margin-inline-start: auto; gap: 8px; align-items: center }
 .foot-actions a { text-decoration: none }
-.preview-wrap { min-height: 200px }
-.preview-warning { margin: 0 0 8px; font-size: 12px; color: var(--gold) }
-.contract-frame { width: 100%; height: min(68vh, 720px); border: 0; display: block; background: #fff }
-.preview-pages { display: flex; flex-direction: column; gap: 8px; max-height: min(68vh, 720px); overflow-y: auto }
-.preview-page { width: 100%; display: block; border: 1px solid var(--line); border-radius: 4px }
 .hidden-file { display: none }
 .filter-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap }
 .filter-select { padding: 4px 8px; border: 1px solid var(--line-2); border-radius: 4px; font-size: 13px; background: #fff }
@@ -458,7 +425,6 @@ async function focusContract(contractId) {
 .tag-pending { background: var(--goldsoft); color: var(--gold) }
 .tag-partial_signed { background: var(--redsoft); color: var(--red) }
 .tag-completed { background: var(--bluesoft); color: var(--blue) }
-.load-state { padding: 24px 0; text-align: center; color: var(--muted); font-size: 13px }
 .btn { border-radius: 4px; cursor: pointer }
 .btn.sm { padding: 4px 12px; font-size: 13px }
 .btn.quiet { background: var(--soft); border: 1px solid var(--line); color: var(--ink-2) }

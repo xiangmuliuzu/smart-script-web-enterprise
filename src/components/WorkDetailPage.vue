@@ -108,9 +108,9 @@
                 <dt>合同状态</dt>
                 <dd><span class="tag" :class="{ red: ['confirmed', 'paying', 'escrow_pending'].includes(order?.status), gold: order?.status === 'delivering' }">{{ state(orderStatus, purchase?.orderStatus).label }}</span></dd>
               </dl>
-              <!-- 后端没有用户侧合同接口，合同弹层只呈现订单能确证的信息。 -->
+              <!-- 合同正文按订单实时读取，在弹窗内查看，不离开作品详情。 -->
               <div class="work-detail-actions">
-                <button type="button" class="btn light small" @click="$emit('open-contract')">查看合同详情</button>
+                <button type="button" class="btn light small" @click="openContract">查看合同详情</button>
               </div>
             </div>
           </section>
@@ -152,17 +152,20 @@
         <span v-if="selectedVideo.summary">{{ selectedVideo.summary }}</span>
       </div>
     </el-dialog>
+    <ContractPreviewDialog v-model="contractOpen" :order-id="order?.orderId" />
   </section>
 </template>
 <script setup>
 import { Back, VideoPlay } from '@element-plus/icons-vue'
 import { computed, ref, watch } from 'vue'
+import { ElMessage } from 'element-plus'
 import LoadState from './LoadState.vue'
+import ContractPreviewDialog from './trade/ContractPreviewDialog.vue'
 import { usePortal } from '../utils/portal.js'
 import { avatarText, avatarUrl, dayText, episodeText, genreText, licenseLabel, mediaUrl, money, orderStatus, progressIndex as stepIndex, state, storyboardReadLabel } from '../utils/enterprise.js'
 
 const props = defineProps({ open: Boolean, workId: { type: [Number, String], default: null }, purchase: { type: Object, default: null }, status: { type: String, default: '购买中' } })
-defineEmits(['close', 'preview', 'contact', 'open-contract'])
+defineEmits(['close', 'preview', 'contact'])
 const { api, handleError } = usePortal()
 const pending = ref(false)
 const error = ref('')
@@ -201,6 +204,14 @@ const videoKey = ref(0)
 const videoSrc = computed(() => (selectedVideo.value ? mediaUrl(selectedVideo.value.videoUrl) : ''))
 const order = computed(() => props.purchase?.order || null)
 const purchased = computed(() => props.status === '已购买')
+const contractOpen = ref(false)
+function openContract() {
+  if (!order.value?.orderId) {
+    ElMessage.info('该作品还没有生成合同，订单确认后会生成合同')
+    return
+  }
+  contractOpen.value = true
+}
 const progress = [
   { title: '采购意向已提交' },
   { title: '报价和授权范围确认中' },
