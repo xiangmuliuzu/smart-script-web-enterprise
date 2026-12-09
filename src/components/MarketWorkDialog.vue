@@ -152,7 +152,7 @@
     :close-on-click-modal="false"
     destroy-on-close
   >
-    <div ref="chapterReader" class="market-reader">
+    <div ref="chapterReader" class="market-reader" @scroll="onReaderScroll">
       <p class="reader-kicker">{{ work?.title }} · {{ work?.authorName || '平台创作者' }}</p>
       <LoadState
         v-if="reading || readError"
@@ -285,7 +285,7 @@
   </el-dialog>
 </template>
 <script setup>
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { VideoPlay } from '@element-plus/icons-vue'
@@ -294,6 +294,7 @@ import MarketCover from './MarketCover.vue'
 import LoadState from './LoadState.vue'
 import { usePortal } from '../utils/portal.js'
 import { asList, mediaUrl, storyboardReadLabel } from '../utils/enterprise.js'
+import { applyScrollRatio, loadReadPosition, saveReadPosition, scrollRatioOf } from '../utils/readPosition.js'
 import { requireLogin, inquiryPayload, workGenre, tierPrices, hasTierPricing, workPriceText, canBuyNow, directBuyAmount, tierBudgetText, formatYuan } from '../utils/market.js'
 const props = defineProps({ workId: [Number, String], initialAction: String })
 const emit = defineEmits(['close', 'created'])
@@ -500,15 +501,35 @@ function reloadVideo() {
   videoBuffering.value = true
   videoKey.value++
 }
+/* 阅读位置记忆：按章节比例存下滚动位置，关窗重开或切回本章时恢复。 */
+let readerLastSave = 0
+function saveReaderPosition(chapter = selectedChapter.value, force = false) {
+  if (!chapter?.chapterId) return
+  const now = Date.now()
+  if (!force && now - readerLastSave < 150) return
+  readerLastSave = now
+  saveReadPosition(chapter.chapterId, scrollRatioOf(chapterReader.value))
+}
+function onReaderScroll() { saveReaderPosition() }
+function restoreReaderPosition(chapter) {
+  if (!chapter?.chapterId) return
+  nextTick(() => {
+    const apply = () => applyScrollRatio(chapterReader.value, loadReadPosition(chapter.chapterId))
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(apply)
+    else apply()
+  })
+}
+watch(readerOpen, open => { if (!open) saveReaderPosition(selectedChapter.value, true) })
+
 async function readChapter(chapter) {
   if (!canReadChapter(chapter)) return
+  saveReaderPosition(selectedChapter.value, true)
   const run = ++readRun
   selectedChapter.value = chapter
   readerOpen.value = true
   reading.value = true
   readError.value = ''
   content.value = ''
-  if (chapterReader.value) chapterReader.value.scrollTop = 0
   try {
     const result = await api.value.getChapter(chapter.chapterId)
     if (run !== readRun) return
@@ -523,7 +544,10 @@ async function readChapter(chapter) {
   } catch (failure) {
     if (run === readRun) readError.value = failure.message
   } finally {
-    if (run === readRun) reading.value = false
+    if (run === readRun) {
+      reading.value = false
+      if (content.value) restoreReaderPosition(chapter)
+    }
   }
 }
 async function readStoryboard(storyboard) {
