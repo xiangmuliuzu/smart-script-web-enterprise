@@ -106,12 +106,13 @@ const subheading = computed(() =>
 async function onSmsLoggedIn() {
   await router.replace(safeRedirect(route.query.redirect))
 }
-// 注册接口直接返回 App 域会话，注册成功后按登录同等规则落库并进入工作台。
-function onRegistered(result) {
+// 注册接口直接返回 App 域会话，注册成功后按登录同等规则落库并进入工作台，无需再手动登录。
+async function onRegistered(result) {
   try {
     assertUser(result.user)
+    if (typeof result.token !== 'string' || !result.token) throw new Error('登录失败，请稍后重试')
     localStorage.setItem(portal.tokenKey, result.token)
-    router.replace(safeRedirect(route.query.redirect))
+    await router.replace(safeRedirect(route.query.redirect))
   } catch (failure) {
     error.value = failure.message || '注册成功但自动登录失败，请使用新账号手动登录'
     mode.value = 'login'
