@@ -40,7 +40,7 @@ export const confirmSandboxPayment = orderId => data('/api/v1/trade/order/' + id
 export const directPayOrder = orderId => data('/api/v1/trade/order/' + id(orderId) + '/pay/direct-pay', { method: 'POST' })
 // 买方确认收货：delivering → completed，写入作者收益。
 export const completeOrder = orderId => data('/api/v1/trade/order/' + id(orderId) + '/complete', { method: 'POST' })
-// 取消订单：仅 confirmed 可取消，买卖双方任一方可发起；reason 选填，走 query 参数。
+// 取消订单：仅买方、合同未签满且付款前（confirmed 或无合同免签单的未付款 paying）可取消，签满后不可直接取消；reason 选填，走 query 参数。
 export const cancelOrder = (orderId, reason) => data('/api/v1/trade/order/' + id(orderId) + '/cancel' + (reason ? '?' + qs({ reason }) : ''), { method: 'POST' })
 
 /* ---------------- 合同（amount 单位为元；签署前置实名认证由后端校验） ---------------- */
