@@ -234,6 +234,11 @@ function openTrade(panel = 'inquiry', bizId = null) {
   openOrdersModule(tab, bizId)
 }
 function openCopyright() { goModule('copyright') }
+function openDeliveryByOrder(orderId) {
+  if (!orderId) return
+  closeAll()
+  return router.push({ path: '/dashboard', query: { module: 'copyright', deliveryOrderId: String(orderId) } })
+}
 function openSeal() { openOrdersModule('seal') }
 function openOrdersModule(tab = 'order', bizId = null) {
   closeAll()
@@ -372,7 +377,7 @@ onBeforeUnmount(() => {
   clearInterval(unreadTimer)
   disconnectRealtime()
 })
-provide(portalKey, { api, user, auth, handleError, refreshUnread, unread, openTrade, goModule, openCopyright, openSeal, orderFirstPage })
+provide(portalKey, { api, user, auth, handleError, refreshUnread, unread, openTrade, goModule, openCopyright, openDeliveryByOrder, openSeal, orderFirstPage })
 </script>
 <style scoped>
 .portal-main.home-main { padding: 0; }

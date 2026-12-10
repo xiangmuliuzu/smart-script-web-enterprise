@@ -71,7 +71,7 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { nextTick, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import PortalLayer from '../../components/PortalLayer.vue'
 import PortalTabs from '../../components/PortalTabs.vue'
@@ -179,8 +179,9 @@ defineExpose({
     if (tab.value === 'delivery') deliveryRef.value?.refresh?.()
     else load()
   },
-  openDeliveryByOrder(orderId) {
+  async openDeliveryByOrder(orderId) {
     tab.value = 'delivery'
+    await nextTick()
     return deliveryRef.value?.openByOrder?.(orderId)
   }
 })

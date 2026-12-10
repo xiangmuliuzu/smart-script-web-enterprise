@@ -54,7 +54,7 @@
     </div>
 
     <PortalLayer v-model="detailVisible" title="交割详情" class="delivery-detail-dialog" modal>
-      <LoadState :pending="detailPending" :error="detailError" :retry="() => openDetail(detail?.deliveryId)" />
+      <LoadState :pending="detailPending" :error="detailError" :retry="retryDetail" />
       <template v-if="detail && !detailPending && !detailError">
         <div class="detail-hero">
           <div class="detail-heading">
@@ -143,6 +143,7 @@ const detailVisible = ref(false)
 const detail = ref(null)
 const detailPending = ref(false)
 const detailError = ref('')
+const retryDetail = ref(null)
 const busy = ref(false)
 
 const userId = computed(() => Number(user.value?.userId))
@@ -201,39 +202,32 @@ function reload() {
   return load()
 }
 
-async function openDetail(deliveryId) {
-  if (!deliveryId) return
-  detailVisible.value = true
-  detailPending.value = true
-  detailError.value = ''
-  detail.value = null
-  try {
-    const result = await api.value.getDelivery(deliveryId)
-    if (!result) throw new Error('交割单不存在或无权限访问')
-    detail.value = result
-  } catch (e) {
-    detailError.value = e.message
-    await handleError(e)
-  } finally {
-    detailPending.value = false
-  }
+function openDetail(deliveryId) {
+  if (deliveryId) return loadDetail(() => api.value.getDelivery(deliveryId), '交割单不存在或无权限访问')
 }
 
-async function openByOrder(orderId) {
-  if (!orderId) return
+function openByOrder(orderId) {
+  if (orderId) return loadDetail(() => api.value.getDeliveryByOrder(orderId), '该订单暂无交割单')
+}
+
+async function loadDetail(fetchDetail, missingMessage) {
+  const retry = () => loadDetail(fetchDetail, missingMessage)
+  retryDetail.value = retry
   detailVisible.value = true
   detailPending.value = true
   detailError.value = ''
   detail.value = null
   try {
-    const result = await api.value.getDeliveryByOrder(orderId)
-    if (!result) throw new Error('该订单暂无交割单')
+    const result = await fetchDetail()
+    if (retryDetail.value !== retry) return
+    if (!result) throw new Error(missingMessage)
     detail.value = result
   } catch (e) {
+    if (retryDetail.value !== retry) return
     detailError.value = e.message
     await handleError(e)
   } finally {
-    detailPending.value = false
+    if (retryDetail.value === retry) detailPending.value = false
   }
 }
 

@@ -1,15 +1,15 @@
 <template>
-  <div class="contract-panel">
+  <div class="contract-panel" role="region" aria-label="我买到的合同">
     <Teleport :to="filterTarget || 'body'" :disabled="!filterTarget"><div class="filter-bar">
-      <select v-model="status" class="filter-select" @change="reload"><option value="">全部状态</option><option value="pending">待签署</option><option value="partial_signed">部分签署</option><option value="completed">已完成</option></select>
-      <input v-model="keyword" class="filter-input" placeholder="搜索合同号/订单号/作品/对方" @keyup.enter="reload">
+      <select v-model="status" class="filter-select" aria-label="合同状态" @change="reload"><option value="">全部状态</option><option value="pending">待签署</option><option value="partial_signed">部分签署</option><option value="completed">已完成</option></select>
+      <input v-model="keyword" class="filter-input" type="search" aria-label="搜索合同" placeholder="搜索合同号/订单号/作品/对方" @keyup.enter="reload">
     </div></Teleport>
     <button v-if="focusedContract" class="btn ghost small" type="button" @click="clearFocus">显示全部合同</button>
     <TradeRecordPager :page="pageNum" :page-size="pageSize" :total="total" label="合同" :pending="pending" :error="error"
                       :retry="load" empty-text="暂无合同" @update:page="pageNum = $event; load()">
       <div v-for="c in contracts" :key="c.contractId" class="contract-card" :class="{ 'flash-focus': String(c.contractId) === String(highlightId) }" :data-focus="'contract-' + c.contractId">
         <div class="contract-cover">
-          <img v-if="c.workCover" :src="coverUrl(c.workCover)" alt="" />
+          <img v-if="c.workCover" :src="coverUrl(c.workCover)" alt="" loading="lazy" decoding="async" />
           <span v-else class="glyph">{{ (c.workTitle || '合').slice(0, 1) }}</span>
         </div>
         <div class="contract-body">
@@ -25,14 +25,14 @@
             <span :class="signedClass(c.sellerSignStatus)">卖方{{ signedText(c.sellerSignStatus) }}</span>
           </p>
           <div class="contract-foot">
-            <span class="cost">创建于 {{ c.createdAt || '-' }}</span>
+            <span class="cost">创建于 {{ dateText(c.createdAt) }}</span>
             <div class="foot-actions">
-              <button class="btn sm quiet" @click="openPreview(c)">查看合同</button>
-              <button v-if="c.sourceType !== 'uploaded'" class="btn sm ghost" @click="onEditClick(c)">编辑内容</button>
-              <button v-if="isEditable(c)" class="btn sm ghost" :disabled="uploading" @click="onUploadClick(c)">{{ c.sourceType === 'uploaded' ? '重新上传' : '上传合同' }}</button>
-              <button v-if="c.sourceType === 'uploaded' && isEditable(c)" class="btn sm ghost" :disabled="uploading" @click="onSwitchClick(c)">切回模板</button>
-              <button v-if="canSign(c)" class="btn sm" @click="openSign(c)">签署合同</button>
-              <button v-if="(c.status === 'completed' || c.status === 'archived') && c.signedPdfUrl" class="btn sm ghost" @click="downloadSignedPdf(c)">下载 PDF</button>
+              <button type="button" class="btn sm quiet" @click="openPreview(c)">查看合同</button>
+              <button v-if="c.sourceType !== 'uploaded'" type="button" class="btn sm ghost" @click="onEditClick(c)">编辑内容</button>
+              <button v-if="isEditable(c)" type="button" class="btn sm ghost" :disabled="uploading" @click="onUploadClick(c)">{{ c.sourceType === 'uploaded' ? '重新上传' : '上传合同' }}</button>
+              <button v-if="c.sourceType === 'uploaded' && isEditable(c)" type="button" class="btn sm ghost" :disabled="uploading" @click="onSwitchClick(c)">切回模板</button>
+              <button v-if="(c.status === 'completed' || c.status === 'archived') && c.signedPdfUrl" type="button" class="btn sm ghost" @click="downloadSignedPdf(c)">下载 PDF</button>
+              <button v-if="canSign(c)" type="button" class="btn sm" @click="openSign(c)">签署合同</button>
             </div>
           </div>
         </div>
@@ -93,7 +93,7 @@ import ContractSignDialog from './ContractSignDialog.vue'
 import ContractEditor from './ContractEditor.vue'
 import ContractPreviewDialog from './ContractPreviewDialog.vue'
 import { usePortal } from '../../utils/portal.js'
-import { contractMoney, licenseLabel, avatarUrl, asList, downloadProfileFile } from '../../utils/enterprise.js'
+import { contractMoney, licenseLabel, avatarUrl, asList, dateText, downloadProfileFile } from '../../utils/enterprise.js'
 import { contractDocumentText } from '../../utils/contractDocument.js'
 import { onRealtime } from '../../utils/realtime-socket.js'
 
@@ -400,22 +400,24 @@ async function focusContract(contractId) {
 .contract-cover { width: clamp(54px, 24%, 108px); aspect-ratio: 108 / 146; flex-shrink: 0; align-self: flex-start; border-radius: 4px; overflow: hidden; background: linear-gradient(160deg, #eaf2f8 0%, #d1e0eb 100%); display: grid; place-items: center; border: 1px solid var(--line) }
 .contract-cover img { width: 100%; height: 100%; object-fit: cover }
 .contract-cover .glyph { font-size: 32px; color: rgb(31 58 81 / 18%); font-weight: 600 }
-.contract-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px }
+.contract-body { flex: 1; min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 4px }
 .contract-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
 .contract-top b { font-size: 14px }
 .mine-role { font-size: 12px }
 .contract-meta { font-size: 12.5px; color: var(--ink-2); margin: 0 }
-.sign-line { display: flex; gap: 12px }
+.sign-line { display: flex; flex-wrap: wrap; gap: 4px 12px }
 .sign-done { color: var(--blue); font-weight: 500 }
 .sign-todo { color: var(--gold) }
 .contract-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 6px; gap: 8px }
 .contract-foot .cost { font-size: 12px; color: var(--muted) }
-.foot-actions { display: flex; flex-wrap: wrap; margin-inline-start: auto; gap: 8px; align-items: center }
+.foot-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; margin-inline-start: auto; gap: 8px; align-items: center }
+.foot-actions .btn { min-height: 32px; white-space: nowrap }
 .foot-actions a { text-decoration: none }
 .hidden-file { display: none }
 .filter-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap }
-.filter-select { padding: 4px 8px; border: 1px solid var(--line-2); border-radius: 4px; font-size: 13px; background: #fff }
-.filter-input { padding: 4px 8px; border: 1px solid var(--line-2); border-radius: 4px; font-size: 13px; background: #fff; width: 200px }
+.filter-bar :is(.filter-select, .filter-input) { box-sizing: border-box; height: 32px; max-width: 100%; padding: 0 8px; border: 1px solid var(--line-2); border-radius: var(--r); font-size: 13px; background: #fff }
+.filter-select { width: 128px }
+.filter-input { width: 165px }
 .edit-wrap { display: flex; flex-direction: column; gap: 12px; min-height: 200px }
 .edit-row { display: flex; flex-direction: column; gap: 6px }
 .edit-label { font-size: 13px; color: var(--ink-2) }

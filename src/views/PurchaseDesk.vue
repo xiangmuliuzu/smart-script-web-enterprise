@@ -19,7 +19,7 @@
           <button type="button" class="btn ghost" @click="goModule('orders', 'contract')">查看授权合同</button>
         </div>
       </header>
-      <CopyrightPanel :filter-target="copyrightFilters" />
+      <CopyrightPanel ref="copyrightPanel" :filter-target="copyrightFilters" />
     </section>
 
     <!-- 订单：订单 / 合同 / 印章 / 询盘 四分类整页 -->
@@ -28,7 +28,7 @@
   </div>
 </template>
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import HeaderFilters from '../components/HeaderFilters.vue'
 import DeskPanel from './panels/DeskPanel.vue'
@@ -40,6 +40,7 @@ defineEmits(['open-work', 'open-messages', 'inquiry-created', 'clear-focus'])
 const route = useRoute()
 const router = useRouter()
 const copyrightFilters = ref(null)
+const copyrightPanel = ref(null)
 const deskPanel = ref(null)
 defineExpose({ load: () => deskPanel.value?.load() })
 const MODULES = ['desk', 'market', 'copyright', 'orders']
@@ -51,6 +52,9 @@ const module = computed(() => {
 const focusId = computed(() => String(route.query.focusId || ''))
 const marketBoard = computed(() => route.query.tab === 'all' ? 'all' : 'hot')
 const ordersTab = computed(() => ['order', 'contract', 'seal', 'inquiry'].includes(String(route.query.tab || '')) ? String(route.query.tab) : 'order')
+watch([copyrightPanel, () => route.query.deliveryOrderId], ([panel, orderId]) => {
+  if (panel && typeof orderId === 'string' && orderId) panel.openDeliveryByOrder(orderId)
+}, { flush: 'post' })
 function goModule(next, tab = '') {
   if (next === module.value && String(route.query.tab || '') === tab && !route.query.focusId) return
   const query = { module: next }
