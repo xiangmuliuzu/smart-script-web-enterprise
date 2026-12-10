@@ -29,6 +29,7 @@
               <div class="order-foot">
                 <span class="cost">创建于 {{ dateText(inq.createdAt) }}</span>
                 <div class="foot-actions">
+                  <button v-if="canCancelInquiry(inq)" class="btn sm ghost" :disabled="inquiryCancellingId === inq.inquiryId" @click="doCancelInquiry(inq)">取消询盘</button>
                   <button v-if="['quoted','deal'].includes(inq.status)" class="btn sm quiet" @click="openSessionForInquiry(inq)">{{ inq._hasSession ? '进入交易会话' : '创建交易会话' }}</button>
                 </div>
               </div>
@@ -292,6 +293,18 @@ async function openSessionForInquiry(inq) {
     inq._sessionId = sessionId
     openTrade('session', sessionId)
   } catch (e) { await handleError(e) }
+}
+
+// 取消询盘：走后端 closeInquiry（仅买方、pending/quoted/rejected 可关，accepted 为存量兼容），与 App 端 canClose 同口径；
+// 本列表恒为 role=buyer，buyerId 缺失时按列表口径放行，buyerId 存在但非本人则不渲染按钮，前端不与后端抢状态机。
+const inquiryCancellingId = ref(null)
+const canCancelInquiry = inq => ['pending', 'quoted', 'rejected', 'accepted'].includes(inq?.status) && (inq.buyerId == null || Number(inq.buyerId) === userId.value)
+async function doCancelInquiry(inq) {
+  if (!inq?.inquiryId || inquiryCancellingId.value === inq.inquiryId) return
+  try { await ElMessageBox.confirm('确定取消该询盘吗？取消后无法恢复，卖方将收到询盘关闭通知。', '取消询盘', { type: 'warning', confirmButtonText: '确定取消', cancelButtonText: '再想想' }) } catch { return }
+  inquiryCancellingId.value = inq.inquiryId
+  try { await api.value.closeInquiry(inq.inquiryId); ElMessage.success('询盘已取消'); await loadInquiries() } catch (e) { await handleError(e) }
+  finally { inquiryCancellingId.value = null }
 }
 
 // ── 订单跳转：接受报价动作、议价栏「查看订单」、消息流 [订单] 卡片共用（复用通知跳转的 flashFocus 定位高亮） ──
