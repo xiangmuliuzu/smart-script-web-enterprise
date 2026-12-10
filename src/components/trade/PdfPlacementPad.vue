@@ -261,7 +261,7 @@ defineExpose({ getPlacements })
 .pad-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 13px; text-align: center; padding: 0 20px }
 .pad-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px }
 .pad-foot .cost { font-size: 12px; color: var(--muted) }
-.btn.sm.ghost { padding: 3px 10px; font-size: 12px; border: 1px solid var(--line-2); background: #fff; border-radius: 4px; cursor: pointer }
+.btn.sm.ghost { padding: 3px 10px; font-size: 12px; border: 1px solid var(--line-2); background: #fff; color: var(--brand); border-radius: 4px; cursor: pointer }
 .btn.sm.ghost:disabled { opacity: .5; cursor: not-allowed }
 .btn.sm { padding: 4px 14px; font-size: 13px; border: 0; background: var(--brand); color: #fff; border-radius: 4px; cursor: pointer }
 .btn.sm:disabled { opacity: .6; cursor: not-allowed }
