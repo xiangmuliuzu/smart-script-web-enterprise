@@ -5,7 +5,7 @@
     <template v-else>
       <!-- 验收动作在管理端：本端只做进度播报，文案统一用「平台」作主语 -->
       <p v-if="allApproved" class="round-banner done">全部 {{ stages.length }} 轮已验收通过，任务已完成。</p>
-      <p v-else-if="reviewable" class="round-banner wait">第 {{ reviewable.stageOrder }} 轮交付已提交，等待平台验收。</p>
+      <p v-else-if="reviewable" class="round-banner wait">第 {{ reviewable.stageOrder }} 轮交付已提交，{{ stagePauseCountdown(reviewable)?.text || '等待平台验收' }}。</p>
       <p v-else-if="activeRound" class="round-banner" :data-urgent="countdown(activeRound.dueAt).urgent">第 {{ activeRound.stageOrder }} 轮进行中 · {{ countdown(activeRound.dueAt).text }}</p>
 
       <!-- 最终交付作品：只有整单完成（completed）后需求方才可查看，且只能看最后一轮 -->
@@ -81,7 +81,7 @@ import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { usePortal } from '../../utils/portal.js'
 import LoadState from '../LoadState.vue'
 import PortalLayer from '../PortalLayer.vue'
-import { money, timeText, countdown, durationText, stageStatusLabel, stageTone, isActiveStage, lastStageOf, aiBrief, dueTone, formatHours } from '../../utils/demand.js'
+import { money, timeText, countdown, durationText, stageStatusLabel, stageTone, isActiveStage, lastStageOf, aiBrief, dueTone, formatHours, stagePauseCountdown } from '../../utils/demand.js'
 import { mediaUrl } from '../../utils/enterprise.js'
 const props = defineProps({ demand: { type: Object, required: true } })
 // 只读面板：验收/延时/关闭都在管理端，父页只需要在详情刷新时带上本面板一起重拉

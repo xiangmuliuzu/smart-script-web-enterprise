@@ -33,9 +33,13 @@
     </p>
     <!-- 只有进行中的单才该有轮次倒计时：已完成/已关闭/已失败仍显示「剩余 N 天」会被读成还没结清 -->
     <p v-if="demand.status === 'in_progress' && demand.dueAt" class="dc-meta">
-      当前轮截止：{{ timeText(demand.dueAt) }}
-      <span v-if="roundCountdown.overdue" class="dc-danger">已逾期</span>
-      <span v-else class="dc-count" :class="{ 'dc-urgent': roundCountdown.urgent }">{{ roundCountdown.text }}</span>
+      <!-- 审核暂停：不显示已过期的截止日，剩余时间取冻结值 -->
+      <span v-if="roundCountdown.paused" class="dc-count">{{ roundCountdown.text }}</span>
+      <template v-else>
+        当前轮截止：{{ timeText(demand.dueAt) }}
+        <span v-if="roundCountdown.overdue" class="dc-danger">已逾期</span>
+        <span v-else class="dc-count" :class="{ 'dc-urgent': roundCountdown.urgent }">{{ roundCountdown.text }}</span>
+      </template>
     </p>
     <p v-if="demand.status === 'completed'" class="dc-meta dc-ok">全部轮次已验收通过，可在详情页查看最终交付作品。</p>
     <p v-if="demand.status === 'failed' && demand.failReason" class="dc-meta dc-danger">{{ demand.failReason }}</p>
@@ -48,7 +52,7 @@
 </template>
 <script setup>
 import { computed } from 'vue'
-import { demandStatusLabel, demandStatusTone, money, dateText, timeText, countdown, genreLabel, formatHours, taskTypeLabel } from '../../utils/demand.js'
+import { demandStatusLabel, demandStatusTone, money, dateText, timeText, roundCountdown as buildRoundCountdown, genreLabel, formatHours, taskTypeLabel } from '../../utils/demand.js'
 // open 统一回传 demandId，页面直接用它跳详情
 const props = defineProps({ demand: { type: Object, required: true } })
 defineEmits(['open'])
@@ -60,7 +64,7 @@ const brief = computed(() => {
 })
 const statusTone = computed(() => demandStatusTone(props.demand.status))
 // 倒计时只算一次：剩余时间充裕时用常态灰字，只有临期/逾期才上橙、红，避免满屏告警色
-const roundCountdown = computed(() => countdown(props.demand.dueAt))
+const roundCountdown = computed(() => buildRoundCountdown(props.demand))
 </script>
 <style scoped>
 .demand-card { position: relative; margin-bottom: 10px; padding: 16px 18px 14px; background: #fff; border: 1px solid var(--line); border-radius: var(--card-radius); cursor: pointer; transition: border-color .15s, background .15s }
