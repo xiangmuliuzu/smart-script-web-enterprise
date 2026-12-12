@@ -18,8 +18,10 @@ export const openInquiryChat = inquiryId => data('/api/v1/trade/inquiry/chat/ses
 /* ---------------- 报价与议价 ---------------- */
 // 报价 price 字段按元直传，后端不做单位换算（只有订单 amount 是分）。
 export const latestQuote = inquiryId => data('/api/v1/trade/quote/latest?' + qs({ inquiryId }))
+// 报价历史（按询盘倒序）：会话议价栏展开逐轮追溯金额/方/状态，后端 list 已按 created_at desc 返回
+export const listQuotes = (inquiryId, pageNum = 1) => data('/api/v1/trade/quote/list?' + qs({ inquiryId, pageNum, pageSize: 50 }))
 export const counterOffer = body => data('/api/v1/trade/quote/counter-offer', { method: 'POST', body })
-export const acceptQuote = quoteId => data('/api/v1/trade/quote/' + id(quoteId) + '/accept', { method: 'PUT' })
+export const acceptQuote = (quoteId, expectedPriceFen) => data('/api/v1/trade/quote/' + encodeURIComponent(quoteId) + '/accept?' + new URLSearchParams({ expectedPriceFen: String(expectedPriceFen) }), { method: 'PUT' })
 
 /* ---------------- 订单（amount 单位为分） ---------------- */
 export async function listOrders({ status, keyword, todoOnly, pageNum = 1, pageSize = 10 } = {}) {

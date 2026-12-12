@@ -61,13 +61,29 @@
           </div>
           <div class="session-chat-panel">
             <template v-if="chatSessionId">
-              <div class="negotiation-bar" :class="'neg-bar-' + negTone">
+              <div v-if="activeSessionInquiryId && quoteState !== 'ready'" class="negotiation-bar" role="status">
+                <button v-if="quoteState === 'error'" type="button" class="btn sm quiet" @click="loadLatestQuote()">最新报价加载失败，点击重试</button>
+                <span v-else>正在核对报价…</span>
+              </div>
+              <div v-else-if="activeSessionInquiryId" class="negotiation-bar" :class="'neg-bar-' + negTone">
                 <span class="neg-amount">{{ negAmountYuan }}</span>
                 <button v-if="quoteAccepted" class="btn sm quiet neg-order-btn" @click="openOrderBySession">查看订单</button>
                 <span class="neg-source cost">{{ negSource }}</span>
                 <button v-if="canAcceptLatest" class="btn sm" @click="doAcceptLatestQuote">接受</button>
                 <span v-else-if="latestQuote && ['pending','pending_seller'].includes(latestQuote.status)" class="cost" style="font-size:12px">等待对方确认</span>
                 <span v-else-if="quoteAccepted" class="neg-deal">✓ 已成交</span>
+                <button v-if="quoteHistory.length > 1" type="button" class="btn sm quiet neg-order-btn" :aria-expanded="quoteHistoryOpen" @click="quoteHistoryOpen = !quoteHistoryOpen">报价历史（{{ historyTotal }}）</button>
+              </div>
+              <button v-if="historyError" type="button" class="btn sm quiet" @click="loadQuoteHistory()">报价历史加载失败，重试</button>
+              <div v-if="quoteHistoryOpen && quoteHistory.length" class="quote-history">
+                <div v-for="(q, i) in quoteHistory" :key="q.quoteId" class="quote-history-row" :class="{ latest: i === 0 }">
+                  <span class="qh-round">第 {{ historyTotal - i }} 轮</span>
+                  <span class="qh-who">{{ q.quoterRole === 'seller' ? '卖方报价' : '买方议价' }}<template v-if="q.quoterName"> · {{ q.quoterName }}</template></span>
+                  <span class="qh-amount">{{ moneyFromFen(q.price) }}</span>
+                  <span class="qh-meta">{{ licenseLabel(q.licenseType) }} · {{ quoteStatusLabel(q.status) }} · {{ dateText(q.createdAt) }}</span>
+                  <span v-if="q.description" class="qh-desc">{{ q.description }}</span>
+                </div>
+                <button v-if="quoteHistory.length < historyTotal" type="button" class="btn sm quiet" @click="loadQuoteHistory(true)">加载更早报价</button>
               </div>
               <div class="chat-messages" ref="chatBodyEl">
                 <LoadState :pending="chatLoading" />
@@ -106,7 +122,7 @@
                 <button type="button" class="template-toggle-btn" :class="{ active: templateVisible }" :aria-expanded="templateVisible" @click="templateVisible = !templateVisible">常用语</button>
                 <label class="quote-amount-box" :title="isCurrentBuyer ? '修改金额后可不带文字直接发送议价' : '修改金额后可不带文字直接发送报价'">
                   <span class="quote-yen">¥</span>
-                  <input v-model="quoteAmountInput" class="quote-amount-input" type="number" min="0" step="0.01" :placeholder="isCurrentBuyer ? '议价金额' : '报价金额'" @keydown.enter.exact.prevent="sendFreeText">
+                  <input v-model="quoteAmountInput" class="quote-amount-input" :disabled="quoteState !== 'ready'" type="number" min="0.01" step="0.01" :placeholder="isCurrentBuyer ? '议价金额' : '报价金额'" @keydown.enter.exact.prevent="sendFreeText">
                 </label>
                 <textarea v-model="chatInput" class="chat-textarea" rows="1" placeholder="输入消息" @keydown.enter.exact.prevent="sendFreeText"></textarea>
                 <button type="button" class="send-btn" :disabled="chatSending || !canSendMessage" @click="sendFreeText">发送</button>
@@ -405,22 +421,39 @@ async function loadInitialSession() {
 }
 
 async function selectSession(s) {
+  const version = ++sessionVersion
   stopChatPoll()
+  quoteState.value = s.inquiryId ? 'loading' : 'idle'
+  quoteHistory.value = []
+  quoteHistoryOpen.value = false
+  historyTotal.value = 0
+  historyError.value = false
+  ++quoteHistoryRequest
+  ++quoteRequest
   chatSessionId.value = s.sessionId
   activeSessionInquiryId.value = s.inquiryId || null
   sessionInquiry.value = null
   // 切换会话先清空上一会话报价，避免金额输入框按旧报价预填
   latestQuote.value = null
+  chatInput.value = ''
+  chatMessages.value = []
+  chatLoading.value = true
+  chatError.value = ''
+  lastMsgId = 0
   if (s.inquiryId) {
-    try { sessionInquiry.value = await api.value.getInquiry(s.inquiryId) } catch { sessionInquiry.value = null }
+    const inquiry = await api.value.getInquiry(s.inquiryId).catch(() => null)
+    if (version !== sessionVersion || disposed) return
+    sessionInquiry.value = inquiry
   }
   await loadChatMessages()
+  if (version !== sessionVersion || disposed) return
   await loadLatestQuote()
-  if (disposed || chatSessionId.value !== s.sessionId) return
+  if (version !== sessionVersion || disposed) return
   if (s.unread) {
     try { await api.value.readChatSession(s.sessionId); s.unread = 0; await refreshUnread() } catch { /* 保留未读状态供后续重试 */ }
   }
   await nextTick()
+  if (version !== sessionVersion || disposed) return
   scrollChatBottom()
   startChatPoll()
 }
@@ -452,6 +485,15 @@ const chatLoading = ref(false)
 const chatError = ref('')
 const chatBodyEl = ref(null)
 const latestQuote = ref(null)
+// 报价历史（后端倒序，首项即最新轮）：议价栏可展开逐轮追溯，不必回翻聊天里的系统卡片
+const quoteHistory = ref([])
+const quoteHistoryOpen = ref(false)
+let quoteHistoryRequest = 0
+let sessionVersion = 0
+let quoteRequest = 0
+const historyError = ref(false)
+const quoteState = ref('idle')
+const historyTotal = ref(0)
 // 当前会话关联的询盘：用于定型文角色过滤、授权类型与金额兜底（会话列表不携带询盘明细）
 const sessionInquiry = ref(null)
 const templateVisible = ref(false)
@@ -476,7 +518,7 @@ const latestQuoteFromOther = computed(() => {
   const isMine = Number(latestQuote.value.quoterId) === userId.value
   return !isMine && (latestQuote.value.status === 'pending' || latestQuote.value.status === 'pending_seller')
 })
-const canAcceptLatest = computed(() => latestQuoteFromOther.value)
+const canAcceptLatest = computed(() => quoteState.value === 'ready' && latestQuoteFromOther.value)
 // 报价已被接受：议价栏对齐 APP 成交态（金额变绿 + 已成交徽标）
 const quoteAccepted = computed(() => latestQuote.value?.status === 'accepted')
 // 议价栏色调跟随最新报价：与聊天记录报价/议价气泡四态同色
@@ -498,12 +540,12 @@ const quoteBaselineFen = computed(() => {
 const quoteAmountFen = computed(() => {
   const raw = String(quoteAmountInput.value || '').trim()
   if (!raw) return null
-  const yuan = parseFloat(raw)
-  if (isNaN(yuan) || yuan <= 0) return null
-  return Math.round(yuan * 100)
+  if (!/^(?:\d{1,10}(?:\.\d{1,2})?|\.\d{1,2})$/.test(raw)) return null
+  const fen = Math.round(Number(raw) * 100)
+  return fen > 0 ? fen : null
 })
 const quoteChanged = computed(() => {
-  if (quoteAccepted.value) return false
+  if (quoteState.value !== 'ready' || quoteAccepted.value) return false
   const fen = quoteAmountFen.value
   if (fen == null) return false
   const base = quoteBaselineFen.value
@@ -511,10 +553,13 @@ const quoteChanged = computed(() => {
 })
 const canSendMessage = computed(() => !chatSending.value && (!!chatInput.value.trim() || quoteChanged.value))
 const fenToInputText = fen => (fen == null ? '' : String(Number(fen) / 100))
-// 会话切换或最新报价刷新时，金额框回填最新基准（用户正在输入时不会被轮询覆盖）
-watch([chatSessionId, () => latestQuote.value?.quoteId, () => sessionInquiry.value?.inquiryId], () => {
-  quoteAmountInput.value = fenToInputText(quoteBaselineFen.value)
-  chatQuoting.value = null
+// 同一条报价也可能改价，旧预填金额不能随下一条文字被当成新的议价发送。
+watch([chatSessionId, quoteBaselineFen], ([session, amount], [previousSession, previousAmount]) => {
+  if (session !== previousSession) chatQuoting.value = null
+  if (session !== previousSession || quoteAmountInput.value === fenToInputText(previousAmount) ||
+      quoteAmountFen.value === previousAmount) {
+    quoteAmountInput.value = fenToInputText(amount)
+  }
 })
 
 function isQuoteSysMsg(msg) {
@@ -556,24 +601,30 @@ function parseQuoteSysMsg(content) {
 }
 
 async function loadChatMessages() {
+  const version = sessionVersion
   if (!chatSessionId.value) return
   chatLoading.value = true; chatError.value = ''
   try {
     const msgs = await api.value.listChat(chatSessionId.value)
+    if (version !== sessionVersion || disposed) return
     chatMessages.value = msgs
     lastMsgId = msgs.length ? Math.max(...msgs.map(m => m.messageId || m.msgId || 0)) : 0
-  } catch (e) { chatError.value = e.message }
-  finally { chatLoading.value = false }
+  } catch (e) { if (version === sessionVersion && !disposed) chatError.value = e.message }
+  finally { if (version === sessionVersion && !disposed) chatLoading.value = false }
 }
 /** 增量拉取新消息（仅追加，不替换旧消息，避免闪烁） */
 async function pollNewMessages() {
+  const version = sessionVersion
   if (!chatSessionId.value) return
   try {
     const msgs = await api.value.listChat(chatSessionId.value)
+    if (version !== sessionVersion || disposed) return
     const newMsgs = msgs.filter(m => (m.messageId || m.msgId || 0) > lastMsgId)
     if (newMsgs.length) {
       chatMessages.value.push(...newMsgs)
       lastMsgId = Math.max(...msgs.map(m => m.messageId || m.msgId || 0))
+      // 新到报价/议价/接受/拒绝系统卡片时同步刷新议价栏与报价历史
+      if (newMsgs.some(isQuoteSysMsg)) await loadLatestQuote()
       // 仅当用户已在底部时才自动滚动，不打断用户翻看历史
       const el = chatBodyEl.value
       const atBottom = el ? (el.scrollHeight - el.scrollTop - el.clientHeight < 60) : true
@@ -584,7 +635,33 @@ async function pollNewMessages() {
 async function loadLatestQuote() {
   const inqId = activeSessionInquiryId.value
   if (!inqId) return
-  try { latestQuote.value = await api.value.getLatestQuote(inqId) } catch { latestQuote.value = null }
+  const request = ++quoteRequest
+  quoteState.value = 'loading'
+  try {
+    const quote = await api.value.getLatestQuote(inqId)
+    if (request !== quoteRequest || disposed || activeSessionInquiryId.value !== inqId) return
+    latestQuote.value = quote
+    quoteState.value = 'ready'
+    await loadQuoteHistory()
+  } catch {
+    if (request === quoteRequest && !disposed) quoteState.value = 'error'
+  }
+}
+async function loadQuoteHistory(append = false) {
+  const inqId = activeSessionInquiryId.value
+  if (!inqId) return
+  const request = ++quoteHistoryRequest
+  const page = append ? Math.floor(quoteHistory.value.length / 50) + 1 : 1
+  try {
+    const result = await api.value.listQuotes(inqId, page)
+    if (request !== quoteHistoryRequest || disposed || activeSessionInquiryId.value !== inqId) return
+    const rows = asList(result)
+    quoteHistory.value = append ? [...quoteHistory.value, ...rows] : rows
+    historyTotal.value = Number(result?.total ?? quoteHistory.value.length)
+    historyError.value = false
+  } catch {
+    if (request === quoteHistoryRequest && !disposed) historyError.value = true
+  }
 }
 function scrollChatBottom() {
   const el = chatBodyEl.value
@@ -616,8 +693,14 @@ async function onTemplateSent(msg) {
 /** 自由发送：有文字直接发；金额变化时先同步报价/议价，仅金额变化也可单独发送。 */
 async function sendFreeText() {
   if (chatSending.value || !chatSessionId.value) return
+  const version = sessionVersion
   const content = chatInput.value.trim()
   const changed = quoteChanged.value
+  if (quoteState.value === 'ready' && !quoteAccepted.value && String(quoteAmountInput.value).trim() &&
+      quoteAmountFen.value == null && quoteAmountInput.value !== fenToInputText(quoteBaselineFen.value)) {
+    ElMessage.warning('请输入有效的正数金额，最多两位小数')
+    return
+  }
   if (!content && !changed) {
     ElMessage.warning('请输入消息内容，或修改金额后发送' + (isCurrentBuyer.value ? '议价' : '报价'))
     return
@@ -631,6 +714,7 @@ async function sendFreeText() {
       const body = { inquiryId, price: quoteAmountFen.value, licenseType: currentLicenseType.value || null }
       // 企业端账户恒为买方，与 APP 买方侧一致发起议价
       await api.value.counterOffer(body)
+      if (version !== sessionVersion || disposed) return
       await loadLatestQuote()
       // 报价接口会生成 [报价]/[议价] 系统消息卡片，刷新列表
       await loadChatMessages()
@@ -638,8 +722,10 @@ async function sendFreeText() {
       scrollChatBottom()
       quoteAmountInput.value = fenToInputText(quoteBaselineFen.value)
     }
+    if (version !== sessionVersion || disposed) return
     if (content) {
       const msg = await api.value.sendChat(chatSessionId.value, content, chatQuoting.value?.messageId)
+      if (version !== sessionVersion || disposed) return
       if (!msg) throw new Error('发送响应不完整，请刷新会话确认')
       chatInput.value = ''
       chatQuoting.value = null
@@ -655,16 +741,27 @@ async function sendFreeText() {
 }
 
 async function doAcceptLatestQuote() {
-  if (!latestQuote.value) return
+  if (!canAcceptLatest.value) return
+  const version = sessionVersion
+  const { quoteId, price } = latestQuote.value
   try {
-    await ElMessageBox.confirm('接受报价后将直接生成授权订单，确定吗？', '确认接受报价', { type: 'warning' })
-    const r = await api.value.acceptQuote(latestQuote.value.quoteId)
+    await ElMessageBox.confirm(`接受 ${moneyFromFen(price)} 的报价后将直接生成授权订单，确定吗？`, '确认接受报价', { type: 'warning' })
+    if (disposed || version !== sessionVersion || !canAcceptLatest.value ||
+        latestQuote.value.quoteId !== quoteId || latestQuote.value.price !== price) {
+      return ElMessage.warning('会话或报价已变化，请重新确认')
+    }
+    const r = await api.value.acceptQuote(quoteId, price)
+    if (disposed || version !== sessionVersion) return
     ElMessage.success('已接受报价' + (r?.orderId ? '，订单已生成' : ''))
     await loadLatestQuote()
     await loadChatMessages()
     await loadInquiries()
     if (r?.orderId) await goToOrder(r.orderId)
-  } catch (e) { if (e !== 'cancel') await handleError(e) }
+  } catch (e) {
+    if (e === 'cancel' || e === 'close' || disposed || version !== sessionVersion) return
+    await handleError(e)
+    if (!disposed && version === sessionVersion) await loadLatestQuote()
+  }
 }
 
 // ── 订单 ──
@@ -932,7 +1029,15 @@ function refreshTradeLists() {
   else if (tab.value === 'session') loadTradeSessions()
   else if (tab.value === 'contract') nextTick(() => contractPanelRef.value?.refresh())
 }
-function onVisibilityChange() { if (document.visibilityState === 'visible') refreshTradeLists() }
+function recoverTradeView() {
+  if (disposed) return
+  refreshTradeLists()
+  if (tab.value === 'session' && chatSessionId.value) {
+    pollNewMessages()
+    loadLatestQuote()
+  }
+}
+function onVisibilityChange() { if (document.visibilityState === 'visible') recoverTradeView() }
 // 订单页打开的合同预览/签署弹窗也要听合同帧：对方修改或签署后，关掉我方旧签署弹窗并刷新预览与订单列表
 function onTradeContractFrame(frame) {
   const cid = Number(frame?.contractId) || 0
@@ -957,7 +1062,7 @@ onMounted(() => {
     onRealtime('connected', startChatPoll),
     onRealtime('disconnected', startChatPoll),
     onRealtime('notification', refreshTradeLists),
-    onRealtime('reconnect', refreshTradeLists),
+    onRealtime('reconnect', recoverTradeView),
     // 合同帧主要影响订单状态（签满 confirmed→paying、作废回滚）；合同页签由 ContractPanel 自行处理弹窗与刷新
     onRealtime('contract', onTradeContractFrame),
     onRealtime('chat', frame => {
@@ -966,9 +1071,10 @@ onMounted(() => {
       else loadTradeSessions()
     })
   ]
+  window.addEventListener('online', recoverTradeView)
   document.addEventListener('visibilitychange', onVisibilityChange)
 })
-onUnmounted(() => { disposed = true; clearTimeout(inquirySearchTimer); clearTimeout(orderSearchTimer); document.removeEventListener('visibilitychange', onVisibilityChange); realtimeOff.forEach(off => off()); realtimeOff = []; stopChatPoll(); stopPaymentPolling() })
+onUnmounted(() => { disposed = true; clearTimeout(inquirySearchTimer); clearTimeout(orderSearchTimer); window.removeEventListener('online', recoverTradeView); document.removeEventListener('visibilitychange', onVisibilityChange); realtimeOff.forEach(off => off()); realtimeOff = []; stopChatPoll(); stopPaymentPolling() })
 
 // 先在首屏定位。如果目标在后续页，按业务编号缩小列表后再高亮。
 const applyingFocus = ref(false)
@@ -1106,6 +1212,15 @@ watch(() => [props.modelValue, props.focusTab, props.focusId], applyFocus)
 .progress-step.terminated .progress-dot { background: var(--line) }
 .progress-step.terminated .progress-label { color: var(--muted); text-decoration: line-through }
 .negotiation-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; padding: 8px 12px; background: var(--bluesoft); border-radius: 6px; margin: 8px; text-align: center }
+.quote-history { margin: 0 8px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; max-height: 240px; overflow: auto }
+.quote-history-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 7px 12px; border-bottom: 1px solid var(--line); font-size: 12px }
+.quote-history-row:last-child { border-bottom: 0 }
+.quote-history-row.latest { background: var(--bluesoft) }
+.qh-round { font-weight: 700; color: var(--ink) }
+.qh-who { color: var(--ink-2) }
+.qh-amount { margin-left: auto; font-size: 14px; font-weight: 700; color: var(--ink) }
+.qh-meta { color: var(--muted); width: 100% }
+.qh-desc { color: var(--ink-2); width: 100% }
 .neg-amount { font-size: 18px; font-weight: 700; color: var(--ink); white-space: nowrap }
 /* 议价栏色调与报价气泡四态同色：卖方报价蓝 / 买方议价橙 / 成交绿 / 拒绝红，无报价（预算）灰 */
 .neg-bar-seller { background: var(--brandsoft) }
