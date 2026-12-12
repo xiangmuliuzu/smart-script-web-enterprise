@@ -113,7 +113,7 @@
                   </div>
                 </template>
               </div>
-              <TradeTemplatePanel v-model:visible="templateVisible" :session-id="chatSessionId" :inquiry-id="activeSessionInquiryId" :is-buyer="isCurrentBuyer" :license-type="currentLicenseType" @sent="onTemplateSent" />
+              <TradeTemplatePanel :visible="templateVisible" :session-id="chatSessionId" :inquiry-id="activeSessionInquiryId" :is-buyer="isCurrentBuyer" :license-type="currentLicenseType" @sent="onTemplateSent" />
               <div v-if="chatQuoting" class="chat-quote-bar">
                 <span>引用 {{ Number(chatQuoting.senderId) === userId ? '我' : chatQuoting.senderName || '对方' }}：{{ chatQuoting.content }}</span>
                 <button type="button" @click="chatQuoting = null">×</button>
@@ -209,7 +209,7 @@
   </PortalLayer>
 </template>
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, reactive, ref, useId, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
 import QRCode from 'qrcode'
@@ -223,7 +223,7 @@ import TradeTemplatePanel from '../../components/trade/TradeTemplatePanel.vue'
 import { usePortal } from '../../utils/portal.js'
 import { isRealtimeConnected, onRealtime } from '../../utils/realtime-socket.js'
 import { chatTimeline } from '../../utils/chatTime.js'
-import { avatarUrl, contractHtml, contractMoney, mediaUrl, dateText, asList, downloadProfileFile } from '../../utils/enterprise.js'
+import { avatarUrl, contractHtml, contractMoney, dateText, asList, downloadProfileFile } from '../../utils/enterprise.js'
 
 const props = defineProps({ modelValue: Boolean, initialTab: String, initialSessionId: [String, Number], focusTab: String, focusId: [String, Number], filterTarget: Object, embedded: Boolean })
 const emit = defineEmits(['update:modelValue', 'clear-focus', 'update:tab'])
@@ -241,7 +241,6 @@ const licenseLabel = t => ({ exclusive: '独家授权', non_exclusive: '非独�
 const inquiryStatusLabel = s => ({ pending: '待处理', quoted: '议价中', deal: '已达成', rejected: '已拒绝', closed: '已关闭' })[s] || s
 const quoteStatusLabel = s => ({ pending: '待买方响应', pending_seller: '待卖方响应', accepted: '已接受', rejected: '已拒绝', expired: '已过期' })[s] || s
 const orderStatusLabel = s => ({ confirmed: '待签署', paying: '付款中', cancelled: '已取消', escrow_pending: '已托管', delivering: '交割中', completed: '已完成', refunded: '已退款' })[s] || s
-const isSellerOf = r => Number(r?.sellerId) === userId.value
 const isBuyerOfOrder = o => Number(o?.buyerId) === userId.value
 const isTerminalOrder = o => ['cancelled', 'refunded'].includes(o?.status)
 // 封面历史数据绝对与相对混存，统一经 avatarUrl 归一到当前 API 前缀
@@ -894,17 +893,18 @@ async function refreshPaymentQr() {
 }
 let paymentTimer = null
 let paymentRotateTimer = null
-function stopPaymentPolling() { if (paymentTimer) { clearInterval(paymentTimer); paymentTimer = null } }
+function stopPaymentPolling() {
+  if (paymentTimer) { clearInterval(paymentTimer); paymentTimer = null }
+  if (paymentRotateTimer) { clearInterval(paymentRotateTimer); paymentRotateTimer = null }
+}
 watch([paymentVisible, paymentSandboxUnavailable], ([visible, unavailable]) => {
   stopPaymentPolling()
-  if (paymentRotateTimer) { clearInterval(paymentRotateTimer); paymentRotateTimer = null }
   if (visible && !unavailable) {
     paymentTimer = setInterval(() => { checkSandboxPayment({ silent: true }) }, 3000)
     // 沙箱收款码有有效期，弹窗停留超过 5 分钟自动换一张新码（与 APP 同口径）
     paymentRotateTimer = setInterval(() => { refreshPaymentQr() }, 5 * 60 * 1000)
   }
 })
-onUnmounted(() => { if (paymentRotateTimer) clearInterval(paymentRotateTimer) })
 async function checkSandboxPayment({ silent = false } = {}) {
   if (paymentChecking.value || !paymentOrder.value) return
   if (!silent) { paymentChecking.value = true; paymentMessage.value = '' }
@@ -1262,10 +1262,6 @@ watch(() => [props.modelValue, props.focusTab, props.focusId], applyFocus)
 .qsys-议价 { background: var(--goldsoft); color: var(--gold) }
 .qsys-接受 { background: var(--bluesoft); color: var(--blue) }
 .qsys-拒绝 { background: var(--redsoft); color: var(--red) }
-.quote-input-card { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 8px 12px; background: #fff; border: 1px solid var(--line); border-radius: 6px; margin: 8px 0 }
-.yen-sign { font-size: 16px; font-weight: 600; color: var(--ink-2) }
-.amount-input { border: none; text-align: center; font-size: 16px; font-weight: 600; width: 120px; outline: none; background: transparent }
-.amount-input::placeholder { color: var(--muted) }
 
 /* ── 全局细滚动条 ── */
 .panel-content ::-webkit-scrollbar { width: 4px; height: 4px }
@@ -1316,11 +1312,4 @@ watch(() => [props.modelValue, props.focusTab, props.focusId], applyFocus)
 .cooperation-drawer .dtabs { flex: none }
 .cooperation-drawer .panel-content { flex: 1; min-height: 0; overflow-y: auto; }
 .cooperation-drawer:has(.session-layout) .panel-content { overflow: hidden; display: flex; flex-direction: column }
-/* ── 任务广场表单 ── */
-.form-row { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 10px }
-.form-row label { width: 80px; flex-shrink: 0; font-size: 13px; color: var(--ink-2); line-height: 32px }
-.form-row .filter-input { flex: 1 }
-.data-table { border-collapse: collapse; font-size: 13px }
-.data-table th, .data-table td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: left }
-.data-table th { background: #f5f5f5; font-weight: 500 }
 </style>

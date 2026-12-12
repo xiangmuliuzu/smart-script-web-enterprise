@@ -4,7 +4,6 @@
 // 章节正文若在重开后高度变化（如窗宽不同），按比例恢复比绝对像素更稳。
 
 const POS_PREFIX = 'readpos:v1:'
-const LAST_PREFIX = 'readlast:v1:'
 
 function storageGet(key) {
   try { return localStorage.getItem(key) } catch { return null }
@@ -43,15 +42,4 @@ export function loadReadPosition(chapterId) {
     const parsed = JSON.parse(storageGet(POS_PREFIX + chapterId) || 'null')
     return clampRatio(parsed?.ratio)
   } catch { return 0 }
-}
-
-/** 记住某作品最后读到的章节，供再次打开时续读。 */
-export function saveLastChapter(workId, chapterId) {
-  if (workId == null || workId === '' || chapterId == null || chapterId === '') return
-  storageSet(LAST_PREFIX + workId, String(chapterId))
-}
-
-export function loadLastChapter(workId) {
-  if (workId == null || workId === '') return null
-  return storageGet(LAST_PREFIX + workId) || null
 }

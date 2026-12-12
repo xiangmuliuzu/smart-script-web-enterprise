@@ -3,14 +3,14 @@
  * 流程：付款建单(pending_upload) → 卖方上传 → pending_confirm → 买方确认 → completed。
  */
 
-export const DELIVERY_STATUS = {
+const DELIVERY_STATUS = {
   pending_upload: '待卖方上传',
   pending_confirm: '等待买家收货',
   completed: '已完成',
   cancelled: '已取消'
 }
 
-export const DELIVERY_FILE_TYPES = [
+const DELIVERY_FILE_TYPES = [
   { value: 'cert', label: '版权证书' },
   { value: 'source', label: '作品源文件' },
   { value: 'doc', label: '授权文档' },

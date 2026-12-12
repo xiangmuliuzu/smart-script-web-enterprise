@@ -250,6 +250,5 @@ onMounted(() => {
   ]
 })
 onBeforeUnmount(() => { realtimeOff.forEach(off => off()); realtimeOff = []; clearInterval(poll) })
-defineExpose({ sessions })
 </script>
 <style scoped src="../assets/styles/platform-chat.css"></style>

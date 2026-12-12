@@ -251,7 +251,7 @@ async function doConfirm() {
   }
 }
 
-defineExpose({ openDetail, openByOrder, refresh: load })
+defineExpose({ openByOrder })
 watch(pageSize, reload)
 onMounted(load)
 </script>

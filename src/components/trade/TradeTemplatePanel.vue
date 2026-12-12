@@ -37,7 +37,7 @@ const props = defineProps({
   isBuyer: Boolean,
   licenseType: String,
 })
-const emit = defineEmits(['update:visible', 'sent'])
+const emit = defineEmits(['sent'])
 const { api, handleError } = usePortal()
 
 // 与 APP 端 trade_template_sheet 同口径：三 Tab 合并 price_param + price_text

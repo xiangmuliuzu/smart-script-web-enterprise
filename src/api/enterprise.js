@@ -13,11 +13,11 @@ export async function listInquiries({ status, keyword, pageNum = 1, pageSize = 1
 export const getInquiry = inquiryId => data('/api/v1/trade/inquiry/' + id(inquiryId))
 export const closeInquiry = inquiryId => data('/api/v1/trade/inquiry/' + id(inquiryId) + '/close', { method: 'PUT' })
 // 询盘沟通会话：inquiryId 是查询参数，不是 body 字段。
-export const openInquiryChat = inquiryId => data('/api/v1/trade/inquiry/chat/sessions?' + qs({ inquiryId }), { method: 'POST' })
+const openInquiryChat = inquiryId => data('/api/v1/trade/inquiry/chat/sessions?' + qs({ inquiryId }), { method: 'POST' })
 
 /* ---------------- 报价与议价 ---------------- */
 // 报价 price 字段按元直传，后端不做单位换算（只有订单 amount 是分）。
-export const latestQuote = inquiryId => data('/api/v1/trade/quote/latest?' + qs({ inquiryId }))
+const latestQuote = inquiryId => data('/api/v1/trade/quote/latest?' + qs({ inquiryId }))
 // 报价历史（按询盘倒序）：会话议价栏展开逐轮追溯金额/方/状态，后端 list 已按 created_at desc 返回
 export const listQuotes = (inquiryId, pageNum = 1) => data('/api/v1/trade/quote/list?' + qs({ inquiryId, pageNum, pageSize: 50 }))
 export const counterOffer = body => data('/api/v1/trade/quote/counter-offer', { method: 'POST', body })

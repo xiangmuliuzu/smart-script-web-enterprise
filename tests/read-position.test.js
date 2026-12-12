@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { applyScrollRatio, loadLastChapter, loadReadPosition, saveLastChapter, saveReadPosition, scrollRatioOf } from '../src/utils/readPosition.js'
+import { applyScrollRatio, loadReadPosition, saveReadPosition, scrollRatioOf } from '../src/utils/readPosition.js'
 
 const storage = new Map()
 globalThis.localStorage = {
@@ -23,18 +23,6 @@ test('read position round-trips per chapter and survives reopening', () => {
   assert.equal(loadReadPosition(101), 0)
   storage.set('readpos:v1:103', 'not-json')
   assert.equal(loadReadPosition(103), 0)
-})
-
-test('last chapter is remembered per work for resume-on-open', () => {
-  storage.clear()
-  assert.equal(loadLastChapter(7), null)
-  saveLastChapter(7, 301)
-  saveLastChapter(8, 402)
-  assert.equal(loadLastChapter(7), '301')
-  assert.equal(loadLastChapter('8'), '402')
-  saveLastChapter('', 301)
-  saveLastChapter(7, '')
-  assert.equal(loadLastChapter(7), '301')
 })
 
 test('scroll ratio helpers convert between pixels and proportions', () => {

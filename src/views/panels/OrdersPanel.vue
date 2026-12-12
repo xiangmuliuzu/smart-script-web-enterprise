@@ -32,7 +32,7 @@ import SealPanel from './SealPanel.vue'
 import Cooperation from './Cooperation.vue'
 
 const props = defineProps({ initialTab: { type: String, default: 'order' }, focusId: { type: [String, Number], default: '' } })
-const emit = defineEmits(['go-module', 'clear-focus', 'switch-tab', 'inquiry-created'])
+const emit = defineEmits(['go-module', 'clear-focus', 'switch-tab'])
 const filterTarget = ref(null)
 const sealActionTarget = ref(null)
 // 页签顺序对齐原型：订单 / 合同 / 印章 / 询盘；询盘是交易链路里最靠后的动作。

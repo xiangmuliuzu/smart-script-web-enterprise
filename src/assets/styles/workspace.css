@@ -50,7 +50,7 @@ body { background: #fff; }
 .enterprise-portal :is(h1, h2, h3) { font-family: var(--serif); }
 .enterprise-portal :is(button, input, select, textarea) { font-family: var(--sans); }
 .enterprise-portal .topbar { height: var(--topbar-height); padding: 0 26px; gap: 20px; border-bottom: 0; background: transparent; }
-.enterprise-portal :is(.topbar, .work-detail-page > .workspace-page-head)::before {
+.enterprise-portal .work-detail-page > .workspace-page-head::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -62,18 +62,6 @@ body { background: #fff; }
   pointer-events: none;
 }
 .enterprise-portal .topbar .brand { color: var(--ink); }
-.enterprise-portal .topbar .brand strong { font-size: 19px; font-weight: 700; }
-.enterprise-portal .topbar .brand span { font-size: 13px; color: var(--muted); }
-.enterprise-portal .nav { align-self: auto; gap: 2px; }
-.enterprise-portal .nav button { padding: 7px 13px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--ink-2); font-size: 16px; transition: color .15s, border-color .15s; }
-.enterprise-portal .nav button:hover, .enterprise-portal .nav button[aria-current="page"] { color: var(--ink); }
-.enterprise-portal .nav button[aria-current="page"] { border-bottom-color: var(--brand); font-weight: 700; }
-/* prototype.css 里有一条原型脚本遗留的隐藏规则 .topbar .nav button:nth-child(2),:nth-child(4){display:none}，
-   会把新增的第二个顶级页签（任务广场）吃掉；这里用更高优先级把它放回来。
-   当前 nav 只有 2 个页签，将来若加第 4 个顶级页签，需同样把 :nth-child(4) 放回来。 */
-.enterprise-portal .topbar .nav > button:nth-child(2) { display: inline-block; }
-.enterprise-portal .top-actions { gap: 20px; }
-.enterprise-portal .top-action { font-size: 14px; color: var(--ink-2); }
 .enterprise-portal .company-mark { width: 28px; height: 28px; background: var(--brand); color: #fff; }
 .enterprise-portal .avatar-btn { display: flex; align-items: center; gap: 8px; padding: 3px 7px; border: 0; border-radius: var(--r); background: none; color: var(--ink); font-size: 15px; cursor: pointer; }
 .enterprise-portal .avatar-btn:hover { background: var(--soft); }
@@ -81,11 +69,7 @@ body { background: #fff; }
 .portal-account-menu .account-who { display: grid; gap: 2px; padding: 8px 16px; border-bottom: 1px solid var(--line); color: var(--ink); }
 .portal-account-menu .account-who span { color: var(--muted); font-size: 12px; }
 .enterprise-portal .portal-main { padding: 38px 46px 100px; }
-.enterprise-portal .split { grid-template-columns: minmax(0, 4fr) minmax(258px, 1fr); gap: 28px; align-items: start; }
-.enterprise-portal .split > aside { min-width: 0; border-left: 1px solid var(--line); padding-left: 22px; }
 
-/* 作品、待办和动态直接排在页面中，不再包白色面板。 */
-.enterprise-portal :is(.section-panel, .side-panel) { border: 0; border-radius: 0; background: transparent; }
 .enterprise-portal .purchase-panel { container: purchase-shelf / inline-size; min-width: 0; overflow: visible; }
 .enterprise-portal .purchase-panel > .section-head { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; padding: 0 0 14px; border-bottom: 0; }
 .enterprise-portal .purchase-panel > .section-head h2 { font-size: 28px; font-weight: 700; }
@@ -123,7 +107,6 @@ body { background: #fff; }
     box-shadow: none;
   }
 }
-.enterprise-portal .split :is(.load-state, .btn) { font-size: 15px; }
 .enterprise-portal .purchase-view { padding: 0; }
 .enterprise-portal .purchase-grid {
   --work-card-height: clamp(154px, calc((100dvh - 294px) / 3), 192px);
@@ -176,35 +159,28 @@ body { background: #fff; }
 .enterprise-portal .btn:is(.ghost, .light):hover { background: var(--brandsoft); }
 
 /* 详情、交易、消息和账号延续同一套纸色面板及分隔线。 */
-.enterprise-portal :is(.drawer, .modal, .chapter-modal) { background: var(--surface); }
-.enterprise-portal .drawer { border-radius: 0; }
-.enterprise-portal :is(.modal, .chapter-modal) { border-radius: var(--card-radius); }
-.enterprise-portal #trade-detail-modal { z-index: 100; }
-.enterprise-portal :is(.drawer-head, .workspace-page-head, .chapter-reader-head) { background: var(--bg); }
+.enterprise-portal .chapter-modal { background: var(--surface); border-radius: var(--card-radius); }
+.enterprise-portal :is(.workspace-page-head, .chapter-reader-head) { background: var(--bg); }
 .enterprise-portal .work-detail-page { background: var(--workspace-background); }
 .enterprise-portal .work-detail-page > .workspace-page-head { background: transparent; border-bottom: 0; }
-.enterprise-portal :is(.drawer-head h2, .workspace-page-head h1) { font-size: 20px; font-weight: 600; }
-.enterprise-portal :is(.drawer-body, .workspace-page-body) :is(.section-head, .side-head) { padding: 14px 0; }
-.enterprise-portal :is(.work-detail-block, .trade-detail-block) { background: transparent; border: 0; border-radius: 0; }
-.enterprise-portal :is(.work-detail-block h3, .trade-detail-block h3) { padding: 14px 0; background: transparent; border-bottom: 1px solid var(--line); font-size: 16px; }
-.enterprise-portal :is(.work-detail-block-body, .trade-detail-body) { padding: 18px 0; }
-.enterprise-portal :is(.work-detail-columns, .order-detail-grid) { gap: 28px; }
+.enterprise-portal .workspace-page-head h1 { font-size: 20px; font-weight: 600; }
+.enterprise-portal .workspace-page-body .section-head { padding: 14px 0; }
+.enterprise-portal .work-detail-block { background: transparent; border: 0; border-radius: 0; }
+.enterprise-portal .work-detail-block h3 { padding: 14px 0; background: transparent; border-bottom: 1px solid var(--line); font-size: 16px; }
+.enterprise-portal .work-detail-block-body { padding: 18px 0; }
+.enterprise-portal .work-detail-columns { gap: 28px; }
 .enterprise-portal .work-detail-cover { position: relative; overflow: hidden; background: var(--soft); border: 1px solid var(--line); border-radius: var(--r); }
 .enterprise-portal :is(.workspace-page-close, .chapter-reader-close) { border-radius: 2px; background: transparent; }
-.enterprise-portal .trade-tabs { width: 100%; padding: 0 20px; gap: 20px; background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
-.enterprise-portal .trade-tabs button { padding: 10px 0; border-bottom: 2px solid transparent; border-radius: 0; }
-.enterprise-portal .trade-tabs button[data-active="true"] { border-bottom-color: var(--brand); background: transparent; }
 .enterprise-portal :is(.field input, .field select, .field textarea) { background: transparent; border-radius: var(--r); }
 .enterprise-portal .security-list li { background: transparent; }
 .enterprise-portal .security-list { border-left: 0; border-right: 0; border-radius: 0; }
-.enterprise-portal .profile-summary { padding: 0 0 20px; border-bottom: 1px solid var(--line); background: transparent; border-radius: 0; }
 .enterprise-portal .conversation-page :is(.workspace-page-head, .workspace-page-body) { background: var(--surface); border-radius: 0; }
 .enterprise-portal .conversation-page .workspace-page-head { box-shadow: none; }
 .enterprise-portal .conversation-layout { border-radius: 0; background: var(--bg); }
 .enterprise-portal .conversation-page .conversation-sidebar { width: auto; background: var(--soft); }
 .enterprise-portal :is(.conversation-messages, .conversation-compose) { background: var(--bg); }
 .enterprise-portal .conversation-item[data-active="true"] { background: var(--bg); box-shadow: inset 2px 0 var(--brand); }
-.enterprise-portal :is(.conversation-filter select, .conversation-compose input) { background: var(--bg); border-radius: var(--r); }
+.enterprise-portal .conversation-compose input { background: var(--bg); border-radius: var(--r); }
 .enterprise-portal .conversation-bubble { background: var(--soft); border-radius: var(--r); }
 .enterprise-portal .conversation-message.me .conversation-bubble { background: var(--brandsoft); border-color: #b7cbd9; }
 .enterprise-portal .chapter-reader-content { color: var(--ink-2); }
@@ -214,40 +190,17 @@ body { background: #fff; }
   .enterprise-portal .purchase-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 1100px) {
-  .enterprise-portal .topbar .brand span { display: none; }
   .enterprise-portal .portal-main { padding: 30px 26px 80px; }
 }
 @media (max-width: 820px) {
   .enterprise-portal .topbar { height: auto; min-height: 56px; padding: 12px 16px; gap: 12px; flex-wrap: wrap; }
-  .enterprise-portal .nav { order: 3; width: 100%; height: 32px; }
-  .enterprise-portal .top-actions { gap: 12px; max-width: 100%; flex-wrap: wrap; }
-  .enterprise-portal .company { padding-left: 10px; }
-  .enterprise-portal .company-text { display: none; }
   .enterprise-portal .portal-main { padding: 28px 18px 70px; }
-  .enterprise-portal .split { grid-template-columns: minmax(0, 1fr); gap: 32px; }
-  .enterprise-portal .split > aside { border-left: 0; border-top: 1px solid var(--line); padding: 24px 0 0; }
   .enterprise-portal .purchase-panel > .section-head h2 { font-size: 28px; }
   .enterprise-portal .work-detail-info { grid-template-columns: 72px minmax(0, 1fr); }
 }
 @media (max-width: 720px) {
   .enterprise-portal .purchase-grid { grid-template-columns: minmax(0, 1fr); }
 }
-
-/* ===== 顶栏 8 入口三分组：交易链路｜资产凭证｜沟通通知 ===== */
-.enterprise-portal .top-actions { gap: 4px; }
-.enterprise-portal .nav-group { display: flex; align-items: center; gap: 2px; padding: 0 8px; border-right: 1px solid var(--line); }
-.enterprise-portal .nav-group:last-of-type { border-right: 0; }
-.enterprise-portal .nav-icon {
-  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px;
-  background: none; border: 0; padding: 3px 9px; border-radius: 2px; color: var(--ink-2);
-  cursor: pointer; transition: background .15s, color .15s;
-}
-.enterprise-portal .nav-icon:hover { background: var(--soft); color: var(--brand); }
-.enterprise-portal .nav-icon .ico { position: relative; display: block; width: 20px; height: 20px; }
-.enterprise-portal .nav-icon .el-icon { font-size: 20px; vertical-align: top; }
-.enterprise-portal .nav-icon .ico svg { width: 20px; height: 20px; display: block; stroke-width: 1.75; }
-.enterprise-portal .nav-icon .lbl { font-size: 12.5px; line-height: 1.1; white-space: nowrap; letter-spacing: .02em; }
-.enterprise-portal .nav-icon .badge { position: absolute; top: -7px; right: -9px; min-width: 16px; height: 16px; line-height: 16px; font-size: 10px; }
 
 /* ===== 线装台本封面：装订压痕 + 竖排题签 + 底纹大字 ===== */
 .enterprise-portal .script-cover {
@@ -296,39 +249,8 @@ body { background: #fff; }
 
 @media (max-width: 1180px) {
   .enterprise-portal .topbar { gap: 10px; padding-inline: 14px; }
-  .enterprise-portal .topbar .nav button { padding: 7px 9px; font-size: 14px; }
   .enterprise-portal .account-name { max-width: 72px; font-size: 13px; }
 }
-@media (max-width: 1000px) {
-  .enterprise-portal .nav-icon .lbl { display: none; }
-  .enterprise-portal .nav-group { padding: 0 5px; }
-  .enterprise-portal .nav-icon { padding: 5px 7px; }
-}
 @media (max-width: 820px) {
-  .enterprise-portal .top-actions { gap: 4px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .enterprise-portal .top-actions::-webkit-scrollbar { display: none; }
   .enterprise-portal .account-name { display: none; }
 }
-
-/* ===== 与创作者端工作台同一套纸面密度：标题加粗、卡片白底冷线、悬停浅靛蓝 ===== */
-.enterprise-portal .workspace-switch h2,
-.enterprise-portal .desk-workspace .aside-head h2,
-.enterprise-portal .desk-workspace .aside-block h3 { font-weight: 700; }
-.enterprise-portal .workspace-switch button[aria-pressed="true"] { color: var(--ink); font-weight: 700; }
-.enterprise-portal .workspace-switch button[aria-pressed="true"]::after { background: var(--brand); }
-.enterprise-portal .desk-workspace .aside-note { color: var(--brand2); font-weight: 600; }
-.enterprise-portal .desk-workspace .aside-block .count { color: var(--brand2); font-weight: 600; }
-.enterprise-portal .desk-workspace > .aside-block { background: #fff; border-color: var(--line); }
-.enterprise-portal .desk-workspace .todo-order-head b,
-.enterprise-portal .activity-list .aside-log > li { font-weight: 700; }
-.enterprise-portal .activity-list .aside-log time { font-weight: 400; }
-.enterprise-portal .desk-workspace .order-todo[data-tone] .todo-order-head em { border-color: var(--line-2); font-weight: 700; }
-.enterprise-portal .desk-workspace .order-todo[data-tone="cinnabar"] .todo-order-head em { border-color: #eccdc4; }
-.enterprise-portal .desk-workspace .order-todo[data-tone="ochre"] .todo-order-head em { border-color: #c5d9e8; color: var(--bamboo); background: var(--bamboo-w); }
-.enterprise-portal .desk-workspace .order-todo[data-tone="ochre"] .todo-progress span.current { border-top-color: var(--bamboo); color: var(--bamboo); }
-.enterprise-portal .desk-workspace .aside-log > li:hover {
-  background: #f0f6fb;
-  border-color: #bbd1e0;
-  box-shadow: 0 3px 9px rgb(31 58 81 / 6%);
-}
-.enterprise-portal .desk-workspace .todo-item:hover { border-color: #9ab1c1; background: #f0f6fb; }

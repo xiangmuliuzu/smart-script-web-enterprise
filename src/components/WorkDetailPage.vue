@@ -165,7 +165,7 @@ import { usePortal } from '../utils/portal.js'
 import { avatarText, avatarUrl, dayText, episodeText, genreText, licenseLabel, mediaUrl, money, orderStatus, progressIndex as stepIndex, state, storyboardReadLabel } from '../utils/enterprise.js'
 
 const props = defineProps({ open: Boolean, workId: { type: [Number, String], default: null }, purchase: { type: Object, default: null }, status: { type: String, default: '购买中' } })
-defineEmits(['close', 'preview', 'contact'])
+defineEmits(['close', 'preview'])
 const { api, handleError } = usePortal()
 const pending = ref(false)
 const error = ref('')

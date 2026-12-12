@@ -65,9 +65,9 @@ function fileExt(value) {
   return match ? match[1] : ''
 }
 
-export const isImageExt = ext => ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'].includes(ext)
-export const isPdfExt = ext => ext === 'pdf'
-export const isTextExt = ext => ['txt', 'md', 'csv', 'json', 'log'].includes(ext)
+const isImageExt = ext => ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'].includes(ext)
+const isPdfExt = ext => ext === 'pdf'
+const isTextExt = ext => ['txt', 'md', 'csv', 'json', 'log'].includes(ext)
 export const materialKind = url => {
   const ext = fileExt(url)
   if (isImageExt(ext)) return 'image'

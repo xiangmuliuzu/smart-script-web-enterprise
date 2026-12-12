@@ -1,8 +1,8 @@
 <template>
   <div class="account-panel">
     <div v-if="success" class="account-result">
-      <p class="result-title">{{ resultTitle }}</p>
-      <p class="result-desc">{{ resultDesc }}</p>
+      <p class="result-title">密码已重置</p>
+      <p class="result-desc">请使用新密码登录，此前已登录的设备需要重新登录。</p>
       <button type="button" class="back-icon-btn" aria-label="返回登录" title="返回登录" @click="emit('back')"><el-icon aria-hidden="true"><Back /></el-icon></button>
     </div>
     <el-form v-else ref="formRef" :model="form" :rules="rules" label-position="top" class="account-form" @submit.prevent="submit">
@@ -45,17 +45,14 @@
 
 <script setup>
 import { Back } from '@element-plus/icons-vue'
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getAgreements, register, resetPassword, sendSmsCode, sendEmailCode, smsLogin } from '../auth.js'
 import AgreementDialog from './AgreementDialog.vue'
 
 const props = defineProps({
   // reset=忘记密码；register=注册个人账号；sms=短信登录
-  mode: { type: String, default: 'reset' },
-  // 注册成功后由登录页直接落库会话并跳转，不停留在成功页；此文案仅作兜底。
-  registerTitle: { type: String, default: '账号已创建' },
-  registerDesc: { type: String, default: '账号已创建，正在进入个人中心。' }
+  mode: { type: String, default: 'reset' }
 })
 const emit = defineEmits(['back', 'switch', 'registered', 'logged-in'])
 
@@ -69,11 +66,6 @@ const submitting = ref(false)
 const success = ref(false)
 const countdown = ref(0)
 let timer = null
-
-const resultTitle = computed(() => (props.mode === 'register' ? props.registerTitle : '密码已重置'))
-const resultDesc = computed(() =>
-  props.mode === 'register' ? props.registerDesc : '请使用新密码登录，此前已登录的设备需要重新登录。'
-)
 
 function passwordError(value) {
   const text = value || ''

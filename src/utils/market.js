@@ -70,7 +70,7 @@ export function recommendedWorks(works, { sort } = {}) {
 }
 
 /* ---------------- 三档授权定价（与 App BookItem 同口径） ---------------- */
-export const LICENSE_TIERS = [
+const LICENSE_TIERS = [
   { key: 'non_exclusive', label: '非独家授权', field: 'priceNonExclusive' },
   { key: 'exclusive', label: '独家授权', field: 'priceExclusive' },
   { key: 'adaptation', label: '改编授权', field: 'priceAdaptation' }

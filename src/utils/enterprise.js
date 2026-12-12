@@ -15,7 +15,7 @@ export const qs = params => {
 // 避免同一列里 ¥600 与 ¥600.50 混排。改动共用于全站，tests/money.test.js 已同步为两位。
 export const money = fen => '¥' + (Number(fen || 0) / 100).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
-export const licenseLabels = { exclusive: '独家授权', non_exclusive: '非独家授权', adaptation: '改编授权' }
+const licenseLabels = { exclusive: '独家授权', non_exclusive: '非独家授权', adaptation: '改编授权' }
 // 无版权作品的询盘/订单不带授权类型：null 统一显示「未指定」（与 APP 端 LicenseType.label 同口径）
 // 作者自定义档位（key 以 c 开头）存的是生成 key，展示为「自定义授权」。
 export const licenseLabel = (value) => {
@@ -33,7 +33,7 @@ export const inquiryStatus = {
   accepted: { label: '沟通中', tone: '' }
 }
 // 采购卡片底部的进度文案（原型：报价确认中 / 合同准备中）。
-export const inquiryProgress = { pending: '等待作者回复', quoted: '报价确认中', deal: '合同准备中', accepted: '报价确认中', rejected: '已拒绝', closed: '已关闭' }
+const inquiryProgress = { pending: '等待作者回复', quoted: '报价确认中', deal: '合同准备中', accepted: '报价确认中', rejected: '已拒绝', closed: '已关闭' }
 export const inquiryProgressText = value => inquiryProgress[value] || '采购推进中'
 // 采购进度时间线：后端只有询盘与订单两类事实，用它们推出已完成的节点。
 export const progressIndex = ({ hasOrder = false, orderDone = false, hasQuote = false } = {}) => orderDone ? 4 : hasOrder ? 3 : hasQuote ? 1 : 0
@@ -228,9 +228,6 @@ export function relativeText(value) {
 export const genreText = work => work?.genreName || '题材待确认'
 export const episodeText = work => Number(work?.episodeCount || 0) > 0 ? Number(work.episodeCount) + ' 集' : '集数待确认'
 
-// 未开放服务统一口径：后端尚无该域的用户接口，不伪造成功状态。
-export const NOT_OPEN = '服务尚未开放'
-export const NOT_OPEN_NOTE = '该服务尚未对用户开放，可在「消息 → 联系平台运营」咨询进度。'
 export function storyboardReadLabel(storyboard) {
   if (storyboard?.readable !== true) return '暂未开放'
   return storyboard.trialEnabled === true ? '分镜试读' : '阅读分镜'

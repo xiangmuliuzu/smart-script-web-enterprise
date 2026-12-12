@@ -24,7 +24,7 @@
 
     <!-- 订单：订单 / 合同 / 印章 / 询盘 四分类整页 -->
     <OrdersPanel v-else-if="module === 'orders'" :initial-tab="ordersTab" :focus-id="focusId" @go-module="goModule"
-                 @switch-tab="switchOrdersTab" @clear-focus="$emit('clear-focus')" @inquiry-created="$emit('inquiry-created', $event)" />
+                 @switch-tab="switchOrdersTab" @clear-focus="$emit('clear-focus')" />
   </div>
 </template>
 <script setup>

@@ -175,10 +175,6 @@ function onDownloadClick(item, event) {
 }
 
 defineExpose({
-  refresh() {
-    if (tab.value === 'delivery') deliveryRef.value?.refresh?.()
-    else load()
-  },
   async openDeliveryByOrder(orderId) {
     tab.value = 'delivery'
     await nextTick()

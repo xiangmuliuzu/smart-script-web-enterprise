@@ -158,6 +158,3 @@
 @media (max-width: 640px) {
   .enterprise-portal .portal-main:not(.has-rail):not(.home-main) { padding: 22px 14px 60px; }
 }
-
-/* 内联渲染的 Cooperation（订单整页模块）沿用面板排版，无抽屉外壳 */
-.cooperation-embedded .panel-content { padding: 0; }

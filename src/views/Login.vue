@@ -282,8 +282,6 @@ onMounted(refreshCaptcha)
 @media (max-width: 900px) {
   .portal-switch { top: 14px; right: 16px; height: 32px; padding: 0 12px; font-size: 12.5px; }
 }
-</style>
-
-<style scoped>
-.login-home{position:absolute;left:28px;top:22px;z-index:4}.login-visual>.brand{margin-top:36px}
+.login-home { position: absolute; left: 28px; top: 22px; z-index: 4; }
+.login-visual > .brand { margin-top: 36px; }
 </style>

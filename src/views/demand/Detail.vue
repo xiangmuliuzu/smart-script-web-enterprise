@@ -73,7 +73,7 @@
       <p v-else-if="demand.status === 'open'" class="note">任务已审核通过并在广场曝光，等待创作者接单。接单后的逐轮交付与验收由平台运营操作，本页只播报进度。</p>
 
       <h3 class="dd-section-title">验收轮次</h3>
-      <DemandStagePanel ref="panel" :demand="demand" />
+      <DemandStagePanel :demand="demand" />
 
       <PortalLayer v-model="sourceVisible" title="源剧本（创作者接单前看到的口径）" wide>
         <div class="work-view">
@@ -116,7 +116,6 @@ const route = useRoute()
 const router = useRouter()
 const demandId = computed(() => Number(route.params.id))
 const demand = ref(null)
-const panel = ref(null)
 const pending = ref(true)
 const error = ref('')
 const isStaged = computed(() => Number(demand.value?.totalEpisodes) > 0)

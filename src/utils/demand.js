@@ -70,7 +70,7 @@ export const dueTone = stage => {
 /* 题材字典：任务 genreId 是独立于 sys_category 的固定枚举（1–7），
    与 APP 端 lib/core/constants/demand_genre.dart 的 DemandGenre.labels 逐项对齐；
    后端无该字典接口，PC 不另行拉 /content/categories（那里是作品分类树，id 域不同）。*/
-export const DEMAND_GENRES = { 1: '都市', 2: '古装', 3: '玄幻', 4: '悬疑', 5: '甜宠', 6: '励志', 7: '其他' }
+const DEMAND_GENRES = { 1: '都市', 2: '古装', 3: '玄幻', 4: '悬疑', 5: '甜宠', 6: '励志', 7: '其他' }
 export const genreOptions = Object.entries(DEMAND_GENRES).map(([value, label]) => ({ value: Number(value), label }))
 export const genreLabel = genreId => DEMAND_GENRES[Number(genreId)] || (genreId ? '其他' : '未分类')
 
@@ -78,7 +78,7 @@ export const genreLabel = genreId => DEMAND_GENRES[Number(genreId)] || (genreId 
    storyboard 类任务的交付走文件/说明、跳过 AI 剧本审核（后端 deliverStage 分流），
    下面的交付口径说明必须与该分流规则保持一致。
    验收主体已换成平台运营，文案不再写「发布者人工验收」——买方看了会以为自己要点验收按钮。 */
-export const TASK_TYPE_LABELS = { script: '只征集剧本', script_storyboard: '剧本+分镜', storyboard: '提供剧本做分镜' }
+const TASK_TYPE_LABELS = { script: '只征集剧本', script_storyboard: '剧本+分镜', storyboard: '提供剧本做分镜' }
 export const taskTypeLabel = t => TASK_TYPE_LABELS[t] || TASK_TYPE_LABELS.script
 export const taskTypeOptions = Object.entries(TASK_TYPE_LABELS).map(([value, label]) => ({ value, label }))
 export const TASK_TYPE_DELIVER_HINTS = {
@@ -134,7 +134,7 @@ const minutesBetween = (from, to) => {
    暂停期间继续按 due_at 倒数会把「还在验收」读成「已逾期」。
    roundPauseAt 是后端随任务行下发的计时冻结时刻，剩余 = due_at − roundPauseAt，审核期间恒定。 */
 export const isTimerPaused = demand => !!demand?.dueAt && !!demand?.roundPauseAt
-export function timerPauseCountdown(demand) {
+function timerPauseCountdown(demand) {
   if (!isTimerPaused(demand)) return null
   const label = demand.roundStatus === 'ai_reviewing' ? 'AI 审核中' : '平台验收中'
   return { text: `${label}，${remainingText(minutesBetween(demand.roundPauseAt, demand.dueAt))}`,

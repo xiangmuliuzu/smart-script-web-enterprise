@@ -76,8 +76,7 @@
       <main class="portal-main" :class="{ 'home-main': currentView === 'home', 'has-rail': showRail }">
         <router-view v-slot="{ Component }">
           <component :is="Component" ref="desk" @inquiry-created="onInquiryCreated" @open-work="openWork"
-                     @open-trade="openTradeFrom" @open-order="id => openTradeFrom({ tab: 'order', bizId: id })" @clear-focus="clearTradeFocus"
-                     @open-messages="openMessagePage" />
+                     @clear-focus="clearTradeFocus" @open-messages="openMessagePage" />
         </router-view>
       </main>
 
@@ -89,13 +88,13 @@
       <template v-if="user">
         <WorkDetailPage ref="detail" :open="!!activeCard" :work-id="activeCard?.workId" :purchase="activeCard" :status="activeCard?.status || '购买中'"
                         :class="{ 'agent-market-detail': activeCard?.status === '市场作品' }"
-                        @close="activeCard = null" @preview="previewChapter" @contact="contactAuthor" />
+                        @close="activeCard = null" @preview="previewChapter" />
         <ChapterReader :open="!!reader" :index="reader?.index || 0" :total="readerChapters.length" :chapter-id="reader?.chapterId"
                        :title="reader?.title || ''" :work-title="activeCard?.title || ''" :author="detail?.work?.authorName || ''" :full-access="detail?.hasFullAccess"
                        @close="reader = null" @step="stepChapter" />
         <MessagePage :open="messageOpen" :initial-tab="messageInitialTab" :initial-session-id="messageSessionId"
                      @close="closeMessages" @read="refreshUnread" @leave-session="refreshAfterSession" @open-trade="openTradeFrom" />
-        <ConversationPage ref="conversation" :open="conversationOpen" :session-id="conversationSession" @close="conversationOpen = false" @read="refreshUnread" />
+        <ConversationPage :open="conversationOpen" :session-id="conversationSession" @close="conversationOpen = false" @read="refreshUnread" />
         <AccountDrawer v-model="accountOpen" :initial-tab="accountTab" @verified="realName = $event" />
       </template>
     </template>
@@ -151,7 +150,6 @@ const unread = reactive({ message: 0, chat: 0, trade: 0 })
 const railOrders = ref(0)
 const desk = ref(null)
 const detail = ref(null)
-const conversation = ref(null)
 let generation = 0
 
 const auth = computed(() => ({
@@ -233,13 +231,11 @@ function openTrade(panel = 'inquiry', bizId = null) {
   const tab = ['order', 'contract', 'inquiry'].includes(panel) ? panel : 'order'
   openOrdersModule(tab, bizId)
 }
-function openCopyright() { goModule('copyright') }
 function openDeliveryByOrder(orderId) {
   if (!orderId) return
   closeAll()
   return router.push({ path: '/dashboard', query: { module: 'copyright', deliveryOrderId: String(orderId) } })
 }
-function openSeal() { openOrdersModule('seal') }
 function openOrdersModule(tab = 'order', bizId = null) {
   closeAll()
   const query = { module: 'orders', tab }
@@ -272,11 +268,6 @@ function previewChapter(index) {
   reader.value = { index, chapterId: chapter.chapterId, title: chapter.chapterTitle || `第 ${chapter.chapterNo || index + 1} 章` }
 }
 function stepChapter(index) { previewChapter(index) }
-async function contactAuthor() {
-  activeCard.value = null
-  ElMessage.info('可在「交易会话」中与作者沟通（需先发起询盘）')
-  openTrade('session')
-}
 async function refreshUnread() {
   if (!user.value || !api.value) return
   try {
@@ -377,7 +368,7 @@ onBeforeUnmount(() => {
   clearInterval(unreadTimer)
   disconnectRealtime()
 })
-provide(portalKey, { api, user, auth, handleError, refreshUnread, unread, openTrade, goModule, openCopyright, openDeliveryByOrder, openSeal, orderFirstPage })
+provide(portalKey, { api, user, handleError, refreshUnread, unread, openTrade, openDeliveryByOrder, orderFirstPage })
 </script>
 <style scoped>
 .portal-main.home-main { padding: 0; }

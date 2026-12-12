@@ -1,6 +1,6 @@
 <template>
   <section class="stage-panel">
-    <LoadState :pending="pending" :error="error" :retry="reload" loading-text="正在加载验收轮次…" />
+    <LoadState :pending="pending" :error="error" :retry="loadStages" loading-text="正在加载验收轮次…" />
     <div v-if="!pending && !error && !stages.length" class="panel-note">该任务未配置逐轮验收：接单后按整单时限（{{ formatHours(demand.durationHours) }}）交付，验收通过后一次性结清。</div>
     <template v-else>
       <!-- 验收动作在管理端：本端只做进度播报，文案统一用「平台」作主语 -->
@@ -84,7 +84,7 @@ import PortalLayer from '../PortalLayer.vue'
 import { money, timeText, countdown, durationText, stageStatusLabel, stageTone, isActiveStage, lastStageOf, aiBrief, dueTone, formatHours, stagePauseCountdown } from '../../utils/demand.js'
 import { mediaUrl } from '../../utils/enterprise.js'
 const props = defineProps({ demand: { type: Object, required: true } })
-// 只读面板：验收/延时/关闭都在管理端，父页只需要在详情刷新时带上本面板一起重拉
+// 只读面板：验收/延时/关闭都在管理端，本面板定时自同步轮次进度
 const { api, handleError } = usePortal()
 const stages = ref([])
 const pending = ref(false)
@@ -120,7 +120,6 @@ async function loadStages() {
   catch (failure) { error.value = failure.message || '轮次加载失败'; await handleError(failure) }
   finally { pending.value = false }
 }
-async function reload() { await loadStages() }
 // 正文按行分段渲染：后端已转纯文本，这里用文本插值而不是 v-html，不把创作者内容当 HTML 执行
 const chapterParagraphs = chapter => String(chapter?.content || '').split(/\n+/).map(line => line.trim()).filter(Boolean)
 function toggleChapter(chapter) { opened[chapter.chapterId] = !opened[chapter.chapterId] }
@@ -147,13 +146,12 @@ function openFinalWork() {
   loadWork(finalStage.value)
 }
 onMounted(async () => {
-  await reload()
+  await loadStages()
   clockTimer = setInterval(() => { tick.value++ }, 60000)
   // 验收在平台侧进行，本页没有本地动作可推动状态，定时同步轮次与审核结论
-  syncTimer = setInterval(reload, 30000)
+  syncTimer = setInterval(loadStages, 30000)
 })
 onUnmounted(() => { clearInterval(clockTimer); clearInterval(syncTimer) })
-defineExpose({ reload })
 </script>
 <style scoped>
 .stage-panel { margin-top: 16px }

@@ -367,12 +367,7 @@ async function saveEdit() {
 
 onMounted(load)
 watch(pageSize, reload)
-defineExpose({ refresh, openSignById, focusContract })
-/** 供订单 Tab 跳转：按合同行直接打开签署（同页联动）。 */
-function openSignById(contract) {
-  if (!contract) return
-  openSign(contract)
-}
+defineExpose({ refresh, focusContract })
 /** 供通知跳转：精确找到对应合同，返回原列表可用「显示全部合同」。 */
 async function focusContract(contractId) {
   status.value = ''; keyword.value = ''; pageNum.value = 1

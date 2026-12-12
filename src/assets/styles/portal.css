@@ -79,9 +79,6 @@
 }
 
 button:disabled { cursor: not-allowed; opacity: .48; }
-.list-filters { margin: 0 0 12px; }
-.list-filters summary { width: fit-content; padding: 4px 0; color: var(--brand); font-size: 13px; cursor: pointer; }
-.list-filters[open] summary { margin-bottom: 8px; }
 .copyright-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(266px, calc((100% - 24px) / 3))), 1fr)); gap: 12px; }
 .copyright-grid-paged { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, 240px); }
 .copyright-grid-paged > * { min-height: 0; overflow: auto; }
@@ -89,23 +86,12 @@ button:disabled { cursor: not-allowed; opacity: .48; }
 @media (max-width: 720px) { .copyright-grid-paged { grid-template-columns: minmax(0, 1fr); } }
 a { color: var(--brand); }
 
-/* 原型用 .work-avatar 的 flex 居中实现封面字，这里需要补一份给 <span> 用。 */
-.work-avatar { display: grid; place-items: center; background: var(--brandsoft); color: var(--brand); font: 600 20px var(--serif); border-radius: 4px; flex: none; }
-
-/* 抽屉/弹层由 Vue 控制可见性，沿用原型的 [data-open] 契约。 */
-.drawer-bg[data-open="true"], .modal-bg[data-open="true"] { display: block; }
-.drawer-bg, .modal-bg { display: none; }
-
 /* 加载/错误/空状态：原型没有对应样式，按原型变量补一套最小实现。 */
 .load-state { padding: 40px 20px; text-align: center; color: var(--muted); font-size: 13px; }
 .load-state p { margin: 0 0 14px; overflow-wrap: anywhere; }
 .loading-mark { display: inline-block; margin-right: 9px; width: 13px; height: 13px; border: 1px solid var(--line); border-top-color: var(--brand); border-radius: 50%; animation: portal-rotate 1s linear infinite; }
 @keyframes portal-rotate { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .loading-mark { animation: none; } }
-
-/* 顶栏账号菜单由 Vue 渲染，data-open 契约与原型一致。 */
-.account-menu { position: relative; }
-.account-dropdown[data-open="true"] { display: grid; }
 
 /* 表格与列表里的金额、次要说明。 */
 .money { color: var(--gold); font-weight: 600; }
@@ -124,11 +110,6 @@ a { color: var(--brand); }
 .upload-control input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
 .upload-control:focus-within { outline: 2px solid var(--brand2); outline-offset: 2px; }
 .upload-control span { pointer-events: none; }
-
-/* 消息抽屉按创作者端的消息入口对齐：整高贴右、无圆角、430px。
-   原型 css 里 #drawer-messages .drawer 是遗留的 780px 浮动面板几何，这里覆盖掉。 */
-#drawer-messages .drawer { top: 0; bottom: 0; height: 100%; width: min(430px, 94vw); border-radius: 0; box-shadow: -10px 0 30px #171e261f; }
-@media (max-width: 720px) { #drawer-messages .drawer { top: 0; bottom: 0; width: 94vw; } }
 
 /* 沟通浮层放大：原型最终态是 860px 宽、布局最高 560px 的居中浮层，实际可用面积偏小。
    仅放宽宽高并让消息区撑满，配色、圆角、层级与原型一致。窄屏沿用原型自己的响应式规则。 */

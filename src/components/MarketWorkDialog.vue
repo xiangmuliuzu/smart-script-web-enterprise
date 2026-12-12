@@ -368,7 +368,6 @@ const selectedBuyPrice = computed(() => {
 let loadRun = 0,
   readRun = 0,
   storyboardReadRun = 0,
-  videoRun = 0,
   copyrightRun = 0
 function canReadChapter(chapter) {
   return Boolean(chapter?.chapterId) && chapter.readable !== false
@@ -652,7 +651,6 @@ watch(
   () => props.workId,
   (id) => {
     ++readRun
-    ++videoRun
     ++copyrightRun
     readerOpen.value = false
     storyboardReaderOpen.value = false
@@ -666,7 +664,6 @@ watch(
 onBeforeUnmount(() => {
   ++loadRun
   ++readRun
-  ++videoRun
   ++copyrightRun
 })
 </script>
