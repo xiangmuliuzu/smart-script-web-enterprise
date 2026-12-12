@@ -25,7 +25,7 @@ const router = createRouter({
   routes: [
     { path: '/login', component: () => import('./views/Login.vue') },
     { path: '/session', redirect: '/dashboard' },
-    { path: '/session-check', component: () => import('./views/Session.vue') },
+    { path: '/session-check', redirect: '/session' },
     { path: '/', component: Layout, children: routes },
     { path: '/demand', component: Layout, children: demandRoutes },
     { path: '/:pathMatch(.*)*', redirect: '/' }
