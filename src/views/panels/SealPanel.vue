@@ -24,7 +24,7 @@
       @click="openDetail(item.sealId)"
     >
       <div class="seal-cover">
-        <img v-if="item.sealImageUrl" :src="srcOf(item.sealImageUrl)" alt="印章预览" @error="onImgError($event, item.sealImageUrl)" />
+        <img v-if="item.sealImageUrl" :src="srcOf(item.sealImageUrl)" alt="印章预览" loading="lazy" decoding="async" @error="onImgError($event, item.sealImageUrl)" />
         <span v-else class="glyph">印</span>
       </div>
       <div class="seal-body">
@@ -159,7 +159,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, onActivated, onDeactivated, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import PortalLayer from '../../components/PortalLayer.vue'
 import LoadState from '../../components/LoadState.vue'
@@ -306,8 +306,8 @@ async function downloadMaterial(url, name) {
   }
 }
 
-async function load() {
-  pending.value = true
+async function load({ silent = false } = {}) {
+  if (!silent || !seals.value.length) pending.value = true
   loadError.value = ''
   try { seals.value = await api.value.listSeals() }
   catch (failure) { loadError.value = failure.message; await handleError(failure) }
@@ -390,15 +390,33 @@ async function onMaterials(fileList) {
   uploadingMaterial.value = true
   formError.value = ''
   try {
-    for (const file of files) {
-      const result = await api.value.upload(file, 'seal')
-      if (!result?.url) throw new Error('材料上传失败，请重试')
-      form.materials.push({
-        url: result.url,
-        name: result.fileName || file.name || fileNameFromUrl(result.url) || `材料 ${form.materials.length + 1}`
-      })
+    const baseCount = form.materials.length
+    const uploaded = new Array(files.length)
+    let cursor = 0
+    let firstError = null
+    async function worker() {
+      while (cursor < files.length && !firstError) {
+        const idx = cursor++
+        const file = files[idx]
+        try {
+          const result = await api.value.upload(file, 'seal')
+          if (!result?.url) throw new Error('材料上传失败，请重试')
+          uploaded[idx] = {
+            url: result.url,
+            name: result.fileName || file.name || fileNameFromUrl(result.url) || `材料 ${baseCount + idx + 1}`
+          }
+        } catch (err) {
+          if (!firstError) firstError = err
+        }
+      }
     }
-    formDirty.value = true
+    await Promise.all(Array.from({ length: Math.min(3, files.length) }, () => worker()))
+    const succeeded = uploaded.filter(Boolean)
+    if (succeeded.length) {
+      form.materials.push(...succeeded)
+      formDirty.value = true
+    }
+    if (firstError) throw firstError
   } catch (failure) {
     formError.value = failure.message
     await handleError(failure)
@@ -501,7 +519,10 @@ async function doDelete() {
   }
 }
 
+let deactivated = false
 onMounted(load)
+onDeactivated(() => { deactivated = true })
+onActivated(() => { if (deactivated) { deactivated = false; load({ silent: true }) } })
 onUnmounted(clearLocalPreview)
 </script>
 

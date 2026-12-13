@@ -171,6 +171,11 @@ const feedbackLabels = { SUBMITTED: '待处理', PENDING: '待处理', PROCESSIN
 const selectedFeedback = ref(null)
 const feedbackDetailVisible = ref(false)
 
+const ACCOUNT_CACHE_TTL_MS = 60_000
+let profileLoadedAt = 0
+let realNameLoadedAt = 0
+let loadedUserId = null
+
 function setProfile(value) {
   profile.value = value
   profileForm.nickname = value.nickname || ''
@@ -183,6 +188,8 @@ async function loadProfile() {
   profileLoadError.value = ''
   try {
     setProfile(await api.value.getProfile())
+    profileLoadedAt = Date.now()
+    loadedUserId = user.value?.userId ?? null
     avatarBroken.value = false
   } catch (failure) {
     profileLoadError.value = failure.message
@@ -231,7 +238,11 @@ async function pickAvatar(file) {
 async function loadRealName() {
   realNameLoading.value = true
   realNameError.value = ''
-  try { realName.value = await api.value.getRealName() }
+  try {
+    realName.value = await api.value.getRealName()
+    realNameLoadedAt = Date.now()
+    loadedUserId = user.value?.userId ?? null
+  }
   catch (failure) {
     realNameError.value = failure.message
     handleError(failure, { silent: true })
@@ -330,16 +341,33 @@ async function beforeClose(done) {
   Object.assign(feedbackForm, { category: 'BUG', content: '', contact: '' })
   done()
 }
+function ensureProfileTabLoaded() {
+  const uid = user.value?.userId ?? null
+  if (uid !== loadedUserId) {
+    profileLoadedAt = 0
+    realNameLoadedAt = 0
+    loadedUserId = uid
+  }
+  const now = Date.now()
+  if (!profileLoading.value && (!profile.value || profileLoadError.value || now - profileLoadedAt > ACCOUNT_CACHE_TTL_MS)) {
+    loadProfile()
+  }
+  if (!realNameLoading.value && (!realName.value || realNameError.value || now - realNameLoadedAt > ACCOUNT_CACHE_TTL_MS)) {
+    loadRealName()
+  }
+}
 watch(() => props.modelValue, open => {
   if (!open) return
   tab.value = props.initialTab || 'profile'
   helpOpen.value = false
   feedbackTab.value = 'submit'
   feedbackError.value = ''
-  loadProfile()
-  loadRealName()
 }, { immediate: true })
-watch([visible, tab], ([open, currentTab]) => { if (open && currentTab === 'feedback') loadFeedback() }, { immediate: true })
+watch([visible, tab], ([open, currentTab]) => {
+  if (!open) return
+  if (currentTab === 'profile') ensureProfileTabLoaded()
+  else if (currentTab === 'feedback') loadFeedback()
+}, { immediate: true })
 </script>
 
 <style scoped>

@@ -41,7 +41,7 @@
 
     <ContractPreviewDialog v-model="previewVisible" :order-id="previewOrderId" :contract-no="previewContractNo" />
 
-    <ContractSignDialog v-model="signVisible" :contract="signingContract" :user-id="userId" @signed="onSigned" @content-stale="refresh" />
+    <ContractSignDialog v-if="signVisible" v-model="signVisible" :contract="signingContract" :user-id="userId" @signed="onSigned" @content-stale="refresh" />
 
     <PortalLayer v-model="switchVisible" title="切回平台模板" modal>
       <div class="edit-wrap">
@@ -71,7 +71,7 @@
         </div>
         <div class="edit-row">
           <label class="edit-label">正文条款（第一条~第六条，可自由修改，支持加粗、字号、对齐等排版；切换模板将填充该模板默认条款）</label>
-          <ContractEditor v-model="editForm.clausesText" :disabled="editSaving" />
+          <ContractEditor v-if="editVisible" v-model="editForm.clausesText" :disabled="editSaving" />
         </div>
         <p class="cost edit-note">订单号、双方、金额、许可类型与签名区由平台固定生成，不可编辑；任一方签署后内容锁定。</p>
         <div class="edit-actions">
@@ -84,18 +84,19 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, ref, watch, nextTick } from 'vue'
+import { defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch, nextTick } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import PortalLayer from '../PortalLayer.vue'
 import TradeRecordPager from '../TradeRecordPager.vue'
 import { useWorkPageSize } from '../../utils/workPageSize.js'
-import ContractSignDialog from './ContractSignDialog.vue'
-import ContractEditor from './ContractEditor.vue'
 import ContractPreviewDialog from './ContractPreviewDialog.vue'
 import { usePortal } from '../../utils/portal.js'
 import { contractMoney, licenseLabel, avatarUrl, asList, dateText, downloadProfileFile } from '../../utils/enterprise.js'
 import { contractDocumentText } from '../../utils/contractDocument.js'
 import { onRealtime } from '../../utils/realtime-socket.js'
+
+const ContractSignDialog = defineAsyncComponent(() => import('./ContractSignDialog.vue'))
+const ContractEditor = defineAsyncComponent(() => import('./ContractEditor.vue'))
 
 const props = defineProps({ userId: Number, filterTarget: Object })
 const { api, handleError } = usePortal()
@@ -137,7 +138,7 @@ onMounted(() => {
   offRealtimeFns.push(onRealtime('contract', onContractEvent))
   offRealtimeFns.push(onRealtime('reconnect', () => load()))
 })
-onBeforeUnmount(() => { offRealtimeFns.forEach(fn => fn()); offRealtimeFns = [] })
+onBeforeUnmount(() => { clearTimeout(keywordTimer); offRealtimeFns.forEach(fn => fn()); offRealtimeFns = [] })
 
 function onContractEvent(frame) {
   const cid = Number(frame.contractId) || 0
@@ -260,9 +261,10 @@ async function openEdit(c) {
   editVisible.value = true
   editLoading.value = true
   try {
-    const detail = await api.value.getContractByOrder(c.orderId)
-    const cid = detail?.contractId || c.contractId
-    const templates = await api.value.listContractTemplates(cid)
+    const [detail, templates] = await Promise.all([
+      api.value.getContractByOrder(c.orderId),
+      api.value.listContractTemplates(c.contractId)
+    ])
     editTemplates.value = templates
     editForm.value.templateId = detail?.templateId || templates[0]?.templateId || ''
     editForm.value.clausesText = detail?.clausesText || defaultForTemplate(editForm.value.templateId)

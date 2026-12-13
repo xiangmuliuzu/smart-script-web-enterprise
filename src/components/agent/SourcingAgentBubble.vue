@@ -92,14 +92,15 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import { getToken } from '../../auth.js'
 import { createAgentSession, deleteAgentSession, listAgentMessages, listAgentSessions, streamAgentChat } from '../../api/agent.js'
 import { usePortal } from '../../utils/portal.js'
 import AgentDemandBriefCard from './AgentDemandBriefCard.vue'
-import AgentMarkdown from './AgentMarkdown.vue'
 import AgentWorkCards from './AgentWorkCards.vue'
+
+const AgentMarkdown = defineAsyncComponent(() => import('./AgentMarkdown.vue'))
 
 const props = defineProps({ user: Object })
 const emit = defineEmits(['require-login', 'open-work', 'inquire-work', 'open-platform-chat'])

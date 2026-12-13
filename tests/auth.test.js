@@ -263,3 +263,46 @@ test('出码响应缺票据时直接报错，不生成一张无效二维码', as
   globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ code: 200, msg: '操作成功', data: { status: 'WAITING' } }) })
   await assert.rejects(createQrLogin(), /二维码生成失败/)
 })
+
+test('concurrent identical GET requests deduplicate in-flight and opt-in TTL cache clears on logout/401', async () => {
+  storage.set(portal.tokenKey, 'tok-a')
+  let calls = 0
+  let release
+  globalThis.fetch = () => {
+    calls++
+    return new Promise(resolve => {
+      release = () => resolve({ ok: true, status: 200, json: async () => ({ code: 200, data: { n: calls } }) })
+    })
+  }
+  const p1 = request('/api/v1/demo', { cacheTtlMs: 5000 })
+  const p2 = request('/api/v1/demo', { cacheTtlMs: 5000 })
+  assert.equal(calls, 1)
+  release()
+  const [r1, r2] = await Promise.all([p1, p2])
+  assert.deepEqual(r1, r2)
+  // Cached hit avoids another fetch
+  const r3 = await request('/api/v1/demo', { cacheTtlMs: 5000 })
+  assert.equal(calls, 1)
+  assert.deepEqual(r3, r1)
+  // Mutations are never cached
+  globalThis.fetch = async () => { calls++; return { ok: true, status: 200, json: async () => ({ code: 200, data: { n: calls } }) } }
+  await request('/api/v1/demo', { method: 'POST', cacheTtlMs: 5000 })
+  await request('/api/v1/demo', { method: 'POST', cacheTtlMs: 5000 })
+  assert.equal(calls, 3)
+  // 401 clears cached GET entries
+  globalThis.fetch = async () => ({ ok: false, status: 401, json: async () => ({ code: 40100 }) })
+  await assert.rejects(request('/api/v1/auth/getInfo'))
+  globalThis.fetch = async () => { calls++; return { ok: true, status: 200, json: async () => ({ code: 200, data: { n: calls } }) } }
+  await request('/api/v1/demo', { cacheTtlMs: 5000 })
+  assert.equal(calls, 4)
+})
+
+test('external AbortSignal cancels request and tags AbortError', async () => {
+  const controller = new AbortController()
+  globalThis.fetch = (_url, options) => new Promise((_resolve, reject) => {
+    options.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })))
+  })
+  const pending = request('/api/v1/slow', { signal: controller.signal })
+  controller.abort()
+  await assert.rejects(pending, err => err.name === 'AbortError' && err.aborted === true)
+})

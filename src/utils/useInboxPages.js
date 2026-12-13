@@ -9,6 +9,7 @@ export function useInboxPages(fetchPage, handleError, listElement, rowHeight) {
   const error = ref('')
   let version = 0
   let activeSection
+  let resizeTimer = null
 
   function availableRows(section) {
     if (!listElement) return 10
@@ -47,22 +48,40 @@ export function useInboxPages(fetchPage, handleError, listElement, rowHeight) {
   function cancel() {
     activeSection = undefined
     version++
+    clearTimeout(resizeTimer)
+    resizeTimer = null
     pending.value = false
   }
 
   if (listElement) {
     watch(listElement, (element, _, onCleanup) => {
       if (!element) return
-      const observer = new ResizeObserver(() => {
+      const runResize = () => {
         if (!activeSection) return
         const size = availableRows(activeSection)
         if (!size || size === pageSize.value) return
         // Keep the first previously visible record on screen after resizing.
         const offset = (page.value - 1) * pageSize.value
         load(activeSection, pageSize.value ? Math.floor(offset / size) + 1 : page.value)
+      }
+      const observer = new ResizeObserver(() => {
+        if (!activeSection) return
+        clearTimeout(resizeTimer)
+        if (!pageSize.value) {
+          runResize()
+          return
+        }
+        resizeTimer = setTimeout(() => {
+          resizeTimer = null
+          runResize()
+        }, 150)
       })
       observer.observe(element)
-      onCleanup(() => observer.disconnect())
+      onCleanup(() => {
+        clearTimeout(resizeTimer)
+        resizeTimer = null
+        observer.disconnect()
+      })
     }, { flush: 'post' })
   }
 

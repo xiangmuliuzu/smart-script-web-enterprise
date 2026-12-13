@@ -165,13 +165,13 @@
 </template>
 <script setup>
 import { Back, Top } from '@element-plus/icons-vue'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import LoadState from '../components/LoadState.vue'
 import MarketCover from '../components/MarketCover.vue'
-import MarketWorkDialog from '../components/MarketWorkDialog.vue'
 import { usePortal } from '../utils/portal.js'
 import { requireLogin, workGenre, marketWorksQuery, recommendedWorks } from '../utils/market.js'
+const MarketWorkDialog = defineAsyncComponent(() => import('../components/MarketWorkDialog.vue'))
 const emit = defineEmits(['inquiry-created'])
 const { api, user } = usePortal(),
   route = useRoute(),

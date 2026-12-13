@@ -123,7 +123,7 @@ export const getStoryboard = async (workId, storyboardId) =>
   asList(await data('/api/v1/content/works/' + id(workId) + '/storyboards?' + qs({ storyboardId })))
     .find(item => String(item.storyboardId) === String(storyboardId))
 // 章节正文路径不嵌套在作品下；403 也会带 data（content 为空、readable=false）。
-export const getChapter = chapterId => data('/api/v1/content/chapters/' + id(chapterId))
+export const getChapter = (chapterId, options) => data('/api/v1/content/chapters/' + id(chapterId), options)
 
 /* ---------------- 消息与沟通 ---------------- */
 export async function listMessages({ pageNum = 1, pageSize = 50, type, includeAnnouncements } = {}) {

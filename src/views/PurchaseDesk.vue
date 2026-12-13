@@ -1,13 +1,19 @@
 <template>
   <div class="workbench-shell">
-    <!-- 采购工作台：概览、深青蓝横幅、真实指标与全宽作品采购 -->
-    <DeskPanel v-if="module === 'desk'" ref="deskPanel" @open-work="$emit('open-work', $event)" @open-messages="$emit('open-messages', $event)" @go-module="goModule" />
+    <KeepAlive :max="6">
+      <!-- 采购工作台：概览、深青蓝横幅、真实指标与全宽作品采购 -->
+      <DeskPanel v-if="module === 'desk'" key="desk" ref="deskPanel" @open-work="$emit('open-work', $event)" @open-messages="$emit('open-messages', $event)" @go-module="goModule" />
 
-    <!-- 交易广场：热门榜 / 全部作品 -->
-    <TradeMarketPanel v-else-if="module === 'market'" :board="marketBoard" @switch-board="switchMarketBoard" @inquiry-created="$emit('inquiry-created', $event)" />
+      <!-- 交易广场：热门榜 / 全部作品 -->
+      <TradeMarketPanel v-else-if="module === 'market'" key="market" :board="marketBoard" @switch-board="switchMarketBoard" @inquiry-created="$emit('inquiry-created', $event)" />
+
+      <!-- 订单：订单 / 合同 / 印章 / 询盘 四分类整页 -->
+      <OrdersPanel v-else-if="module === 'orders'" key="orders" :initial-tab="ordersTab" :focus-id="focusId" @go-module="goModule"
+                   @switch-tab="switchOrdersTab" @clear-focus="$emit('clear-focus')" />
+    </KeepAlive>
 
     <!-- 版权：整页嵌入版权交割 / 版权材料 -->
-    <section v-else-if="module === 'copyright'" class="copyright-module" aria-label="版权资产">
+    <section v-show="module === 'copyright'" class="copyright-module" aria-label="版权资产">
       <header class="page-head">
         <div class="page-head-copy">
           <p class="kicker">COPYRIGHT · 版权</p>
@@ -19,22 +25,21 @@
           <button type="button" class="btn ghost" @click="goModule('orders', 'contract')">查看授权合同</button>
         </div>
       </header>
-      <CopyrightPanel ref="copyrightPanel" :filter-target="copyrightFilters" />
+      <KeepAlive :max="6">
+        <CopyrightPanel v-if="module === 'copyright'" key="copyright" ref="copyrightPanel" :filter-target="copyrightFilters" />
+      </KeepAlive>
     </section>
-
-    <!-- 订单：订单 / 合同 / 印章 / 询盘 四分类整页 -->
-    <OrdersPanel v-else-if="module === 'orders'" :initial-tab="ordersTab" :focus-id="focusId" @go-module="goModule"
-                 @switch-tab="switchOrdersTab" @clear-focus="$emit('clear-focus')" />
   </div>
 </template>
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import HeaderFilters from '../components/HeaderFilters.vue'
 import DeskPanel from './panels/DeskPanel.vue'
-import TradeMarketPanel from './panels/TradeMarketPanel.vue'
-import OrdersPanel from './panels/OrdersPanel.vue'
-import CopyrightPanel from './panels/CopyrightPanel.vue'
+
+const TradeMarketPanel = defineAsyncComponent(() => import('./panels/TradeMarketPanel.vue'))
+const OrdersPanel = defineAsyncComponent(() => import('./panels/OrdersPanel.vue'))
+const CopyrightPanel = defineAsyncComponent(() => import('./panels/CopyrightPanel.vue'))
 
 defineEmits(['open-work', 'open-messages', 'inquiry-created', 'clear-focus'])
 const route = useRoute()
@@ -52,8 +57,8 @@ const module = computed(() => {
 const focusId = computed(() => String(route.query.focusId || ''))
 const marketBoard = computed(() => route.query.tab === 'all' ? 'all' : 'hot')
 const ordersTab = computed(() => ['order', 'contract', 'seal', 'inquiry'].includes(String(route.query.tab || '')) ? String(route.query.tab) : 'order')
-watch([copyrightPanel, () => route.query.deliveryOrderId], ([panel, orderId]) => {
-  if (panel && typeof orderId === 'string' && orderId) panel.openDeliveryByOrder(orderId)
+watch([module, copyrightPanel, () => route.query.deliveryOrderId], ([currentModule, panel, orderId]) => {
+  if (currentModule === 'copyright' && panel && typeof orderId === 'string' && orderId) panel.openDeliveryByOrder(orderId)
 }, { flush: 'post' })
 function goModule(next, tab = '') {
   if (next === module.value && String(route.query.tab || '') === tab && !route.query.focusId) return

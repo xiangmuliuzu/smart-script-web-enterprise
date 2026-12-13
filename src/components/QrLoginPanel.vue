@@ -38,7 +38,6 @@
 
 <script setup>
 import { onBeforeUnmount, ref } from 'vue'
-import QRCode from 'qrcode'
 import { useRoute, useRouter } from 'vue-router'
 import { abortQrLogin, acceptQrLogin, createQrLogin, isAuthFailure, pollQrLogin, safeRedirect } from '../auth.js'
 
@@ -83,6 +82,8 @@ async function start() {
     pollInterval = Math.max(1, result.pollInterval || 2)
     // 载荷是 App 专用的 scheme + 一次性票据：通用扫码器只会显示一串文本，
     // 不会把它当网页打开，也就没有把用户导向仿冒站点的余地。
+    const { default: QRCode } = await import('qrcode')
+    if (current !== generation) return
     qrImage.value = await QRCode.toDataURL(
       `juyunce://qr-login?t=${encodeURIComponent(result.qrToken)}`,
       {

@@ -1,6 +1,6 @@
 <template>
   <div class="enterprise-portal" :class="{ 'rail-collapsed': railCollapsed }">
-    <LoadState v-if="pending || error" :pending="pending" :error="error" :retry="load" loading-text="正在确认账号身份…" />
+    <LoadState v-if="blockingPending || blockingError" :pending="blockingPending" :error="blockingError" :retry="load" loading-text="正在确认账号身份…" />
     <template v-else-if="api">
       <!-- 首页保持沉浸式落地页，不挂工作台顶栏与左侧目录。 -->
       <header v-if="showChrome" class="topbar">
@@ -84,35 +84,32 @@
         @require-login="router.push({ path: '/login', query: { redirect: route.fullPath } })"
         @open-work="openWork" @inquire-work="openAgentInquiry" @open-platform-chat="openConversationPage" />
 
-      <!-- 作品、消息、客服与账号浮层 -->
+      <!-- 作品、消息、客服与账号浮层（按需异步挂载，不阻塞首屏且不打入主包） -->
       <template v-if="user">
-        <WorkDetailPage ref="detail" :open="!!activeCard" :work-id="activeCard?.workId" :purchase="activeCard" :status="activeCard?.status || '购买中'"
+        <WorkDetailPage v-if="mountedOverlays.detail" ref="detail" :open="!!activeCard" :work-id="activeCard?.workId" :purchase="activeCard" :status="activeCard?.status || '购买中'"
                         :class="{ 'agent-market-detail': activeCard?.status === '市场作品' }"
                         @close="activeCard = null" @preview="previewChapter" />
-        <ChapterReader :open="!!reader" :index="reader?.index || 0" :total="readerChapters.length" :chapter-id="reader?.chapterId"
+        <ChapterReader v-if="mountedOverlays.reader" :open="!!reader" :index="reader?.index || 0" :total="readerChapters.length" :chapter-id="reader?.chapterId"
+                       :next-chapter-id="nextReaderChapterId"
                        :title="reader?.title || ''" :work-title="activeCard?.title || ''" :author="detail?.work?.authorName || ''" :full-access="detail?.hasFullAccess"
                        @close="reader = null" @step="stepChapter" />
-        <MessagePage :open="messageOpen" :initial-tab="messageInitialTab" :initial-session-id="messageSessionId"
+        <MessagePage v-if="mountedOverlays.message" :open="messageOpen" :initial-tab="messageInitialTab" :initial-session-id="messageSessionId"
                      @close="closeMessages" @read="refreshUnread" @leave-session="refreshAfterSession" @open-trade="openTradeFrom" />
-        <ConversationPage :open="conversationOpen" :session-id="conversationSession" @close="conversationOpen = false" @read="refreshUnread" />
-        <AccountDrawer v-model="accountOpen" :initial-tab="accountTab" @verified="realName = $event" />
+        <ConversationPage v-if="mountedOverlays.conversation" :open="conversationOpen" :session-id="conversationSession" @close="conversationOpen = false" @read="refreshUnread" />
+        <AccountDrawer v-if="mountedOverlays.account" v-model="accountOpen" :initial-tab="accountTab" @verified="realName = $event" />
       </template>
     </template>
   </div>
 </template>
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { ArrowDown, ArrowLeft, ArrowRight, Bell, ChatDotRound, Tickets } from '@element-plus/icons-vue'
 import LoadState from '../components/LoadState.vue'
-import WorkDetailPage from '../components/WorkDetailPage.vue'
-import ChapterReader from '../components/ChapterReader.vue'
-import MessagePage from '../components/MessagePage.vue'
-import ConversationPage from '../components/ConversationPage.vue'
-import AccountDrawer from '../components/AccountDrawer.vue'
-import SourcingAgentBubble from '../components/agent/SourcingAgentBubble.vue'
+import * as enterpriseApi from '../api/enterprise.js'
 import { getInfo, getToken, clearSession, isAuthFailure, logout } from '../auth.js'
+import { clearChapterCache } from '../utils/chapterCache.js'
 import { requireLogin } from '../utils/market.js'
 import { portalKey } from '../utils/portal.js'
 import { createOrderFirstPage } from '../utils/orderFirstPage.js'
@@ -121,13 +118,23 @@ import { friendlyErrorMessage } from '../utils/friendly-error.js'
 import { connectRealtime, disconnectRealtime, isRealtimeConnected, onRealtime } from '../utils/realtime-socket.js'
 import { avatarText, avatarUrl, realNameStatus, state } from '../utils/enterprise.js'
 
+const WorkDetailPage = defineAsyncComponent(() => import('../components/WorkDetailPage.vue'))
+const ChapterReader = defineAsyncComponent(() => import('../components/ChapterReader.vue'))
+const MessagePage = defineAsyncComponent(() => import('../components/MessagePage.vue'))
+const ConversationPage = defineAsyncComponent(() => import('../components/ConversationPage.vue'))
+const AccountDrawer = defineAsyncComponent(() => import('../components/AccountDrawer.vue'))
+const SourcingAgentBubble = defineAsyncComponent(() => import('../components/agent/SourcingAgentBubble.vue'))
+
 const router = useRouter()
 const railCollapsed = ref(false)
 const railToggleLabel = computed(() => railCollapsed.value ? '展开侧目录' : '收起侧目录')
 const route = useRoute()
-const api = shallowRef(null)
+const api = shallowRef(enterpriseApi)
 const user = ref(null)
-const pending = ref(true)
+const pending = ref(Boolean(getToken()))
+const blockingPending = computed(() => pending.value && !route.meta.public)
+const blockingError = computed(() => error.value && !route.meta.public ? error.value : '')
+const mountedOverlays = reactive({ detail: false, reader: false, message: false, conversation: false, account: false })
 const orderFirstPage = createOrderFirstPage(params => api.value.listOrders(params), getToken)
 const orderPageSize = useWorkPageSize(2)
 const error = ref('')
@@ -144,6 +151,10 @@ const conversationSession = ref(null)
 const activeCard = ref(null)
 const reader = ref(null)
 const readerChapters = ref([])
+const nextReaderChapterId = computed(() => {
+  if (!reader.value) return null
+  return readerChapters.value[(reader.value.index ?? -1) + 1]?.chapterId ?? null
+})
 // 顶栏铃铛汇总业务通知和交易会话，客服单独计数。
 const unread = reactive({ message: 0, chat: 0, trade: 0 })
 // 左侧目录「订单」旁的进行中数量：真实订单数，不做演示占位。
@@ -211,18 +222,26 @@ watch(() => user.value?.avatar, () => { avatarBroken.value = false })
 
 function closeMessages() { messageOpen.value = false; messageInitialTab.value = ''; messageSessionId.value = null }
 function closeAll() { closeMessages(); conversationOpen.value = false; accountOpen.value = false; activeCard.value = null; reader.value = null }
-function openWork(card) { activeCard.value = card || null }
+function openWork(card) {
+  if (card) mountedOverlays.detail = true
+  activeCard.value = card || null
+}
 function openAgentInquiry(work) {
   if (work?.workId == null) return
   router.replace({ path: '/', query: { ...route.query, workId: String(work.workId), action: 'inquiry' } })
 }
 function openMessagePage(tab = '', sessionId = null) {
   conversationOpen.value = false
+  mountedOverlays.message = true
   messageInitialTab.value = typeof tab === 'string' ? tab : ''
   messageSessionId.value = sessionId
   messageOpen.value = true
 }
-function openConversationPage(sessionId = null) { conversationSession.value = sessionId; conversationOpen.value = true }
+function openConversationPage(sessionId = null) {
+  mountedOverlays.conversation = true
+  conversationSession.value = sessionId
+  conversationOpen.value = true
+}
 // 会话走抽屉；订单 / 合同 / 询盘 / 印章走工作台 orders 整页模块，URL 可刷新可回退。
 function openTrade(panel = 'inquiry', bizId = null) {
   if (panel === 'session') {
@@ -264,17 +283,27 @@ function previewChapter(index) {
   const chapters = detail.value?.chapters || []
   const chapter = chapters[index]
   if (!chapter) return
+  mountedOverlays.reader = true
   readerChapters.value = chapters
   reader.value = { index, chapterId: chapter.chapterId, title: chapter.chapterTitle || `第 ${chapter.chapterNo || index + 1} 章` }
 }
 function stepChapter(index) { previewChapter(index) }
-async function refreshUnread() {
-  if (!user.value || !api.value) return
-  try {
-    unread.message = await api.value.unreadCount()
-    unread.chat = await api.value.chatUnreadCount()
-  } catch { /* 未读数失败不打断主流程 */ }
-  try { unread.trade = await api.value.chatUnreadCount('TRADE') } catch { /* 交易会话未读失败时保持旧值 */ }
+let unreadInFlight = null
+function refreshUnread() {
+  if (!user.value || !api.value) return Promise.resolve()
+  if (unreadInFlight) return unreadInFlight
+  unreadInFlight = Promise.allSettled([
+    api.value.unreadCount(),
+    api.value.chatUnreadCount('ADMIN'),
+    api.value.chatUnreadCount('TRADE')
+  ]).then(([msgRes, chatRes, tradeRes]) => {
+    if (msgRes.status === 'fulfilled') unread.message = msgRes.value
+    if (chatRes.status === 'fulfilled') unread.chat = chatRes.value
+    if (tradeRes.status === 'fulfilled') unread.trade = tradeRes.value
+  }).finally(() => {
+    unreadInFlight = null
+  })
+  return unreadInFlight
 }
 // 与消息中的待办使用同一个进行中订单口径，只取总数所需的一页。
 async function refreshRailOrders() {
@@ -296,11 +325,14 @@ function onInquiryCreated(result) {
 async function load() {
   const current = ++generation
   orderFirstPage.clear()
-  pending.value = true
   error.value = ''
+  if (!getToken()) {
+    user.value = null
+    pending.value = false
+    return
+  }
+  pending.value = true
   try {
-    api.value = await import('../api/enterprise.js')
-    if (!getToken()) { user.value = null; return }
     const result = await getInfo()
     if (current !== generation) return
     user.value = result.user
@@ -322,12 +354,15 @@ async function load() {
 async function leave() {
   ++generation
   orderFirstPage.clear()
+  clearChapterCache()
   try { await logout() } catch { ElMessage.warning('服务端退出未成功，已清理本地登录状态') }
   user.value = null; closeAll()
+  Object.assign(mountedOverlays, { detail: false, reader: false, message: false, conversation: false, account: false })
   await router.replace('/')
 }
 function accountCommand(command) {
   if (command === 'logout') { leave(); return }
+  mountedOverlays.account = true
   accountTab.value = command
   accountOpen.value = true
 }
@@ -335,21 +370,30 @@ function onKeydown(event) {
   if (event.key !== 'Escape') return
   reader.value = null
 }
-// 长连接在线时角标无需定时轮询：帧到达即补拉一次；断开则退回 5s 轮询。
+// 长连接在线时角标无需定时轮询：帧到达即补拉一次；断开则退回 5s 轮询；页面不可见时暂停轮询。
 let realtimeOff = []
 let unreadTimer = null
 // 浏览器里 setInterval 返回的是 number，不能像 Node 那样挂属性，间隔另存一个变量。
 let unreadCadence = 0
 function applyUnreadCadence() {
-  if (!user.value) { clearInterval(unreadTimer); unreadTimer = null; return }
+  if (!user.value || (typeof document !== 'undefined' && document.hidden)) {
+    clearInterval(unreadTimer); unreadTimer = null; unreadCadence = 0
+    return
+  }
   const wanted = isRealtimeConnected() ? 60000 : 5000
   if (unreadTimer && unreadCadence === wanted) return
   clearInterval(unreadTimer)
   unreadTimer = setInterval(refreshUnread, wanted)
   unreadCadence = wanted
 }
+function onVisibilityChange() {
+  applyUnreadCadence()
+  if (typeof document !== 'undefined' && !document.hidden && user.value) refreshUnread()
+}
 onMounted(() => {
-  load(); document.addEventListener('keydown', onKeydown)
+  load()
+  document.addEventListener('keydown', onKeydown)
+  document.addEventListener('visibilitychange', onVisibilityChange)
   watch(user, value => {
     if (value) connectRealtime(); else disconnectRealtime()
     applyUnreadCadence()
@@ -364,6 +408,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKeydown)
+  document.removeEventListener('visibilitychange', onVisibilityChange)
   realtimeOff.forEach(off => off()); realtimeOff = []
   clearInterval(unreadTimer)
   disconnectRealtime()

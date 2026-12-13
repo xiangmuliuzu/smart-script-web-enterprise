@@ -102,7 +102,7 @@ watch(() => props.modelValue, async v => {
   await Promise.all([loadContent(), loadSeals()])
   await nextTick()
   initCanvas()
-})
+}, { immediate: true })
 
 async function loadContent() {
   loading.value = true

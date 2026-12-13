@@ -11,7 +11,7 @@
       <LoadState v-if="pending || error" :pending="pending" :error="error" :retry="load" />
       <template v-else-if="work">
         <div class="work-detail-top">
-          <div class="work-detail-cover" :class="{ 'script-cover': !(cover && !coverBroken) }"><img v-if="cover && !coverBroken" :src="cover" alt="作品封面" @error="coverBroken = true"><template v-else><span class="script-slip">{{ work.title }}</span><span class="bg-glyph" aria-hidden="true">{{ avatarText(work.title) }}</span></template></div>
+          <div class="work-detail-cover" :class="{ 'script-cover': !(cover && !coverBroken) }"><img v-if="cover && !coverBroken" :src="cover" alt="作品封面" loading="lazy" decoding="async" @error="coverBroken = true"><template v-else><span class="script-slip">{{ work.title }}</span><span class="bg-glyph" aria-hidden="true">{{ avatarText(work.title) }}</span></template></div>
           <div class="work-detail-heading">
             <h2>《{{ work.title }}》</h2>
             <div class="work-detail-meta">
@@ -68,7 +68,7 @@
               <template v-else>
                 <div v-for="video in videos" :key="video.videoId" class="work-video-row">
                   <div class="work-video-cover" aria-hidden="true">
-                    <img v-if="videoCovers[video.videoId]" :src="videoCovers[video.videoId]" alt="" @error="markCoverBroken(video)">
+                    <img v-if="videoCovers[video.videoId]" :src="videoCovers[video.videoId]" alt="" loading="lazy" decoding="async" @error="markCoverBroken(video)">
                     <el-icon v-else class="work-video-placeholder"><VideoPlay /></el-icon>
                     <span v-if="videoCovers[video.videoId]" class="work-video-play"><el-icon><VideoPlay /></el-icon></span>
                   </div>
@@ -290,16 +290,26 @@ async function load() {
   pending.value = true
   error.value = ''
   coverBroken.value = false
+  // 立即并发请求作品详情、章节、分镜和视频，避免等 getWork 返回再串行发子请求
+  const workPromise = api.value.getWork(workId)
+  const storyboardPromise = api.value.listStoryboards(workId)
+    .then(result => {
+      if (run === detailRun) {
+        storyboards.value = Array.isArray(result) ? result : (result?.list || result?.rows || [])
+      }
+    })
+    .catch(() => {})
+  const chaptersPromise = loadChapters()
+  const videosPromise = loadVideos()
   try {
-    const result = await api.value.getWork(workId)
+    const result = await workPromise
     if (run !== detailRun) return
     work.value = result
-    const storyboardRequest = api.value.listStoryboards(workId).catch(() => [])
     pending.value = false
-    const [storyboardResult] = await Promise.all([storyboardRequest, loadChapters(), loadVideos()])
-    if (run === detailRun) storyboards.value = Array.isArray(storyboardResult) ? storyboardResult : (storyboardResult?.list || storyboardResult?.rows || [])
+    await Promise.allSettled([storyboardPromise, chaptersPromise, videosPromise])
   } catch (failure) {
     if (run === detailRun && !handleError(failure, { silent: true })) error.value = failure.message || '加载作品详情失败'
+    Promise.allSettled([storyboardPromise, chaptersPromise, videosPromise])
   } finally { if (run === detailRun) pending.value = false }
 }
 async function previewStoryboard(storyboard) {

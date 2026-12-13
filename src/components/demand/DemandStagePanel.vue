@@ -77,7 +77,7 @@
   </section>
 </template>
 <script setup>
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { usePortal } from '../../utils/portal.js'
 import LoadState from '../LoadState.vue'
 import PortalLayer from '../PortalLayer.vue'
@@ -100,12 +100,15 @@ const opened = reactive({})
 const tick = ref(0)
 let clockTimer = null
 let syncTimer = null
+let stagesInFlight = false
+const TERMINAL_DEMAND_STATUSES = new Set(['completed', 'failed', 'rejected', 'cancelled', 'closed'])
 
 const sorted = computed(() => stages.value.slice().sort((a, b) => a.stageOrder - b.stageOrder))
 const finalStage = computed(() => lastStageOf(sorted.value))
 const activeRound = computed(() => { void tick.value; return sorted.value.find(stage => isActiveStage(stage)) || null })
 const reviewable = computed(() => sorted.value.find(stage => stage.status === 'submitted') || null)
 const allApproved = computed(() => sorted.value.length > 0 && sorted.value.every(stage => stage.status === 'approved'))
+const isTerminal = computed(() => TERMINAL_DEMAND_STATUSES.has(props.demand?.status) || allApproved.value)
 // 查看资格与后端 selectDeliverableWorkForViewer 同口径：整单 completed + 末轮已通过。
 // 不满足时按钮只置灰不隐藏，用户才知道「最终作品」这一栏是留给谁的。
 const canViewFinal = computed(() => props.demand.status === 'completed' && finalStage.value?.status === 'approved')
@@ -114,11 +117,25 @@ const canViewFinal = computed(() => props.demand.status === 'completed' && final
 const extendAskOf = stage => formatHours((Number(stage.extendDays) || 0) * 24 + (Number(stage.extendHours) || 0))
 // 截止时间颜色跟阶段走（逾期红/临期橙/其余中性），不再无条件标红
 const dueClass = stage => ['sc-due', dueTone(stage) === 'danger' ? 'sc-danger' : dueTone(stage) === 'warn' ? 'sc-warn' : '']
-async function loadStages() {
-  pending.value = true; error.value = ''
-  try { stages.value = await api.value.demandStages(props.demand.demandId) || [] }
-  catch (failure) { error.value = failure.message || '轮次加载失败'; await handleError(failure) }
-  finally { pending.value = false }
+async function loadStages({ background = false } = {}) {
+  if (stagesInFlight) return
+  stagesInFlight = true
+  if (!background) {
+    pending.value = true
+    error.value = ''
+  }
+  try {
+    stages.value = await api.value.demandStages(props.demand.demandId) || []
+    if (background) error.value = ''
+  } catch (failure) {
+    if (!background) {
+      error.value = failure.message || '轮次加载失败'
+      await handleError(failure)
+    }
+  } finally {
+    stagesInFlight = false
+    if (!background) pending.value = false
+  }
 }
 // 正文按行分段渲染：后端已转纯文本，这里用文本插值而不是 v-html，不把创作者内容当 HTML 执行
 const chapterParagraphs = chapter => String(chapter?.content || '').split(/\n+/).map(line => line.trim()).filter(Boolean)
@@ -145,13 +162,34 @@ function openFinalWork() {
   workVisible.value = true
   loadWork(finalStage.value)
 }
+function syncTimers() {
+  clearInterval(clockTimer); clockTimer = null
+  clearInterval(syncTimer); syncTimer = null
+  if (isTerminal.value || (typeof document !== 'undefined' && document.hidden)) return
+  clockTimer = setInterval(() => { tick.value++ }, 60000)
+  // 验收在平台侧进行，本页没有本地动作可推动状态，定时静默同步轮次与审核结论（不置 pending 避免白屏闪烁）
+  syncTimer = setInterval(() => {
+    if (isTerminal.value || (typeof document !== 'undefined' && document.hidden)) { syncTimers(); return }
+    loadStages({ background: true })
+  }, 30000)
+}
+function onVisibilityChange() {
+  syncTimers()
+  if (typeof document !== 'undefined' && !document.hidden && !isTerminal.value) {
+    loadStages({ background: true })
+  }
+}
+watch(isTerminal, syncTimers)
 onMounted(async () => {
   await loadStages()
-  clockTimer = setInterval(() => { tick.value++ }, 60000)
-  // 验收在平台侧进行，本页没有本地动作可推动状态，定时同步轮次与审核结论
-  syncTimer = setInterval(loadStages, 30000)
+  document.addEventListener('visibilitychange', onVisibilityChange)
+  syncTimers()
 })
-onUnmounted(() => { clearInterval(clockTimer); clearInterval(syncTimer) })
+onUnmounted(() => {
+  document.removeEventListener('visibilitychange', onVisibilityChange)
+  clearInterval(clockTimer)
+  clearInterval(syncTimer)
+})
 </script>
 <style scoped>
 .stage-panel { margin-top: 16px }

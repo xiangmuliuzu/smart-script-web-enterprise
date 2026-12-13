@@ -5,8 +5,10 @@
       <input v-model="keyword" class="filter-input" type="search" aria-label="搜索版权材料" placeholder="搜索作品名 / 卖家 / 材料名称" @keyup.enter="reload">
     </Teleport>
     <div class="copyright-tab-body">
-      <DeliveryPanel v-if="tab === 'delivery'" ref="deliveryRef" :filter-target="filterTarget" />
-      <div v-else class="copyright-panel">
+      <KeepAlive :max="6">
+        <DeliveryPanel v-if="tab === 'delivery'" key="delivery" ref="deliveryRef" :filter-target="filterTarget" />
+      </KeepAlive>
+      <div v-if="tab !== 'delivery'" class="copyright-panel">
         <LoadState :pending="pending" :error="error" :retry="load" />
         <div v-if="!pending && !error && !rows.length" class="load-state">
           <p>暂无版权材料</p>
@@ -15,7 +17,7 @@
         <div v-if="rows.length" class="copyright-grid" :class="{ 'copyright-grid-paged': total > pageSize }">
           <div v-for="item in rows" :key="item.fileId" class="copyright-card">
             <div class="copyright-cover">
-              <img v-if="item.workCover" :src="coverUrl(item.workCover)" alt="" />
+              <img v-if="item.workCover" :src="coverUrl(item.workCover)" alt="" loading="lazy" decoding="async" />
               <span v-else class="glyph">{{ (item.workTitle || '版').slice(0, 1) }}</span>
             </div>
             <div class="copyright-body">
@@ -71,7 +73,7 @@
 </template>
 
 <script setup>
-import { nextTick, ref, watch } from 'vue'
+import { nextTick, onActivated, onBeforeUnmount, onDeactivated, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import PortalLayer from '../../components/PortalLayer.vue'
 import PortalTabs from '../../components/PortalTabs.vue'
@@ -109,9 +111,9 @@ const previewKind = ref('other')
 
 const coverUrl = raw => avatarUrl(raw) || raw
 
-async function load() {
+async function load({ silent = false } = {}) {
   const request = ++pageRequest
-  pending.value = true
+  if (!silent || !rows.value.length) pending.value = true
   error.value = ''
   try {
     const result = await api.value.listBuyerCopyrights({
@@ -143,9 +145,17 @@ watch(keyword, () => {
   keywordTimer = setTimeout(reload, 300)
 })
 
+let deactivated = false
 watch(tab, value => {
   if (value === 'materials' && !rows.value.length && !pending.value) load()
 })
+onDeactivated(() => { deactivated = true })
+onActivated(() => {
+  if (!deactivated) return
+  deactivated = false
+  if (tab.value === 'materials' && rows.value.length) load({ silent: true })
+})
+onBeforeUnmount(() => { clearTimeout(keywordTimer) })
 
 async function openPreview(item) {
   previewTitle.value = `版权详情 · ${item.fileName || '#' + item.fileId}`

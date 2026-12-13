@@ -2,8 +2,20 @@ import { portal } from './portal.js'
 import { friendlyErrorMessage, networkErrorMessage } from './utils/friendly-error.js'
 
 const BASE_API = import.meta.env?.VITE_APP_BASE_API || '/dev-api'
+const inFlightGets = new Map()
+const getCache = new Map()
+const MAX_GET_CACHE_ENTRIES = 100
+
+export function clearRequestCache() {
+  getCache.clear()
+  inFlightGets.clear()
+}
+
 export const getToken = () => localStorage.getItem(portal.tokenKey) || ''
-export const clearSession = () => localStorage.removeItem(portal.tokenKey)
+export const clearSession = () => {
+  localStorage.removeItem(portal.tokenKey)
+  clearRequestCache()
+}
 export function isAuthFailure(error) {
   return error?.status === 401 || [401, 40100, 40301].includes(error?.code)
 }
@@ -28,34 +40,112 @@ export function assertUser(user) {
   }
   return user
 }
-export async function request(path, { method = 'GET', body, authenticated = true } = {}) {
+function combineAbortSignals(timeoutMs, externalSignal) {
+  const timeoutSignal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+    ? AbortSignal.timeout(timeoutMs)
+    : undefined
+  if (!externalSignal) return { signal: timeoutSignal, cleanup: null }
+  if (!timeoutSignal) return { signal: externalSignal, cleanup: null }
+  if (typeof AbortSignal.any === 'function') {
+    return { signal: AbortSignal.any([timeoutSignal, externalSignal]), cleanup: null }
+  }
+  const controller = new AbortController()
+  const onAbort = () => controller.abort(externalSignal.aborted ? externalSignal.reason : timeoutSignal.reason)
+  if (externalSignal.aborted || timeoutSignal.aborted) {
+    onAbort()
+    return { signal: controller.signal, cleanup: null }
+  }
+  externalSignal.addEventListener('abort', onAbort, { once: true })
+  timeoutSignal.addEventListener('abort', onAbort, { once: true })
+  return {
+    signal: controller.signal,
+    cleanup() {
+      externalSignal.removeEventListener('abort', onAbort)
+      timeoutSignal.removeEventListener('abort', onAbort)
+    }
+  }
+}
+
+function setGetCache(key, value, ttlMs) {
+  if (getCache.has(key)) getCache.delete(key)
+  else if (getCache.size >= MAX_GET_CACHE_ENTRIES) {
+    const oldest = getCache.keys().next().value
+    if (oldest !== undefined) getCache.delete(oldest)
+  }
+  getCache.set(key, { value, expiresAt: Date.now() + ttlMs })
+}
+
+export async function request(path, { method = 'GET', body, authenticated = true, signal, cacheTtlMs = 0, dedupe = true } = {}) {
+  const upperMethod = String(method || 'GET').toUpperCase()
+  const isGet = upperMethod === 'GET'
   const token = authenticated ? getToken() : ''
-  const headers = { Accept: 'application/json' }
-  // 头像上传走 FormData，不能设置 Content-Type（边界由浏览器补），上传耗时也更长。
-  const multipart = typeof FormData !== 'undefined' && body instanceof FormData
-  if (body !== undefined && !multipart) headers['Content-Type'] = 'application/json'
-  if (token) headers.Authorization = 'Bearer ' + token
-  let response
-  let result
-  try {
-    response = await fetch(BASE_API + path, { method, headers, body: body === undefined ? undefined : multipart ? body : JSON.stringify(body), signal: AbortSignal.timeout(multipart ? 60000 : 15000) })
-    result = await response.json().catch(() => null)
-  } catch (failure) {
-    throw new Error(networkErrorMessage(failure))
+  const cacheKey = isGet ? `${token || 'anon'}|${path}` : ''
+
+  if (isGet && cacheTtlMs > 0) {
+    const cached = getCache.get(cacheKey)
+    if (cached && cached.expiresAt > Date.now()) return cached.value
+    if (cached) getCache.delete(cacheKey)
   }
-  if (!response.ok || ![200, 0].includes(result?.code)) {
-    const error = new Error(friendlyErrorMessage({
-      status: response.status,
-      code: result?.code,
-      message: result?.msg || result?.message
-    }))
-    error.status = response.status
-    error.code = result?.code
-    if (authenticated && getToken() === token && isAuthFailure(error)) clearSession()
-    throw error
+
+  // 仅对不带外部 signal 的 GET 请求做并发去重，避免调用方取消影响其他复用者。
+  if (isGet && dedupe && !signal && inFlightGets.has(cacheKey)) {
+    return inFlightGets.get(cacheKey)
   }
-  // 若依认证返回 token/user/roles/permissions 顶层字段，不能只解包 data。
-  return result
+
+  const execute = async () => {
+    const headers = { Accept: 'application/json' }
+    // 头像上传走 FormData，不能设置 Content-Type（边界由浏览器补），上传耗时也更长。
+    const multipart = typeof FormData !== 'undefined' && body instanceof FormData
+    if (body !== undefined && !multipart) headers['Content-Type'] = 'application/json'
+    if (token) headers.Authorization = 'Bearer ' + token
+    const { signal: combinedSignal, cleanup } = combineAbortSignals(multipart ? 60000 : 15000, signal)
+    let response
+    let result
+    try {
+      response = await fetch(BASE_API + path, {
+        method: upperMethod,
+        headers,
+        body: body === undefined ? undefined : multipart ? body : JSON.stringify(body),
+        signal: combinedSignal
+      })
+      result = await response.json().catch(() => null)
+    } catch (failure) {
+      if (signal?.aborted) {
+        const abortError = new Error('请求已取消')
+        abortError.name = 'AbortError'
+        abortError.aborted = true
+        throw abortError
+      }
+      throw new Error(networkErrorMessage(failure))
+    } finally {
+      cleanup?.()
+    }
+    if (!response.ok || ![200, 0].includes(result?.code)) {
+      const error = new Error(friendlyErrorMessage({
+        status: response.status,
+        code: result?.code,
+        message: result?.msg || result?.message
+      }))
+      error.status = response.status
+      error.code = result?.code
+      if (authenticated && getToken() === token && isAuthFailure(error)) clearSession()
+      throw error
+    }
+    if (isGet && cacheTtlMs > 0 && (!authenticated || getToken() === token)) {
+      setGetCache(cacheKey, result, cacheTtlMs)
+    }
+    // 若依认证返回 token/user/roles/permissions 顶层字段，不能只解包 data。
+    return result
+  }
+
+  if (isGet && dedupe && !signal) {
+    const pending = execute().finally(() => {
+      if (inFlightGets.get(cacheKey) === pending) inFlightGets.delete(cacheKey)
+    })
+    inFlightGets.set(cacheKey, pending)
+    return pending
+  }
+  return execute()
 }
 /** PC 门户在服务端登记的设备标识：注册 / 发码都要求 deviceId，Web 端固定一个即可。 */
 const PC_DEVICE_ID = 'pc-web'

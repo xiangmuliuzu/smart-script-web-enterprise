@@ -147,15 +147,18 @@ async function load() {
   } finally { pending.value = false }
 }
 let messageRequest = 0
+let messagesInFlight = false
 let loadedSession = null
 watch(messagesBox, box => { if (box) box.scrollTop = box.scrollHeight }, { flush: 'post' })
 
-async function loadMessages(forceBottom = false) {
+async function loadMessages(forceBottom = false, { background = false } = {}) {
   const id = activeId.value
+  if (!id) return
+  if (background && (messagesInFlight || (typeof document !== 'undefined' && document.hidden))) return
   const version = ++messageRequest
   const switched = loadedSession !== id
   if (switched) messages.value = []
-  if (!id) return
+  messagesInFlight = true
   try {
     const rows = await api.value.listChatMessages(id)
     if (version !== messageRequest || id !== activeId.value) return
@@ -169,6 +172,8 @@ async function loadMessages(forceBottom = false) {
     }
   } catch {
     if (version === messageRequest && switched) messages.value = []
+  } finally {
+    if (version === messageRequest) messagesInFlight = false
   }
 }
 async function startChat() {
@@ -234,7 +239,13 @@ const POLL_DISCONNECTED_MS = 5000
 let realtimeOff = []
 function restartPoll() {
   clearInterval(poll)
-  poll = props.open ? setInterval(() => { loadMessages() }, isRealtimeConnected() ? POLL_CONNECTED_MS : POLL_DISCONNECTED_MS) : null
+  poll = props.open && !(typeof document !== 'undefined' && document.hidden)
+    ? setInterval(() => { loadMessages(false, { background: true }) }, isRealtimeConnected() ? POLL_CONNECTED_MS : POLL_DISCONNECTED_MS)
+    : null
+}
+function onVisibilityChange() {
+  restartPoll()
+  if (props.open && typeof document !== 'undefined' && !document.hidden) loadMessages(false, { background: true })
 }
 // 会话打开期间保持刷新；sessionId 变化（例如从另一个询盘点「打开沟通」）也要重新选会话。
 watch([() => props.open, () => props.sessionId], ([open]) => {
@@ -242,13 +253,14 @@ watch([() => props.open, () => props.sessionId], ([open]) => {
   restartPoll()
 }, { immediate: true })
 onMounted(() => {
+  document.addEventListener('visibilitychange', onVisibilityChange)
   realtimeOff = [
     onRealtime('connected', restartPoll),
     onRealtime('disconnected', restartPoll),
-    onRealtime('reconnect', () => { load(); loadMessages() }),
+    onRealtime('reconnect', () => { if (props.open) { load(); loadMessages() } }),
     onRealtime('chat', frame => { if (!props.open) return; if (frame?.sessionId && String(frame.sessionId) !== String(activeId.value)) load(); else loadMessages() })
   ]
 })
-onBeforeUnmount(() => { realtimeOff.forEach(off => off()); realtimeOff = []; clearInterval(poll) })
+onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisibilityChange); realtimeOff.forEach(off => off()); realtimeOff = []; clearInterval(poll) })
 </script>
 <style scoped src="../assets/styles/platform-chat.css"></style>

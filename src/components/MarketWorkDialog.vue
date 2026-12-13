@@ -42,7 +42,7 @@
           <h3>章节目录</h3>
           <span>{{ hasFullAccess ? '已获阅读权限' : '试读范围由作者与平台配置' }}</span>
         </div>
-        <LoadState v-if="chaptersError" :error="chaptersError" :retry="load" />
+        <LoadState v-if="chaptersPending || chaptersError" :pending="chaptersPending" :error="chaptersError" :retry="loadChapters" />
         <div v-else class="market-chapters">
           <button
             v-for="chapter in chapters"
@@ -58,7 +58,7 @@
         <div class="storyboard-heading">
           <h3>分镜目录</h3>
         </div>
-        <LoadState v-if="storyboardsError" :error="storyboardsError" :retry="loadStoryboards" />
+        <LoadState v-if="storyboardsPending || storyboardsError" :pending="storyboardsPending" :error="storyboardsError" :retry="loadStoryboards" />
         <div v-else class="market-storyboards">
           <button
             v-for="storyboard in storyboards"
@@ -77,11 +77,11 @@
         <div class="storyboard-heading">
           <h3>作品视频</h3>
         </div>
-        <LoadState v-if="videosError" :error="videosError" :retry="loadVideos" />
+        <LoadState v-if="videosPending || videosError" :pending="videosPending" :error="videosError" :retry="loadVideos" />
         <div v-else class="market-videos">
           <button v-for="video in videos" :key="video.videoId" type="button" @click="openVideo(video)">
             <span class="market-video-cover" aria-hidden="true">
-              <img v-if="videoCovers[video.videoId]" :src="videoCovers[video.videoId]" alt="" @error="markCoverBroken(video)">
+              <img v-if="videoCovers[video.videoId]" :src="videoCovers[video.videoId]" alt="" loading="lazy" decoding="async" @error="markCoverBroken(video)">
               <el-icon v-else><VideoPlay /></el-icon>
               <el-icon v-if="videoCovers[video.videoId]" class="market-video-badge"><VideoPlay /></el-icon>
             </span>
@@ -295,6 +295,7 @@ import LoadState from './LoadState.vue'
 import { usePortal } from '../utils/portal.js'
 import { asList, mediaUrl, storyboardReadLabel } from '../utils/enterprise.js'
 import { applyScrollRatio, loadReadPosition, saveReadPosition, scrollRatioOf } from '../utils/readPosition.js'
+import { getCachedChapter, scheduleChapterPrefetch, setCachedChapter } from '../utils/chapterCache.js'
 import { requireLogin, inquiryPayload, workGenre, tierPrices, hasTierPricing, workPriceText, canBuyNow, directBuyAmount, tierBudgetText, formatYuan } from '../utils/market.js'
 const props = defineProps({ workId: [Number, String], initialAction: String })
 const emit = defineEmits(['close', 'created'])
@@ -306,8 +307,11 @@ const work = ref(null),
   storyboards = ref([]),
   loading = ref(false),
   error = ref(''),
+  chaptersPending = ref(false),
   chaptersError = ref(''),
-  storyboardsError = ref('')
+  storyboardsPending = ref(false),
+  storyboardsError = ref(''),
+  videosPending = ref(false)
 const readerOpen = ref(false),
   chapterReader = ref(null),
   selectedChapter = ref(null),
@@ -369,6 +373,8 @@ let loadRun = 0,
   readRun = 0,
   storyboardReadRun = 0,
   copyrightRun = 0
+let chapterAbort = null
+let cancelPrefetch = null
 function canReadChapter(chapter) {
   return Boolean(chapter?.chapterId) && chapter.readable !== false
 }
@@ -413,8 +419,11 @@ async function load() {
   const run = ++loadRun
   loading.value = true
   error.value = ''
+  chaptersPending.value = true
   chaptersError.value = ''
+  storyboardsPending.value = true
   storyboardsError.value = ''
+  videosPending.value = true
   videosError.value = ''
   chapters.value = []
   hasFullAccess.value = false
@@ -423,49 +432,104 @@ async function load() {
   brokenCoverIds.value = new Set()
   work.value = null
   const id = props.workId
+  const shouldPrecheckCopyright = props.initialAction === 'inquiry' && Boolean(user.value)
+  const workPromise = api.value.getWork(id)
+  const chaptersPromise = api.value.listChapters(id)
+  const storyboardsPromise = api.value.listStoryboards(id)
+  const videosPromise = api.value.listWorkVideos(id)
+  const copyrightPromise = shouldPrecheckCopyright
+    ? api.value.getWorkCopyrightStatus(id)
+    : null
+
+  // 独立逐项落地，让章节、分镜与视频按各自完成顺序渐进渲染
+  const settleChapters = chaptersPromise.then(
+    (result) => {
+      if (run !== loadRun) return
+      hasFullAccess.value = result?.unlocked === true || result?.accessScope === 'full'
+      chapters.value = asList(result)
+      chaptersPending.value = false
+    },
+    (failure) => {
+      if (run !== loadRun) return
+      chaptersError.value = failure.message
+      chaptersPending.value = false
+    }
+  )
+  const settleStoryboards = storyboardsPromise.then(
+    (list) => {
+      if (run !== loadRun) return
+      storyboards.value = asList(list)
+      storyboardsPending.value = false
+    },
+    (failure) => {
+      if (run !== loadRun) return
+      storyboardsError.value = failure.message
+      storyboardsPending.value = false
+    }
+  )
+  const settleVideos = videosPromise.then(
+    (list) => {
+      if (run !== loadRun) return
+      videos.value = asList(list)
+      videosPending.value = false
+    },
+    (failure) => {
+      if (run !== loadRun) return
+      videosError.value = failure.message
+      videosPending.value = false
+    }
+  )
+
   try {
-    const detail = await api.value.getWork(id)
+    const detail = await workPromise
     if (run !== loadRun) return
     work.value = detail
     const pricedTiers = tierPrices(detail).filter((tier) => tier.price != null && tier.price > 0)
     const firstTier = tierPrices(detail)[0]?.key || 'non_exclusive'
     form.licenseType = firstTier
     buyLicense.value = pricedTiers[0]?.key || firstTier
-    try {
-      const result = await api.value.listChapters(id)
-      if (run === loadRun) {
-        hasFullAccess.value = result?.unlocked === true || result?.accessScope === 'full'
-        chapters.value = asList(result)
-      }
-    } catch (failure) {
-      if (run === loadRun) chaptersError.value = failure.message
+    loading.value = false
+    if (props.initialAction === 'inquiry') {
+      await startInquiry(copyrightPromise)
     }
-    try {
-      const list = await api.value.listStoryboards(id)
-      if (run === loadRun) storyboards.value = asList(list)
-    } catch (failure) {
-      if (run === loadRun) storyboardsError.value = failure.message
-    }
-    try {
-      const list = await api.value.listWorkVideos(id)
-      if (run === loadRun) videos.value = asList(list)
-    } catch (failure) {
-      if (run === loadRun) videosError.value = failure.message
-    }
-    if (run === loadRun && props.initialAction === 'inquiry') await startInquiry()
   } catch (failure) {
-    if (run === loadRun) error.value = failure.message
+    if (run === loadRun) {
+      error.value = failure.message
+      loading.value = false
+    }
   } finally {
-    if (run === loadRun) loading.value = false
+    await Promise.allSettled([
+      settleChapters,
+      settleStoryboards,
+      settleVideos,
+      ...(copyrightPromise ? [copyrightPromise] : [])
+    ])
+  }
+}
+async function loadChapters() {
+  if (!props.workId) return
+  chaptersPending.value = true
+  chaptersError.value = ''
+  try {
+    const result = await api.value.listChapters(props.workId)
+    hasFullAccess.value = result?.unlocked === true || result?.accessScope === 'full'
+    chapters.value = asList(result)
+  } catch (failure) {
+    chaptersError.value = failure.message
+  } finally {
+    chaptersPending.value = false
   }
 }
 async function loadStoryboards() {
   if (!props.workId) return
+  storyboardsPending.value = true
   storyboardsError.value = ''
   try {
     storyboards.value = asList(await api.value.listStoryboards(props.workId))
   } catch (failure) {
     storyboardsError.value = failure.message
+  } finally {
+    storyboardsPending.value = false
   }
 }
 const videoDuration = seconds => {
@@ -481,11 +545,14 @@ const videoMeta = video => [video?.chapterTitle, videoDuration(video?.durationSe
 const markCoverBroken = video => { brokenCoverIds.value = new Set([...brokenCoverIds.value, video.videoId]) }
 async function loadVideos() {
   if (!props.workId) return
+  videosPending.value = true
   videosError.value = ''
   try {
     videos.value = asList(await api.value.listWorkVideos(props.workId))
   } catch (failure) {
     videosError.value = failure.message
+  } finally {
+    videosPending.value = false
   }
 }
 function openVideo(video) {
@@ -518,31 +585,78 @@ function restoreReaderPosition(chapter) {
     else apply()
   })
 }
-watch(readerOpen, open => { if (!open) saveReaderPosition(selectedChapter.value, true) })
+watch(readerOpen, open => {
+  if (!open) {
+    saveReaderPosition(selectedChapter.value, true)
+    chapterAbort?.abort()
+    chapterAbort = null
+    cancelPrefetch?.()
+    cancelPrefetch = null
+  }
+})
+
+function formatChapterHtml(result) {
+  const text = String(result?.content || '')
+  return (
+    result?.formattedContent ||
+    text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>')
+  )
+}
+
+function prefetchFollowingChapter() {
+  cancelPrefetch?.()
+  cancelPrefetch = null
+  const following = nextChapter.value
+  if (!readerOpen.value || !following?.chapterId) return
+  cancelPrefetch = scheduleChapterPrefetch(
+    (id, opts) => api.value.getChapter(id, opts),
+    following.chapterId
+  )
+}
 
 async function readChapter(chapter) {
   if (!canReadChapter(chapter)) return
   saveReaderPosition(selectedChapter.value, true)
+  chapterAbort?.abort()
+  chapterAbort = null
+  cancelPrefetch?.()
+  cancelPrefetch = null
   const run = ++readRun
   selectedChapter.value = chapter
   readerOpen.value = true
-  reading.value = true
   readError.value = ''
+
+  const cached = getCachedChapter(chapter.chapterId)
+  if (cached) {
+    reading.value = false
+    content.value = formatChapterHtml(cached)
+    if (content.value) restoreReaderPosition(chapter)
+    prefetchFollowingChapter()
+    return
+  }
+
+  reading.value = true
   content.value = ''
+  const controller = typeof AbortController === 'function' ? new AbortController() : null
+  chapterAbort = controller
   try {
-    const result = await api.value.getChapter(chapter.chapterId)
+    const result = await api.value.getChapter(
+      chapter.chapterId,
+      controller ? { signal: controller.signal } : undefined
+    )
     if (run !== readRun) return
     if (result?.readable === false) {
       readError.value = '当前账号无法阅读此章节。'
       return
     }
-    const text = String(result?.content || '')
-    content.value =
-      result?.formattedContent ||
-      text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>')
+    setCachedChapter(chapter.chapterId, result)
+    content.value = formatChapterHtml(result)
+    prefetchFollowingChapter()
   } catch (failure) {
-    if (run === readRun) readError.value = failure.message
+    if (failure?.aborted || failure?.name === 'AbortError' || run !== readRun) return
+    readError.value = failure.message
   } finally {
+    if (chapterAbort === controller) chapterAbort = null
     if (run === readRun) {
       reading.value = false
       if (content.value) restoreReaderPosition(chapter)
@@ -571,12 +685,12 @@ async function readStoryboard(storyboard) {
     if (run === storyboardReadRun) storyboardReading.value = false
   }
 }
-async function loadCopyright() {
+async function loadCopyright(prefetched = null) {
   const run = ++copyrightRun
   checking.value = true
   copyrightError.value = ''
   try {
-    const status = await api.value.getWorkCopyrightStatus(props.workId)
+    const status = await (prefetched || api.value.getWorkCopyrightStatus(props.workId))
     if (run === copyrightRun) copyrighted.value = status === true
   } catch (failure) {
     if (run === copyrightRun) copyrightError.value = failure.message
@@ -584,7 +698,7 @@ async function loadCopyright() {
     if (run === copyrightRun) checking.value = false
   }
 }
-async function startInquiry() {
+async function startInquiry(prefetchedCopyright = null) {
   const redirect = '/?workId=' + encodeURIComponent(props.workId) + '&action=inquiry'
   if (!(await requireLogin(router, '发起询盘', redirect))) return
   if (work.value?.authorId != null && String(work.value.authorId) === String(user.value?.userId)) {
@@ -596,7 +710,7 @@ async function startInquiry() {
   Object.assign(form, { licenseType: firstTier, intendedUse: '', budget: tierBudgetText(work.value, firstTier), message: '' })
   submitError.value = ''
   inquiryOpen.value = true
-  await loadCopyright()
+  await loadCopyright(prefetchedCopyright)
 }
 async function startDirectBuy() {
   const redirect = '/?workId=' + encodeURIComponent(props.workId) + '&action=buy'
@@ -652,6 +766,10 @@ watch(
   (id) => {
     ++readRun
     ++copyrightRun
+    chapterAbort?.abort()
+    chapterAbort = null
+    cancelPrefetch?.()
+    cancelPrefetch = null
     readerOpen.value = false
     storyboardReaderOpen.value = false
     videoPlayerOpen.value = false
@@ -665,6 +783,10 @@ onBeforeUnmount(() => {
   ++loadRun
   ++readRun
   ++copyrightRun
+  chapterAbort?.abort()
+  chapterAbort = null
+  cancelPrefetch?.()
+  cancelPrefetch = null
 })
 </script>
 <style scoped>

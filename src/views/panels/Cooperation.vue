@@ -14,7 +14,7 @@
                           @update:page="inquiryPageNum = $event; loadInquiries()">
           <div v-for="inq in inquiries" :key="inq.inquiryId" class="order-card" :class="{ 'flash-focus': String(inq.inquiryId) === String(highlightInquiryId) }" :data-focus="'inquiry-' + inq.inquiryId">
             <div class="order-cover">
-              <img v-if="inq.workCover" :src="coverUrl(inq.workCover)" alt="" />
+              <img v-if="inq.workCover" :src="coverUrl(inq.workCover)" alt="" loading="lazy" decoding="async" />
               <span v-else class="glyph">{{ (inq.workTitle || '询').slice(0, 1) }}</span>
             </div>
             <div class="order-body">
@@ -72,7 +72,7 @@
                 <button v-if="canAcceptLatest" class="btn sm" @click="doAcceptLatestQuote">接受</button>
                 <span v-else-if="latestQuote && ['pending','pending_seller'].includes(latestQuote.status)" class="cost" style="font-size:12px">等待对方确认</span>
                 <span v-else-if="quoteAccepted" class="neg-deal">✓ 已成交</span>
-                <button v-if="quoteHistory.length > 1" type="button" class="btn sm quiet neg-order-btn" :aria-expanded="quoteHistoryOpen" @click="quoteHistoryOpen = !quoteHistoryOpen">报价历史（{{ historyTotal }}）</button>
+                <button v-if="latestQuote || quoteHistory.length > 1" type="button" class="btn sm quiet neg-order-btn" :aria-expanded="quoteHistoryOpen" @click="toggleQuoteHistory">{{ historyTotal ? `报价历史（${historyTotal}）` : '报价历史' }}</button>
               </div>
               <button v-if="historyError" type="button" class="btn sm quiet" @click="loadQuoteHistory()">报价历史加载失败，重试</button>
               <div v-if="quoteHistoryOpen && quoteHistory.length" class="quote-history">
@@ -205,25 +205,25 @@
         <div><button type="button" class="btn ghost" :disabled="paymentDirectBusy" @click="directPayPayment">跳过支付（测试直付）</button></div>
       </div>
     </el-dialog>
-    <ContractSignDialog v-model="orderSignVisible" :contract="orderContract" :user-id="userId" @signed="reloadOrderContract" />
+    <ContractSignDialog v-if="orderSignVisible" v-model="orderSignVisible" :contract="orderContract" :user-id="userId" @signed="reloadOrderContract" />
   </PortalLayer>
 </template>
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onActivated, onDeactivated, onMounted, onUnmounted, ref, useId, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
-import QRCode from 'qrcode'
 import PortalLayer from '../../components/PortalLayer.vue'
 import LoadState from '../../components/LoadState.vue'
 import TradeRecordPager from '../../components/TradeRecordPager.vue'
 import { useWorkPageSize } from '../../utils/workPageSize.js'
-import ContractPanel from '../../components/trade/ContractPanel.vue'
-import ContractSignDialog from '../../components/trade/ContractSignDialog.vue'
 import TradeTemplatePanel from '../../components/trade/TradeTemplatePanel.vue'
 import { usePortal } from '../../utils/portal.js'
 import { isRealtimeConnected, onRealtime } from '../../utils/realtime-socket.js'
 import { chatTimeline } from '../../utils/chatTime.js'
 import { avatarUrl, contractHtml, contractMoney, dateText, asList, downloadProfileFile } from '../../utils/enterprise.js'
+
+const ContractPanel = defineAsyncComponent(() => import('../../components/trade/ContractPanel.vue'))
+const ContractSignDialog = defineAsyncComponent(() => import('../../components/trade/ContractSignDialog.vue'))
 
 const props = defineProps({ modelValue: Boolean, initialTab: String, initialSessionId: [String, Number], focusTab: String, focusId: [String, Number], filterTarget: Object, embedded: Boolean })
 const emit = defineEmits(['update:modelValue', 'clear-focus', 'update:tab'])
@@ -272,9 +272,9 @@ const inquiryTotal = ref(0)
 const pageSize = useWorkPageSize(2)
 
 let inquiryRequest = 0
-async function loadInquiries() {
+async function loadInquiries({ silent = false } = {}) {
   const request = ++inquiryRequest
-  inquiryPending.value = true
+  if (!silent || !inquiries.value.length) inquiryPending.value = true
   inquiryError.value = ''
   try {
     const params = { pageNum: inquiryPageNum.value, pageSize: pageSize.value }
@@ -391,8 +391,9 @@ const filteredSessions = computed(() => {
     || String(s.lastMessage || '').toLowerCase().includes(kw))
 })
 
-async function loadTradeSessions() {
-  sessionListPending.value = true; sessionListError.value = ''
+async function loadTradeSessions({ silent = false } = {}) {
+  if (!silent || !sessions.value.length) sessionListPending.value = true
+  sessionListError.value = ''
   try {
     const result = await api.value.listTradeSessions()
     sessions.value = asList(result)
@@ -439,18 +440,23 @@ async function selectSession(s) {
   chatLoading.value = true
   chatError.value = ''
   lastMsgId = 0
-  if (s.inquiryId) {
-    const inquiry = await api.value.getInquiry(s.inquiryId).catch(() => null)
-    if (version !== sessionVersion || disposed) return
-    sessionInquiry.value = inquiry
-  }
-  await loadChatMessages()
-  if (version !== sessionVersion || disposed) return
-  await loadLatestQuote()
-  if (version !== sessionVersion || disposed) return
+  // 后台异步标为已读，不阻塞聊天记录渲染
   if (s.unread) {
-    try { await api.value.readChatSession(s.sessionId); s.unread = 0; await refreshUnread() } catch { /* 保留未读状态供后续重试 */ }
+    api.value.readChatSession(s.sessionId)
+      .then(() => { s.unread = 0; return refreshUnread() })
+      .catch(() => { /* 保留未读状态供后续重试 */ })
   }
+  const tasks = [
+    s.inquiryId
+      ? api.value.getInquiry(s.inquiryId).then(inquiry => {
+        if (version === sessionVersion && !disposed) sessionInquiry.value = inquiry
+      }).catch(() => null)
+      : Promise.resolve(),
+    loadChatMessages(),
+    s.inquiryId ? loadLatestQuote() : Promise.resolve()
+  ]
+  await Promise.allSettled(tasks)
+  if (version !== sessionVersion || disposed) return
   await nextTick()
   if (version !== sessionVersion || disposed) return
   scrollChatBottom()
@@ -499,6 +505,7 @@ const templateVisible = ref(false)
 const chatInput = ref('')
 const chatSending = ref(false)
 let chatPollTimer = null
+let chatPollInFlight = false
 let lastMsgId = 0
 
 const negAmountYuan = computed(() => {
@@ -614,7 +621,8 @@ async function loadChatMessages() {
 /** 增量拉取新消息（仅追加，不替换旧消息，避免闪烁） */
 async function pollNewMessages() {
   const version = sessionVersion
-  if (!chatSessionId.value) return
+  if (!chatSessionId.value || chatPollInFlight || (typeof document !== 'undefined' && document.hidden)) return
+  chatPollInFlight = true
   try {
     const msgs = await api.value.listChat(chatSessionId.value)
     if (version !== sessionVersion || disposed) return
@@ -630,6 +638,13 @@ async function pollNewMessages() {
       if (atBottom) await nextTick(), scrollChatBottom()
     }
   } catch { /* 轮询失败静默忽略 */ }
+  finally { chatPollInFlight = false }
+}
+function toggleQuoteHistory() {
+  quoteHistoryOpen.value = !quoteHistoryOpen.value
+  if (quoteHistoryOpen.value && (!quoteHistory.value.length || historyError.value)) {
+    loadQuoteHistory()
+  }
 }
 async function loadLatestQuote() {
   const inqId = activeSessionInquiryId.value
@@ -641,7 +656,7 @@ async function loadLatestQuote() {
     if (request !== quoteRequest || disposed || activeSessionInquiryId.value !== inqId) return
     latestQuote.value = quote
     quoteState.value = 'ready'
-    await loadQuoteHistory()
+    if (quoteHistoryOpen.value) await loadQuoteHistory()
   } catch {
     if (request === quoteRequest && !disposed) quoteState.value = 'error'
   }
@@ -668,7 +683,7 @@ function scrollChatBottom() {
 }
 function startChatPoll() {
   stopChatPoll()
-  if (disposed || !chatSessionId.value || tab.value !== 'session') return
+  if (disposed || !chatSessionId.value || tab.value !== 'session' || (typeof document !== 'undefined' && document.hidden)) return
   // 长连接在线时增量轮询只作兜底（60s）；连接不可用时退回 5s。
   const delay = isRealtimeConnected() ? 60000 : 5000
   chatPollTimer = setInterval(() => { if (chatSessionId.value && tab.value === 'session') pollNewMessages() }, delay)
@@ -678,13 +693,13 @@ function stopChatPoll() {
 }
 
 /** 定型文已发出：追加消息并刷新最新报价。 */
-async function onTemplateSent(msg) {
+async function onTemplateSent(msg, { refreshQuote = true } = {}) {
   if (msg) {
     chatMessages.value.push(msg)
     const id = msg.messageId || msg.msgId
     if (id > lastMsgId) lastMsgId = id
   }
-  await loadLatestQuote()
+  if (refreshQuote) await loadLatestQuote()
   await nextTick()
   scrollChatBottom()
 }
@@ -728,7 +743,7 @@ async function sendFreeText() {
       if (!msg) throw new Error('发送响应不完整，请刷新会话确认')
       chatInput.value = ''
       chatQuoting.value = null
-      await onTemplateSent(msg)
+      await onTemplateSent(msg, { refreshQuote: false })
     } else {
       ElMessage.success('议价已发送')
     }
@@ -798,11 +813,11 @@ function prefetchNextOrderPage(params, lastPage, request) {
   }, 0)
 }
 
-async function loadOrders({ reusePrefetch = false, showPreview = false } = {}) {
+async function loadOrders({ reusePrefetch = false, showPreview = false, silent = false } = {}) {
   const request = ++orderRequest
   const prefetched = reusePrefetch ? nextOrderPage : null
   nextOrderPage = null
-  orderPending.value = true
+  if (!silent || !orders.value.length) orderPending.value = true
   orderRefreshing.value = false
   orderError.value = ''
   try {
@@ -871,6 +886,7 @@ async function doPayOrder(o, { refresh = false } = {}) {
       return
     }
     if (!result?.sandbox || !result.qrCode) throw new Error('获取沙箱支付二维码失败')
+    const { default: QRCode } = await import('qrcode')
     paymentQr.value = await QRCode.toDataURL(result.qrCode, { width: 220, margin: 2 })
     paymentMessage.value = ''
   } catch (e) {
@@ -1013,8 +1029,8 @@ watch(tab, v => {
   templateVisible.value = false
   if (v === 'inquiry') loadInquiries()
   else if (v === 'session') loadTradeSessions()
-  else if (v === 'contract') nextTick(() => contractPanelRef.value?.refresh())
   else if (v === 'order') openOrders()
+  // contract 页签由 v-else-if 挂载 ContractPanel，其 onMounted(load) 已负责首屏加载，不再重复 refresh
 })
 watch(() => props.initialTab, v => { if (v) tab.value = v })
 // 整页模式下由订单模块的页签驱动 Tab；切换后通知上层同步 URL。
@@ -1022,22 +1038,25 @@ watch(tab, v => { if (props.embedded) emit('update:tab', v) })
 watch(() => props.modelValue, v => { if (v) { const targetTab = props.initialTab || 'inquiry'; const changed = tab.value !== targetTab; tab.value = targetTab; if (!changed) refreshTradeLists() } })
 // 交易状态实时刷新：对方在本端之外完成询盘/报价/签署/付款等动作后，后端经 notification/contract 帧推送，
 // 本组件此前只听 chat 帧，列表状态不变、必须手动刷新页面才变化；重连补拉与页面切回可见时同样补刷一次。
-function refreshTradeLists() {
+function refreshTradeLists({ includeContract = true, silent = false } = {}) {
   if (disposed) return
-  if (tab.value === 'inquiry') loadInquiries()
-  else if (tab.value === 'order') loadOrders()
-  else if (tab.value === 'session') loadTradeSessions()
-  else if (tab.value === 'contract') nextTick(() => contractPanelRef.value?.refresh())
+  if (tab.value === 'inquiry') loadInquiries({ silent })
+  else if (tab.value === 'order') loadOrders({ silent })
+  else if (tab.value === 'session') loadTradeSessions({ silent })
+  else if (tab.value === 'contract' && includeContract) nextTick(() => contractPanelRef.value?.refresh())
 }
-function recoverTradeView() {
+function recoverTradeView({ includeContract = true } = {}) {
   if (disposed) return
-  refreshTradeLists()
+  refreshTradeLists({ includeContract })
   if (tab.value === 'session' && chatSessionId.value) {
     pollNewMessages()
     loadLatestQuote()
   }
 }
-function onVisibilityChange() { if (document.visibilityState === 'visible') recoverTradeView() }
+function onVisibilityChange() {
+  startChatPoll()
+  if (document.visibilityState === 'visible') recoverTradeView()
+}
 // 订单页打开的合同预览/签署弹窗也要听合同帧：对方修改或签署后，关掉我方旧签署弹窗并刷新预览与订单列表
 function onTradeContractFrame(frame) {
   const cid = Number(frame?.contractId) || 0
@@ -1048,21 +1067,23 @@ function onTradeContractFrame(frame) {
   }
   if (watching) reloadOrderContract()
   else if (tab.value === 'order') loadOrders()
-  else if (tab.value === 'contract') nextTick(() => contractPanelRef.value?.refresh())
+  // 合同页签由 ContractPanel 自身的 onRealtime('contract') 负责刷新，避免双重请求
 }
 let realtimeOff = []
+let deactivated = false
 onMounted(() => {
   // 整页模块以 initialTab 挂载（如 ?module=orders&tab=contract），首屏按当前 Tab 加载。
+  // contract 页签由 ContractPanel 的 onMounted(load) 自行加载，不再二次 refresh。
   if (props.focusId) applyFocus()
   else if (tab.value === 'order') openOrders()
-  else if (tab.value === 'contract') nextTick(() => contractPanelRef.value?.refresh())
   else if (tab.value === 'session') loadInitialSession()
-  else loadInquiries()
+  else if (tab.value === 'inquiry') loadInquiries()
   realtimeOff = [
     onRealtime('connected', startChatPoll),
     onRealtime('disconnected', startChatPoll),
-    onRealtime('notification', refreshTradeLists),
-    onRealtime('reconnect', recoverTradeView),
+    onRealtime('notification', () => refreshTradeLists()),
+    // ContractPanel 已自行监听 reconnect，重连时跳过对合同面板的二次刷新
+    onRealtime('reconnect', () => recoverTradeView({ includeContract: false })),
     // 合同帧主要影响订单状态（签满 confirmed→paying、作废回滚）；合同页签由 ContractPanel 自行处理弹窗与刷新
     onRealtime('contract', onTradeContractFrame),
     onRealtime('chat', frame => {
@@ -1073,6 +1094,16 @@ onMounted(() => {
   ]
   window.addEventListener('online', recoverTradeView)
   document.addEventListener('visibilitychange', onVisibilityChange)
+})
+onActivated(() => {
+  if (!deactivated) return
+  deactivated = false
+  if (!applyingFocus.value) refreshTradeLists({ includeContract: false, silent: true })
+  if (tab.value === 'session' && chatSessionId.value) startChatPoll()
+})
+onDeactivated(() => {
+  deactivated = true
+  stopChatPoll()
 })
 onUnmounted(() => { disposed = true; clearTimeout(inquirySearchTimer); clearTimeout(orderSearchTimer); window.removeEventListener('online', recoverTradeView); document.removeEventListener('visibilitychange', onVisibilityChange); realtimeOff.forEach(off => off()); realtimeOff = []; stopChatPoll(); stopPaymentPolling() })
 

@@ -16,20 +16,23 @@
     <PortalTabs :model-value="tab" :items="tabs" label="订单分类" @update:model-value="switchTab" />
 
     <div class="od-pane">
-      <!-- 印章：独立的印章台账，保留全部上传/审核/启停逻辑 -->
-      <SealPanel v-if="tab === 'seal'" :filter-target="filterTarget" :action-target="sealActionTarget" />
-      <!-- 订单 / 合同 / 询盘：与顶栏会话抽屉共用 Cooperation 的全部买方视角操作，聚焦参数由 URL 带入 -->
-      <Cooperation v-else embedded :model-value="true" :initial-tab="tab" :focus-tab="focusTab" :focus-id="focusId" :filter-target="filterTarget"
-                   @clear-focus="$emit('clear-focus')" @update:tab="syncTab" />
+      <KeepAlive :max="6">
+        <!-- 印章：独立的印章台账，保留全部上传/审核/启停逻辑 -->
+        <SealPanel v-if="tab === 'seal'" key="seal" :filter-target="filterTarget" :action-target="sealActionTarget" />
+        <!-- 订单 / 合同 / 询盘：与顶栏会话抽屉共用 Cooperation 的全部买方视角操作，聚焦参数由 URL 带入 -->
+        <Cooperation v-else key="cooperation" embedded :model-value="true" :initial-tab="tab" :focus-tab="focusTab" :focus-id="focusId" :filter-target="filterTarget"
+                     @clear-focus="$emit('clear-focus')" @update:tab="syncTab" />
+      </KeepAlive>
     </div>
   </section>
 </template>
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, defineAsyncComponent, ref } from 'vue'
 import HeaderFilters from '../../components/HeaderFilters.vue'
 import PortalTabs from '../../components/PortalTabs.vue'
-import SealPanel from './SealPanel.vue'
 import Cooperation from './Cooperation.vue'
+
+const SealPanel = defineAsyncComponent(() => import('./SealPanel.vue'))
 
 const props = defineProps({ initialTab: { type: String, default: 'order' }, focusId: { type: [String, Number], default: '' } })
 const emit = defineEmits(['go-module', 'clear-focus', 'switch-tab'])

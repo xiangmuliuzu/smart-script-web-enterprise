@@ -128,15 +128,16 @@
   </section>
 </template>
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import LoadState from '../../components/LoadState.vue'
 import HeaderFilters from '../../components/HeaderFilters.vue'
 import MarketCover from '../../components/MarketCover.vue'
-import MarketWorkDialog from '../../components/MarketWorkDialog.vue'
 import { usePortal } from '../../utils/portal.js'
 import { requireLogin, workGenre } from '../../utils/market.js'
 import { useWorkPageSize } from '../../utils/workPageSize.js'
+
+const MarketWorkDialog = defineAsyncComponent(() => import('../../components/MarketWorkDialog.vue'))
 
 // 由工作台把 ?module=market&tab=hot|all 的看板状态传进来，刷新与浏览器回退都能还原。
 const props = defineProps({ board: { type: String, default: 'hot' } })

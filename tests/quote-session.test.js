@@ -24,20 +24,27 @@ function session(api) {
   })
   const actions = Function(...Object.keys(state),
     'let lastMsgId=0, quoteHistoryRequest=0, sessionVersion=0, quoteRequest=0;\n' +
-    functions + '\nreturn { selectSession, doAcceptLatestQuote, loadLatestQuote }')(...Object.values(state))
+    functions + '\nreturn { selectSession, doAcceptLatestQuote, loadLatestQuote, loadQuoteHistory }')(...Object.values(state))
   return { ...state, ...actions, open: id => actions.selectSession({ sessionId: id, inquiryId: id }) }
 }
 
 test('history is cleared when the next inquiry is offline', async () => {
+  const quoteCalls = []
   const view = session({ listQuotes: async id => {
+    quoteCalls.push(id)
     if (id === 2) throw Error('offline')
     return [{ quoteId: 11 }, { quoteId: 10 }]
   } })
   await view.open(1)
+  assert.deepEqual(quoteCalls, [])
   view.quoteHistoryOpen.value = true
+  await view.loadQuoteHistory()
+  assert.equal(view.quoteHistory.value.length, 2)
   await view.open(2)
   assert.deepEqual(view.quoteHistory.value, [])
   assert.equal(view.quoteHistoryOpen.value, false)
+  assert.deepEqual(quoteCalls, [1])
+  await view.loadQuoteHistory()
   assert.equal(view.historyError.value, true)
 })
 

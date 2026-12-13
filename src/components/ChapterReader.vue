@@ -38,14 +38,16 @@
   </div>
 </template>
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import LoadState from './LoadState.vue'
 import { usePortal } from '../utils/portal.js'
 import { applyScrollRatio, loadReadPosition, saveReadPosition, scrollRatioOf } from '../utils/readPosition.js'
+import { getCachedChapter, scheduleChapterPrefetch, setCachedChapter } from '../utils/chapterCache.js'
 
 const props = defineProps({
   open: Boolean, index: { type: Number, default: 0 }, total: { type: Number, default: 1 },
-  chapterId: { type: [Number, String], default: null }, title: { type: String, default: '' },
+  chapterId: { type: [Number, String], default: null }, nextChapterId: { type: [Number, String], default: null },
+  title: { type: String, default: '' },
   workTitle: { type: String, default: '' }, author: { type: String, default: '' }, fullAccess: Boolean
 })
 defineEmits(['close', 'step'])
@@ -54,6 +56,8 @@ const pending = ref(false)
 const error = ref('')
 const content = ref('')
 let readRun = 0
+let activeAbort = null
+let cancelPrefetch = null
 const paragraphs = computed(() => String(content.value || '').split(/\n+/).map(line => line.trim()).filter(Boolean))
 const progressWidth = computed(() => Math.round(((props.index + 1) / Math.max(props.total, 1)) * 100) + '%')
 
@@ -76,20 +80,54 @@ function restorePosition() {
     else apply()
   })
 }
+function prefetchNext() {
+  cancelPrefetch?.()
+  cancelPrefetch = null
+  if (!props.open || !props.nextChapterId) return
+  cancelPrefetch = scheduleChapterPrefetch(
+    (id, opts) => api.value.getChapter(id, opts),
+    props.nextChapterId
+  )
+}
 async function load() {
+  activeAbort?.abort()
+  activeAbort = null
+  cancelPrefetch?.()
+  cancelPrefetch = null
   const run = ++readRun
-  content.value = ''
-  if (!props.chapterId) return
-  pending.value = true
   error.value = ''
+  if (!props.chapterId) { content.value = ''; pending.value = false; return }
+
+  const cached = getCachedChapter(props.chapterId)
+  if (cached) {
+    pending.value = false
+    content.value = cached.content || ''
+    if (content.value) restorePosition()
+    prefetchNext()
+    return
+  }
+
+  content.value = ''
+  pending.value = true
+  const controller = typeof AbortController === 'function' ? new AbortController() : null
+  activeAbort = controller
   try {
-    const result = await api.value.getChapter(props.chapterId)
+    const result = await api.value.getChapter(
+      props.chapterId,
+      controller ? { signal: controller.signal } : undefined
+    )
     if (run !== readRun) return
     if (result?.readable === false) error.value = '当前账号无法阅读此章节。'
-    else content.value = result?.content || ''
+    else {
+      setCachedChapter(props.chapterId, result)
+      content.value = result?.content || ''
+      prefetchNext()
+    }
   } catch (failure) {
-    if (run === readRun && !handleError(failure, { silent: true })) error.value = failure.message || '章节加载失败，请重试。'
+    if (failure?.aborted || failure?.name === 'AbortError' || run !== readRun) return
+    if (!handleError(failure, { silent: true })) error.value = failure.message || '章节加载失败，请重试。'
   } finally {
+    if (activeAbort === controller) activeAbort = null
     if (run === readRun) {
       pending.value = false
       if (content.value) restorePosition()
@@ -102,7 +140,19 @@ watch(() => [props.open, props.chapterId], ([open, chapterId], old) => {
   if (open) load()
   else {
     if (old?.[0]) savePosition(old[1], true)
-    readRun++; content.value = ''
+    readRun++
+    activeAbort?.abort()
+    activeAbort = null
+    cancelPrefetch?.()
+    cancelPrefetch = null
+    content.value = ''
   }
 }, { immediate: true })
+onBeforeUnmount(() => {
+  readRun++
+  activeAbort?.abort()
+  activeAbort = null
+  cancelPrefetch?.()
+  cancelPrefetch = null
+})
 </script>

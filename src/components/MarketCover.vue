@@ -5,6 +5,7 @@
       :src="url"
       :alt="work.title + '封面'"
       loading="lazy"
+      decoding="async"
       @error="broken = true"
     />
     <template v-else

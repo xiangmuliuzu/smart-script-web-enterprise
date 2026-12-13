@@ -111,7 +111,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onActivated, onDeactivated, onMounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import PortalLayer from '../../components/PortalLayer.vue'
 import LoadState from '../../components/LoadState.vue'
@@ -173,9 +173,9 @@ const fileSizeText = size => {
   return (n / (1024 * 1024)).toFixed(1) + ' MB'
 }
 
-async function load() {
+async function load({ silent = false } = {}) {
   const request = ++pageRequest
-  pending.value = true
+  if (!silent || !rows.value.length) pending.value = true
   error.value = ''
   try {
     const result = await api.value.listDeliveries({
@@ -251,9 +251,12 @@ async function doConfirm() {
   }
 }
 
+let deactivated = false
 defineExpose({ openByOrder })
 watch(pageSize, reload)
 onMounted(load)
+onDeactivated(() => { deactivated = true })
+onActivated(() => { if (deactivated) { deactivated = false; load({ silent: true }) } })
 </script>
 
 <style scoped>

@@ -82,7 +82,7 @@
                      @click="$emit('open-work', card)"
                      @keydown.enter.prevent="$emit('open-work', card)" @keydown.space.prevent="$emit('open-work', card)">
               <div class="purchase-cover-area" :class="{ 'script-cover': !card.cover || brokenCovers[card.cover] }">
-                <img v-if="card.cover && !brokenCovers[card.cover]" :src="card.cover" alt="" @error="brokenCovers[card.cover] = true">
+                <img v-if="card.cover && !brokenCovers[card.cover]" :src="card.cover" alt="" loading="lazy" decoding="async" @error="brokenCovers[card.cover] = true">
                 <template v-else><span class="script-slip">{{ card.title }}</span><span class="bg-glyph" aria-hidden="true">{{ card.mark }}</span></template>
                 <span class="purchase-status" :class="{ pending: card.status === '购买中' }">{{ card.status }}</span>
               </div>
@@ -104,7 +104,7 @@
   </section>
 </template>
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, reactive, ref, watch } from 'vue'
 import HeaderFilters from '../../components/HeaderFilters.vue'
 import LoadState from '../../components/LoadState.vue'
 import WorkPager from '../../components/WorkPager.vue'
@@ -174,9 +174,9 @@ const pageWorks = ref([])
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)))
 
 let loadVersion = 0
-async function load() {
+async function load({ silent = false } = {}) {
   const version = ++loadVersion
-  pending.value = true
+  if (!silent || !pageWorks.value.length) pending.value = true
   error.value = ''
   try {
     const result = await api.value.listPurchases({
@@ -208,7 +208,10 @@ watch([filters, pageSize], () => {
   }, 200)
 })
 watch(page, () => { if (!filterTimer) load() })
+let deactivated = false
 onMounted(load)
+onDeactivated(() => { deactivated = true })
+onActivated(() => { if (deactivated) { deactivated = false; load({ silent: true }) } })
 onBeforeUnmount(() => { ++loadVersion; clearTimeout(filterTimer) })
 defineExpose({ load })
 </script>
