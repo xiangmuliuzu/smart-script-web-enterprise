@@ -84,7 +84,8 @@ async function fetchFromUpstream(upstreamBase, mediaPath, req, res, next) {
     return
   }
   if (!upstream.ok) {
-    upstream.body?.cancel()
+    // cancel() 返回的 Promise 无人接时，流已出错的取消会变成未捕获拒绝杀掉进程
+    Promise.resolve(upstream.body?.cancel()).catch(() => {})
     return next()
   }
   res.setHeader('content-type', upstream.headers.get('content-type') || 'application/octet-stream')
