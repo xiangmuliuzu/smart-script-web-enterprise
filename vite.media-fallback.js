@@ -83,7 +83,15 @@ async function fetchFromUpstream(upstreamBase, mediaPath, req, res, next) {
     if (etag) res.setHeader('etag', etag)
     if (lastModified) res.setHeader('last-modified', lastModified)
     res.writeHead(upstream.status)
-    Readable.fromWeb(upstream.body).pipe(res)
+    // 远端在传输中途断开或触发 AbortSignal 超时时，Readable 会 emit 'error'；
+    // 没有监听时 Node 会以未捕获错误终止整个 dev server（表现为启动几秒后进程消失）。
+    const body = Readable.fromWeb(upstream.body)
+    body.on('error', () => {
+      if (res.headersSent) res.destroy()
+      else next()
+    })
+    res.on('error', () => body.destroy())
+    body.pipe(res)
   } catch {
     // 离线或远端不可达：交回原有代理链，行为与未装本插件时一致
     next()
